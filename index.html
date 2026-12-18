@@ -93,11 +93,11 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 <input type="hidden" id="store" value="">
 <label>スタッフ
 <select id="staff" required><option value="">先に店舗を選んでください</option></select></label>
-<label>6時までの売上(円)<input type="number" id="sales1" min="0" inputmode="numeric" required></label>
-<label>6時からの売上(円)<input type="number" id="sales2" min="0" inputmode="numeric" required></label>
+<label>15時までの売上(円)<input type="number" id="sales1" min="0" inputmode="numeric" required></label>
+<label>15時からの売上(円)<input type="number" id="sales2" min="0" inputmode="numeric" required></label>
 <label>売上金額(円)・自動計算<input type="text" id="sales" readonly value="0" style="font-weight:700"></label>
-<label>6時までの客数(人)<input type="number" id="guests1" min="0" inputmode="numeric" required></label>
-<label>6時からの客数(人)<input type="number" id="guests2" min="0" inputmode="numeric" required></label>
+<label>15時までの客数(人)<input type="number" id="guests1" min="0" inputmode="numeric" required></label>
+<label>15時からの客数(人)<input type="number" id="guests2" min="0" inputmode="numeric" required></label>
 <label>客数(人)・自動計算<input type="text" id="guests" readonly value="0" style="font-weight:700"></label>
 <label>天気(昼)<select id="wLunch"><option value="">選択してください</option><option>晴れ</option><option>晴れ時々くもり</option><option>くもり</option><option>雨</option><option>雪</option><option>雷</option><option>強風</option></select></label>
 <label>天気(夜)<select id="wDinner"><option value="">選択してください</option><option>晴れ</option><option>晴れ時々くもり</option><option>くもり</option><option>雨</option><option>雪</option><option>雷</option><option>強風</option></select></label>
@@ -124,7 +124,7 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 <div class="panel">
 <h2>入力した売上 <button type="button" id="reload">更新</button></h2>
 <div class="tablewrap"><table>
-<thead><tr><th>日付</th><th>店舗</th><th>スタッフ</th><th>6時まで</th><th>6時から</th><th>売上金額</th><th>客数</th></tr></thead>
+<thead><tr><th>日付</th><th>店舗</th><th>スタッフ</th><th>15時まで</th><th>15時から</th><th>売上金額</th><th>客数</th></tr></thead>
 <tbody id="rows"></tbody>
 </table></div>
 <p id="listmsg">読み込み中...</p>
@@ -296,7 +296,7 @@ document.getElementById("f").addEventListener("submit",function(e){
  }).then(function(r){
   if(!r.ok){return r.text().then(function(t){throw new Error(t);});}
   var guestsEl=document.getElementById("guests");
-  var rows=[["日付",dateEl.options[dateEl.selectedIndex].text],["店舗",storeName],["スタッフ",staffEl.value?staffEl.options[staffEl.selectedIndex].text:"未登録"],["売上金額",body.amount.toLocaleString("ja-JP")+"円(6時まで "+body.sales_before6.toLocaleString("ja-JP")+"円 / 6時から "+body.sales_after6.toLocaleString("ja-JP")+"円)"],["客数",body.guests+"人(6時まで "+body.guests_lunch+"人 / 6時から "+body.guests_dinner+"人)"],["天気",(body.weather_lunch||"—")+" / "+(body.weather_dinner||"—")],["仕入",body.purchases==null?"—":body.purchases.toLocaleString("ja-JP")+"円"],["人件費",body.labor_cost==null?"—":body.labor_cost.toLocaleString("ja-JP")+"円"+(body.labor_hours!=null?"("+body.labor_hours+"時間)":"")],["備考",body.note||"—"],["業務連絡",body.message||"—"]];
+  var rows=[["日付",dateEl.options[dateEl.selectedIndex].text],["店舗",storeName],["スタッフ",staffEl.value?staffEl.options[staffEl.selectedIndex].text:"未登録"],["売上金額",body.amount.toLocaleString("ja-JP")+"円(15時まで "+body.sales_before6.toLocaleString("ja-JP")+"円 / 15時から "+body.sales_after6.toLocaleString("ja-JP")+"円)"],["客数",body.guests+"人(15時まで "+body.guests_lunch+"人 / 15時から "+body.guests_dinner+"人)"],["天気",(body.weather_lunch||"—")+" / "+(body.weather_dinner||"—")],["仕入",body.purchases==null?"—":body.purchases.toLocaleString("ja-JP")+"円"],["人件費",body.labor_cost==null?"—":body.labor_cost.toLocaleString("ja-JP")+"円"+(body.labor_hours!=null?"("+body.labor_hours+"時間)":"")],["備考",body.note||"—"],["業務連絡",body.message||"—"]];
   var sm=document.getElementById("summary");sm.innerHTML="";
   rows.forEach(function(r){var dt=document.createElement("dt");dt.textContent=r[0];var dd=document.createElement("dd");dd.textContent=r[1];sm.appendChild(dt);sm.appendChild(dd);});
   msgEl.textContent="";
