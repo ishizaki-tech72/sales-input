@@ -28,6 +28,10 @@ form{background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:8px 18p
 label{display:block;margin-top:16px;font-weight:600;font-size:14px}
 input,select{width:100%;box-sizing:border-box;margin-top:6px;padding:12px;font-size:16px;border:1px solid #d5d9e0;border-radius:8px;background:#f6f7f9;color:#1f2430}
 button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight:600;border:0;border-radius:8px;background:#2563eb;color:#fff;cursor:pointer}
+.storebtns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+.storebtn{padding:20px 10px;font-size:18px;font-weight:700;border:0;border-radius:14px;background:#fff;color:#1f2430;cursor:pointer;box-shadow:0 6px 14px rgba(31,36,48,.16),0 2px 4px rgba(31,36,48,.10);transform:translateY(-2px);transition:transform .12s,box-shadow .12s,background .12s}
+.storebtn:active{transform:translateY(1px);box-shadow:0 2px 4px rgba(31,36,48,.14)}
+.storebtn.on{background:#2563eb;color:#fff;box-shadow:0 8px 18px rgba(37,99,235,.40),0 2px 4px rgba(37,99,235,.25)}
 #msg{margin-top:16px;font-size:14px;min-height:20px}
 #done{display:none;background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:32px 18px;text-align:center}
 #done .check{width:64px;height:64px;line-height:64px;margin:0 auto 12px;border-radius:50%;background:#15803d;color:#fff;font-size:34px}
@@ -57,12 +61,12 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 <form id="f">
 <label>日付
 <select id="date" required></select></label>
-<label>店舗
-<select id="store" required>
-<option value="">選択してください</option>
-<option value="1">東京駅店</option>
-<option value="2">新宿店</option>
-</select></label>
+<label>店舗</label>
+<div class="storebtns">
+<button type="button" class="storebtn" data-id="1">東京駅店</button>
+<button type="button" class="storebtn" data-id="2">新宿店</button>
+</div>
+<input type="hidden" id="store" value="">
 <label>スタッフ
 <select id="staff" required><option value="">先に店舗を選んでください</option></select></label>
 <label>6時までの売上(円)<input type="number" id="sales1" min="0" inputmode="numeric" required></label>
@@ -110,13 +114,21 @@ function updateTotal(){
 }
 s1El.addEventListener("input",updateTotal);
 s2El.addEventListener("input",updateTotal);
-storeEl.addEventListener("change",function(){
+var storeName="";
+document.querySelectorAll(".storebtn").forEach(function(b){
+ b.addEventListener("click",function(){
+  document.querySelectorAll(".storebtn").forEach(function(x){x.classList.toggle("on",x===b);});
+  storeEl.value=b.dataset.id;storeName=b.textContent;
+  onStore();
+ });
+});
+function onStore(){
  staffEl.innerHTML="";
  var list=STAFF[storeEl.value]||[];
  if(!list.length){staffEl.add(new Option("先に店舗を選んでください",""));return;}
  staffEl.add(new Option("選択してください",""));
  list.forEach(function(p){staffEl.add(new Option(p[1]+"さん",p[0]));});
-});
+}
 function loadList(){
  var lm=document.getElementById("listmsg"),tb=document.getElementById("rows");
  lm.textContent="読み込み中...";
@@ -154,6 +166,7 @@ document.getElementById("again").addEventListener("click",function(){
 });
 document.getElementById("f").addEventListener("submit",function(e){
  e.preventDefault();
+ if(!storeEl.value){msgEl.style.color="#d9534f";msgEl.textContent="店舗を選んでください";return;}
  var btn=document.getElementById("btn");
  btn.disabled=true;msgEl.style.color="#667085";msgEl.textContent="送信中...";
  var body={sales_date:dateEl.value,store_id:Number(storeEl.value),staff_id:Number(staffEl.value),amount:updateTotal(),sales_before6:Number(s1El.value)||0,sales_after6:Number(s2El.value)||0,guests:Number(document.getElementById("guests").value)};
@@ -164,7 +177,7 @@ document.getElementById("f").addEventListener("submit",function(e){
  }).then(function(r){
   if(!r.ok){return r.text().then(function(t){throw new Error(t);});}
   var guestsEl=document.getElementById("guests");
-  var rows=[["日付",dateEl.options[dateEl.selectedIndex].text],["店舗",storeEl.options[storeEl.selectedIndex].text],["スタッフ",staffEl.options[staffEl.selectedIndex].text],["売上金額",body.amount.toLocaleString("ja-JP")+"円(6時まで "+body.sales_before6.toLocaleString("ja-JP")+"円 / 6時から "+body.sales_after6.toLocaleString("ja-JP")+"円)"],["客数",body.guests+"人"]];
+  var rows=[["日付",dateEl.options[dateEl.selectedIndex].text],["店舗",storeName],["スタッフ",staffEl.options[staffEl.selectedIndex].text],["売上金額",body.amount.toLocaleString("ja-JP")+"円(6時まで "+body.sales_before6.toLocaleString("ja-JP")+"円 / 6時から "+body.sales_after6.toLocaleString("ja-JP")+"円)"],["客数",body.guests+"人"]];
   var sm=document.getElementById("summary");sm.innerHTML="";
   rows.forEach(function(r){var dt=document.createElement("dt");dt.textContent=r[0];var dd=document.createElement("dd");dd.textContent=r[1];sm.appendChild(dt);sm.appendChild(dd);});
   msgEl.textContent="";
