@@ -7,7 +7,7 @@
 <style>
 body{margin:0;background:#f6f7f9;color:#1f2430;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
 main{max-width:720px;margin:0 auto;padding:24px 16px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
 .tabs button{padding:14px;font-size:16px;font-weight:600;border:1px solid #d5d9e0;border-radius:10px;background:#fff;color:#1f2430;cursor:pointer}
 .tabs button.on{background:#2563eb;border-color:#2563eb;color:#fff}
 .left{max-width:440px;margin:0 auto}
@@ -36,6 +36,22 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 .storebtn{padding:18px 8px;font-size:16px;line-height:1.3;font-weight:700;border:0;border-radius:14px;background:#fff;color:#1f2430;cursor:pointer;box-shadow:0 6px 14px rgba(31,36,48,.16),0 2px 4px rgba(31,36,48,.10);transform:translateY(-2px);transition:transform .12s,box-shadow .12s,background .12s}
 .storebtn:active{transform:translateY(1px);box-shadow:0 2px 4px rgba(31,36,48,.14)}
 .storebtn.on{background:#2563eb;color:#fff;box-shadow:0 8px 18px rgba(37,99,235,.40),0 2px 4px rgba(37,99,235,.25)}
+.rp-ctrl{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.rp-ctrl input[type=date]{margin-top:0}
+.rp-stores{display:flex;flex-wrap:wrap;gap:8px}
+.rp-stores button{flex:1 1 calc(50% - 8px);padding:10px 6px;font-size:14px;font-weight:700;border:0;border-radius:10px;background:#fff;color:#1f2430;cursor:pointer;box-shadow:0 3px 8px rgba(31,36,48,.14)}
+.rp-stores button.on{background:#2563eb;color:#fff}
+.rp-sec{background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:12px 16px;margin-bottom:12px}
+.rp-sec h3{font-size:15px;margin:0 0 8px;color:#2563eb}
+.rp-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eef0f4;font-size:15px}
+.rp-row:last-child{border-bottom:0}
+.rp-row>span:first-child{color:#667085}
+.rp-row>span:last-child{font-weight:700;text-align:right}
+.rp-row.big span:last-child{font-size:20px}
+.rp-text{white-space:pre-wrap;font-size:14px;line-height:1.6;margin:0;color:#1f2430}
+.rp-empty{color:#98a2b3;font-weight:400}
+.up{color:#15803d}.down{color:#d9534f}
+#rpMsg{color:#667085;font-size:14px;margin:8px 0}
 #msg{margin-top:16px;font-size:14px;min-height:20px}
 #done{display:none;background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:32px 18px;text-align:center}
 #done .check{width:64px;height:64px;line-height:64px;margin:0 auto 12px;border-radius:50%;background:#15803d;color:#fff;font-size:34px}
@@ -49,6 +65,7 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 <main>
 <div class="tabs">
 <button type="button" id="tabInput" class="on">売上入力</button>
+<button type="button" id="tabReport">日報</button>
 <button type="button" id="tabList">入力一覧</button>
 </div>
 <div class="layout">
@@ -84,6 +101,15 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 <div id="msg"></div>
 </form>
 </div>
+</div>
+<div class="right hide" id="reportPane">
+<h1>日報</h1>
+<div class="rp-ctrl">
+<input type="date" id="rpDate">
+<div class="rp-stores" id="rpStores"></div>
+</div>
+<p id="rpMsg">店舗を選んでください。</p>
+<div id="rpBody"></div>
 </div>
 <div class="right hide" id="listPane">
 <div class="panel">
@@ -162,14 +188,79 @@ function loadList(){
 document.getElementById("reload").addEventListener("click",loadList);
 document.getElementById("refreshPage").addEventListener("click",function(){location.reload();});
 function showTab(name){
- var inp=name==="input";
- document.getElementById("inputPane").classList.toggle("hide",!inp);
- document.getElementById("listPane").classList.toggle("hide",inp);
- document.getElementById("tabInput").classList.toggle("on",inp);
- document.getElementById("tabList").classList.toggle("on",!inp);
- if(!inp)loadList();
+ ["input","report","list"].forEach(function(t){
+  document.getElementById(t+"Pane").classList.toggle("hide",t!==name);
+  document.getElementById("tab"+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle("on",t===name);
+ });
+ if(name==="list")loadList();
+ if(name==="report")loadReport();
  window.scrollTo(0,0);
 }
+document.getElementById("tabReport").addEventListener("click",function(){showTab("report");});
+/* ===== 日報 ===== */
+var rpStore="",rpDateEl=document.getElementById("rpDate");
+rpDateEl.value=ymd(new Date());
+(function(){
+ var box=document.getElementById("rpStores");
+ document.querySelectorAll(".storebtn").forEach(function(b){
+  var x=document.createElement("button");x.type="button";x.textContent=b.textContent;x.dataset.id=b.dataset.id;
+  x.addEventListener("click",function(){rpStore=x.dataset.id;box.querySelectorAll("button").forEach(function(y){y.classList.toggle("on",y===x);});loadReport();});
+  box.appendChild(x);
+ });
+})();
+rpDateEl.addEventListener("change",loadReport);
+function yen(n){return n==null||isNaN(n)?'<span class="rp-empty">—</span>':"¥"+Math.round(n).toLocaleString("ja-JP");}
+function num(n,u){return n==null||isNaN(n)?'<span class="rp-empty">—</span>':Math.round(n).toLocaleString("ja-JP")+(u||"");}
+function txt(t){if(!t)return '<span class="rp-empty">—</span>';var d=document.createElement("span");d.textContent=t;return d.innerHTML;}
+function row(l,v,big){return '<div class="rp-row'+(big?' big':'')+'"><span>'+l+'</span><span>'+v+'</span></div>';}
+function sec(t,h){return '<div class="rp-sec"><h3>'+t+'</h3>'+h+'</div>';}
+function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function sum(a,f){var s=0,c=0;a.forEach(function(r){if(r[f]!=null){s+=Number(r[f]);c++;}});return c?s:null;}
+function loadReport(){
+ var msg=document.getElementById("rpMsg"),body=document.getElementById("rpBody");
+ if(!rpStore){msg.textContent="店舗を選んでください。";body.innerHTML="";return;}
+ if(!rpDateEl.value){msg.textContent="日付を選んでください。";return;}
+ var d=new Date(rpDateEl.value+"T00:00:00"),day=d.getDate();
+ var ms=new Date(d.getFullYear(),d.getMonth(),1);
+ var pmS=new Date(d.getFullYear(),d.getMonth()-1,1),pmE=new Date(d.getFullYear(),d.getMonth(),0);
+ var lyS=new Date(d.getFullYear()-1,d.getMonth(),1);
+ var lyLast=new Date(d.getFullYear()-1,d.getMonth()+1,0).getDate();
+ var lyE=new Date(d.getFullYear()-1,d.getMonth(),Math.min(day,lyLast));
+ msg.textContent="読み込み中...";body.innerHTML="";
+ var q=SB_URL+"/rest/v1/daily_sales?select=*&store_id=eq."+rpStore+"&sales_date=gte."+ymd(lyS)+"&sales_date=lte."+ymd(d)+"&order=sales_date&limit=1000";
+ fetch(q,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY}})
+ .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t);});return r.json();})
+ .then(function(rows){
+  var by={};rows.forEach(function(r){by[r.sales_date]=r;});
+  var t=by[ymd(d)]||{},prev=by[ymd(addDays(d,-1))];
+  var lyDay=by[ymd(new Date(d.getFullYear()-1,d.getMonth(),day))];
+  var inR=function(a,b){return rows.filter(function(r){return r.sales_date>=ymd(a)&&r.sales_date<=ymd(b);});};
+  var cur=inR(ms,d),pm=inR(pmS,pmE),ly=inR(lyS,lyE);
+  var curS=sum(cur,"amount"),curG=sum(cur,"guests"),pmSales=sum(pm,"amount"),pmG=sum(pm,"guests"),lyS2=sum(ly,"amount");
+  var gl=t.guests_lunch,gd=t.guests_dinner;
+  var diff=(curS!=null&&lyS2!=null)?curS-lyS2:null,ratio=(curS!=null&&lyS2)?curS/lyS2*100:null;
+  var pur=sum(cur,"purchases"),lab=sum(cur,"labor_cost"),hrs=sum(cur,"labor_hours");
+  var labS=sum(cur.filter(function(r){return r.labor_hours;}),"amount");
+  var wk=["日","月","火","水","木","金","土"][d.getDay()];
+  var h='';
+  h+=sec("売上",row("当日",yen(t.amount),true)+row("昼",t.sales_before6||t.sales_after6?yen(t.sales_before6):yen(null))+row("夜",t.sales_before6||t.sales_after6?yen(t.sales_after6):yen(null))+row("前日",yen(prev&&prev.amount))+row("前年同日",yen(lyDay&&lyDay.amount)));
+  h+=sec("天気",row("昼",txt(t.weather_lunch))+row("夜",txt(t.weather_dinner)));
+  h+=sec("客数",row("昼",num(gl,"人"))+row("夜",num(gd,"人"))+row("合計",num(t.guests,"人"),true));
+  h+=sec("客単価",row("本日",yen(t.guests?t.amount/t.guests:null))+row("当月",yen(curG?curS/curG:null))+row("前月",yen(pmG?pmSales/pmG:null)));
+  h+=sec("月次売上（1日〜"+day+"日）",
+   row("当月",yen(curS),true)+row("前年同月",yen(lyS2))+
+   row("売上比較",ratio==null?num(null):'<span class="'+(ratio>=100?"up":"down")+'">'+ratio.toFixed(1)+'%</span>')+
+   row("売上差額",diff==null?yen(null):'<span class="'+(diff>=0?"up":"down")+'">'+(diff>=0?"+":"−")+"¥"+Math.abs(diff).toLocaleString("ja-JP")+'</span>')+
+   row("仕入",pur==null?yen(null):yen(pur)+(curS?'<br><small>売上比 '+(pur/curS*100).toFixed(1)+'%</small>':''))+
+   row("人件費",lab==null?yen(null):yen(lab)+(curS?'<br><small>売上比 '+(lab/curS*100).toFixed(1)+'%</small>':''))+
+   row("人時売上",hrs?yen(labS/hrs):yen(null)));
+  h+=sec("備考",'<p class="rp-text">'+txt(t.note)+'</p>');
+  h+=sec("業務連絡",'<p class="rp-text">'+txt(t.message)+'</p>');
+  msg.textContent=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+day+"日("+wk+")"+(t.amount==null?"　この日の入力はまだありません":"");
+  body.innerHTML=h;
+ }).catch(function(e){msg.textContent="読み込みに失敗しました: "+e.message;});
+}
+
 document.getElementById("tabInput").addEventListener("click",function(){showTab("input");});
 document.getElementById("tabList").addEventListener("click",function(){showTab("list");});
 loadList();
