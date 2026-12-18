@@ -14,10 +14,23 @@ label{display:block;margin-top:16px;font-weight:600;font-size:14px}
 input,select{width:100%;box-sizing:border-box;margin-top:6px;padding:12px;font-size:16px;border:1px solid #d5d9e0;border-radius:8px;background:#f6f7f9;color:#1f2430}
 button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight:600;border:0;border-radius:8px;background:#2563eb;color:#fff;cursor:pointer}
 #msg{margin-top:16px;font-size:14px;min-height:20px}
+#done{display:none;background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:32px 18px;text-align:center}
+#done .check{width:64px;height:64px;line-height:64px;margin:0 auto 12px;border-radius:50%;background:#15803d;color:#fff;font-size:34px}
+#done h2{margin:0 0 16px;font-size:22px}
+#done dl{margin:0 0 8px;text-align:left;font-size:15px}
+#done dt{color:#667085;font-size:13px;margin-top:10px}
+#done dd{margin:2px 0 0;font-weight:600}
 </style>
 </head>
 <body>
 <main>
+<div id="done">
+<div class="check">✓</div>
+<h2>入力完了です</h2>
+<dl id="summary"></dl>
+<button class="submit" type="button" id="again">続けて入力する</button>
+</div>
+<div id="formArea">
 <h1>本日の売上入力</h1>
 <p class="sub">日付・店舗・スタッフを選んで、売上と客数を入れてください。</p>
 <form id="f">
@@ -38,6 +51,7 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 <button class="submit" type="submit" id="btn">送信</button>
 <div id="msg"></div>
 </form>
+</div>
 </main>
 <script>
 var SB_URL="https://roznaluledoynbjvzwak.supabase.co";
@@ -70,6 +84,11 @@ storeEl.addEventListener("change",function(){
  staffEl.add(new Option("選択してください",""));
  list.forEach(function(p){staffEl.add(new Option(p[1]+"さん",p[0]));});
 });
+document.getElementById("again").addEventListener("click",function(){
+ document.getElementById("done").style.display="none";
+ document.getElementById("formArea").style.display="block";
+ window.scrollTo(0,0);
+});
 document.getElementById("f").addEventListener("submit",function(e){
  e.preventDefault();
  var btn=document.getElementById("btn");
@@ -81,10 +100,15 @@ document.getElementById("f").addEventListener("submit",function(e){
   body:JSON.stringify(body)
  }).then(function(r){
   if(!r.ok){return r.text().then(function(t){throw new Error(t);});}
-  msgEl.style.color="#15803d";
-  msgEl.textContent="保存しました。";
-  s1El.value="";s2El.value="";totalEl.value="0";
-  document.getElementById("guests").value="";
+  var guestsEl=document.getElementById("guests");
+  var rows=[["日付",dateEl.options[dateEl.selectedIndex].text],["店舗",storeEl.options[storeEl.selectedIndex].text],["スタッフ",staffEl.options[staffEl.selectedIndex].text],["売上金額",body.amount.toLocaleString("ja-JP")+"円(6時まで "+body.sales_before6.toLocaleString("ja-JP")+"円 / 6時から "+body.sales_after6.toLocaleString("ja-JP")+"円)"],["客数",body.guests+"人"]];
+  var sm=document.getElementById("summary");sm.innerHTML="";
+  rows.forEach(function(r){var dt=document.createElement("dt");dt.textContent=r[0];var dd=document.createElement("dd");dd.textContent=r[1];sm.appendChild(dt);sm.appendChild(dd);});
+  msgEl.textContent="";
+  s1El.value="";s2El.value="";totalEl.value="0";guestsEl.value="";
+  document.getElementById("formArea").style.display="none";
+  document.getElementById("done").style.display="block";
+  window.scrollTo(0,0);
  }).catch(function(err){
   msgEl.style.color="#d9534f";
   msgEl.textContent="保存に失敗しました: "+err.message;
