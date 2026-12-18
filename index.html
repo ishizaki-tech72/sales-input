@@ -6,7 +6,22 @@
 <title>売上入力</title>
 <style>
 body{margin:0;background:#f6f7f9;color:#1f2430;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
-main{max-width:440px;margin:0 auto;padding:24px 16px}
+main{max-width:720px;margin:0 auto;padding:24px 16px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.tabs button{padding:14px;font-size:16px;font-weight:600;border:1px solid #d5d9e0;border-radius:10px;background:#fff;color:#1f2430;cursor:pointer}
+.tabs button.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.left{max-width:440px;margin:0 auto}
+.hide{display:none}
+.panel{background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:16px 18px 18px}
+.panel h2{font-size:18px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
+.panel h2 button{font-size:13px;padding:6px 10px;border:1px solid #d5d9e0;border-radius:8px;background:#f6f7f9;color:#1f2430;cursor:pointer}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}
+th,td{padding:8px 10px;border-bottom:1px solid #e5e8ee;text-align:right}
+th{color:#667085;font-weight:600;font-size:12px}
+th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
+td.total{font-weight:700}
+#listmsg{color:#667085;font-size:14px;margin:8px 0 0}
 h1{font-size:20px;margin:0 0 4px}
 p.sub{color:#667085;margin:0 0 20px;font-size:14px}
 form{background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:8px 18px 20px}
@@ -24,6 +39,12 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 </head>
 <body>
 <main>
+<div class="tabs">
+<button type="button" id="tabInput" class="on">売上入力</button>
+<button type="button" id="tabList">入力一覧</button>
+</div>
+<div class="layout">
+<div class="left" id="inputPane">
 <div id="done">
 <div class="check">✓</div>
 <h2>入力完了です</h2>
@@ -51,6 +72,18 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 <button class="submit" type="submit" id="btn">送信</button>
 <div id="msg"></div>
 </form>
+</div>
+</div>
+<div class="right hide" id="listPane">
+<div class="panel">
+<h2>入力した売上 <button type="button" id="reload">更新</button></h2>
+<div class="tablewrap"><table>
+<thead><tr><th>日付</th><th>店舗</th><th>スタッフ</th><th>6時まで</th><th>6時から</th><th>売上金額</th><th>客数</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+<p id="listmsg">読み込み中...</p>
+</div>
+</div>
 </div>
 </main>
 <script>
@@ -84,6 +117,36 @@ storeEl.addEventListener("change",function(){
  staffEl.add(new Option("選択してください",""));
  list.forEach(function(p){staffEl.add(new Option(p[1]+"さん",p[0]));});
 });
+function loadList(){
+ var lm=document.getElementById("listmsg"),tb=document.getElementById("rows");
+ lm.textContent="読み込み中...";
+ fetch(SB_URL+"/rest/v1/daily_sales?select=sales_date,sales_before6,sales_after6,amount,guests,stores(name),staff(name)&order=sales_date.desc,id.desc&limit=60",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY}})
+ .then(function(r){if(!r.ok){return r.text().then(function(t){throw new Error(t);});}return r.json();})
+ .then(function(list){
+  tb.innerHTML="";
+  list.forEach(function(x){
+   var tr=document.createElement("tr");
+   var d=new Date(x.sales_date+"T00:00:00");
+   var cells=[(d.getMonth()+1)+"/"+d.getDate()+"("+WK[d.getDay()]+")",x.stores?x.stores.name:"",x.staff?x.staff.name:"",x.sales_before6.toLocaleString("ja-JP"),x.sales_after6.toLocaleString("ja-JP"),x.amount.toLocaleString("ja-JP"),x.guests+"人"];
+   cells.forEach(function(c,i){var td=document.createElement("td");td.textContent=c;if(i===5)td.className="total";tr.appendChild(td);});
+   tb.appendChild(tr);
+  });
+  lm.textContent=list.length?"":"まだ入力がありません。";
+ }).catch(function(err){lm.textContent="読み込みに失敗しました: "+err.message;});
+}
+document.getElementById("reload").addEventListener("click",loadList);
+function showTab(name){
+ var inp=name==="input";
+ document.getElementById("inputPane").classList.toggle("hide",!inp);
+ document.getElementById("listPane").classList.toggle("hide",inp);
+ document.getElementById("tabInput").classList.toggle("on",inp);
+ document.getElementById("tabList").classList.toggle("on",!inp);
+ if(!inp)loadList();
+ window.scrollTo(0,0);
+}
+document.getElementById("tabInput").addEventListener("click",function(){showTab("input");});
+document.getElementById("tabList").addEventListener("click",function(){showTab("list");});
+loadList();
 document.getElementById("again").addEventListener("click",function(){
  document.getElementById("done").style.display="none";
  document.getElementById("formArea").style.display="block";
@@ -108,6 +171,7 @@ document.getElementById("f").addEventListener("submit",function(e){
   s1El.value="";s2El.value="";totalEl.value="0";guestsEl.value="";
   document.getElementById("formArea").style.display="none";
   document.getElementById("done").style.display="block";
+  loadList();
   window.scrollTo(0,0);
  }).catch(function(err){
   msgEl.style.color="#d9534f";
