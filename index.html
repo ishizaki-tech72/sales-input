@@ -31,7 +31,9 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 </select></label>
 <label>スタッフ
 <select id="staff" required><option value="">先に店舗を選んでください</option></select></label>
-<label>売上金額(円)<input type="number" id="sales" min="0" inputmode="numeric" required></label>
+<label>6時までの売上(円)<input type="number" id="sales1" min="0" inputmode="numeric" required></label>
+<label>6時からの売上(円)<input type="number" id="sales2" min="0" inputmode="numeric" required></label>
+<label>売上金額(円)・自動計算<input type="text" id="sales" readonly value="0" style="font-weight:700"></label>
 <label>客数(人)<input type="number" id="guests" min="0" inputmode="numeric" required></label>
 <button class="submit" type="submit" id="btn">送信</button>
 <div id="msg"></div>
@@ -53,6 +55,14 @@ function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"
  }
  dateEl.selectedIndex=0;
 })();
+var s1El=document.getElementById("sales1"),s2El=document.getElementById("sales2"),totalEl=document.getElementById("sales");
+function updateTotal(){
+ var t=(Number(s1El.value)||0)+(Number(s2El.value)||0);
+ totalEl.value=t.toLocaleString("ja-JP");
+ return t;
+}
+s1El.addEventListener("input",updateTotal);
+s2El.addEventListener("input",updateTotal);
 storeEl.addEventListener("change",function(){
  staffEl.innerHTML="";
  var list=STAFF[storeEl.value]||[];
@@ -64,7 +74,7 @@ document.getElementById("f").addEventListener("submit",function(e){
  e.preventDefault();
  var btn=document.getElementById("btn");
  btn.disabled=true;msgEl.style.color="#667085";msgEl.textContent="送信中...";
- var body={sales_date:dateEl.value,store_id:Number(storeEl.value),staff_id:Number(staffEl.value),amount:Number(document.getElementById("sales").value),guests:Number(document.getElementById("guests").value)};
+ var body={sales_date:dateEl.value,store_id:Number(storeEl.value),staff_id:Number(staffEl.value),amount:updateTotal(),sales_before6:Number(s1El.value)||0,sales_after6:Number(s2El.value)||0,guests:Number(document.getElementById("guests").value)};
  fetch(SB_URL+"/rest/v1/daily_sales?on_conflict=sales_date,store_id",{
   method:"POST",
   headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},
@@ -73,7 +83,7 @@ document.getElementById("f").addEventListener("submit",function(e){
   if(!r.ok){return r.text().then(function(t){throw new Error(t);});}
   msgEl.style.color="#15803d";
   msgEl.textContent="保存しました。";
-  document.getElementById("sales").value="";
+  s1El.value="";s2El.value="";totalEl.value="0";
   document.getElementById("guests").value="";
  }).catch(function(err){
   msgEl.style.color="#d9534f";
