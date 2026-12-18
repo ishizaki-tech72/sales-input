@@ -140,7 +140,7 @@ function onStore(){
  if(!list.length){staffEl.required=false;staffEl.add(new Option("スタッフ未登録(このまま入力できます)",""));return;}
  staffEl.required=true;
  staffEl.add(new Option("選択してください",""));
- list.forEach(function(p){staffEl.add(new Option(p[1]+"さん",p[0]));});
+ list.forEach(function(p){staffEl.add(new Option(p[1],p[0]));});
 }
 function loadList(){
  var lm=document.getElementById("listmsg"),tb=document.getElementById("rows");
