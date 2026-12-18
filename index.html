@@ -1,101 +1,127 @@
-<!DOCTYPE html>
-<html lang="ja">
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>売上入力</title>
-<meta name="claude:search" content="店舗スタッフが毎日の売上を入力するフォームのサンプルです。日付、店舗、スタッフ、売上金額、客数を入力して送信します。シンプルな業務用入力画面で、売上報告フォームや日報フォームに近い見た目です。">
-<style>
-:root{--bg:#f6f7f9;--card:#fff;--text:#1f2430;--sub:#667085;--line:#d5d9e0;--accent:#2563eb;--ok:#15803d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--card:#1d2128;--text:#eceff4;--sub:#9aa3b2;--line:#323843;--accent:#4f8cff;--ok:#4ade80;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#14171c;--card:#1d2128;--text:#eceff4;--sub:#9aa3b2;--line:#323843;--accent:#4f8cff;--ok:#4ade80;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
-main{max-width:440px;margin:0 auto;padding:24px 16px}
-h1{font-size:20px;margin:0 0 4px}
-p.sub{color:var(--sub);margin:0 0 20px;font-size:14px}
-form{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 18px 20px}
-label{display:block;margin-top:16px;font-weight:600;font-size:14px}
-input,select{width:100%;box-sizing:border-box;margin-top:6px;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
-button{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight:600;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
-#msg{margin-top:16px;font-size:14px;color:var(--ok);min-height:20px}
-.lbl{display:block;margin-top:16px;font-weight:600;font-size:14px}
-.cal{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
-.cal-head{display:flex;align-items:center;justify-content:space-between;font-weight:600}
-.cal button{width:auto;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:16px;font-weight:500;cursor:pointer}
-.cal-head button{width:40px;height:40px;font-size:22px}
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center}
-.cal-grid .dow{font-size:12px;color:var(--sub);padding:4px 0}
-.cal-grid button{height:40px}
-.cal-grid button.today{outline:1px solid var(--accent)}
-.cal-grid button.sel{background:var(--accent);color:#fff;font-weight:700}
-.cal-grid .sun{color:#d9534f}
-.cal-grid .sat{color:var(--accent)}
-.cal-grid button.sel.sun,.cal-grid button.sel.sat{color:#fff}
-</style>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2487.7">
+  <style type="text/css">
+    body {background-color: #f4f5f7}
+    span.s1 {font: 20.0px '.AppleJapaneseFont'; font-kerning: none}
+  </style>
 </head>
 <body>
-<main>
-<h1>本日の売上入力</h1>
-<p class="sub">日付・店舗・スタッフを選んで、売上と客数を入れてください。</p>
-<form id="f">
-<span class="lbl">日付</span>
-<div class="cal" id="cal"></div>
-<input type="hidden" id="date">
-<label>店舗
-<select id="store" required>
-<option value="">選択してください</option>
-<option value="東京駅店">東京駅店</option>
-<option value="新宿店">新宿店</option>
-</select></label>
-<label>スタッフ
-<select id="staff" required><option value="">先に店舗を選んでください</option></select></label>
-<label>売上金額(円)<input type="number" id="sales" min="0" inputmode="numeric" required></label>
-<label>客数(人)<input type="number" id="guests" min="0" inputmode="numeric" required></label>
-<button type="submit">送信</button>
-<div id="msg"></div>
-</form>
-</main>
-<script>
-var STAFF={"東京駅店":["田中","佐藤"],"新宿店":["鈴木","高橋"]};
-var dateEl=document.getElementById("date"),storeEl=document.getElementById("store"),staffEl=document.getElementById("staff"),msgEl=document.getElementById("msg");
-var calEl=document.getElementById("cal");
-var today=new Date();today.setHours(0,0,0,0);
-var view=new Date(today.getFullYear(),today.getMonth(),1);
-function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
-dateEl.value=ymd(today);
-function renderCal(){
-  var y=view.getFullYear(),m=view.getMonth();
-  var h='<div class="cal-head"><button type="button" id="prev" aria-label="前の月">‹</button><span>'+y+'年'+(m+1)+'月</span><button type="button" id="next" aria-label="次の月">›</button></div><div class="cal-grid">';
-  ["日","月","火","水","木","金","土"].forEach(function(w){h+='<div class="dow">'+w+'</div>';});
-  for(var i=0;i<new Date(y,m,1).getDay();i++){h+='<div></div>';}
-  var days=new Date(y,m+1,0).getDate();
-  for(var d=1;d<=days;d++){
-    var dt=new Date(y,m,d),s=ymd(dt),c=[];
-    if(s===dateEl.value)c.push("sel");
-    if(s===ymd(today))c.push("today");
-    if(dt.getDay()===0)c.push("sun");
-    if(dt.getDay()===6)c.push("sat");
-    h+='<button type="button" class="'+c.join(" ")+'" data-d="'+s+'">'+d+'</button>';
-  }
-  calEl.innerHTML=h+'</div>';
-  document.getElementById("prev").onclick=function(){view=new Date(y,m-1,1);renderCal();};
-  document.getElementById("next").onclick=function(){view=new Date(y,m+1,1);renderCal();};
-  calEl.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){dateEl.value=b.getAttribute("data-d");renderCal();};});
-}
-renderCal();
-storeEl.addEventListener("change",function(){
-  staffEl.innerHTML="";
-  var list=STAFF[storeEl.value]||[];
-  if(!list.length){staffEl.add(new Option("先に店舗を選んでください",""));return;}
-  staffEl.add(new Option("選択してください",""));
-  list.forEach(function(n){staffEl.add(new Option(n+"さん",n));});
-});
-document.getElementById("f").addEventListener("submit",function(e){
-  e.preventDefault();
-  var s=Number(document.getElementById("sales").value).toLocaleString("ja-JP");
-  msgEl.textContent="サンプルのため保存はされません。入力内容:"+dateEl.value+"/"+storeEl.value+"/"+staffEl.value+"/売上"+s+"円/客数"+document.getElementById("guests").value+"人";
-});
-</script>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;!DOCTYPE html&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;html lang="ja"&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;head&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;meta charset="UTF-8"&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;title&gt;売上入力&lt;/title&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;style&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>body{margin:0;background:#f6f7f9;color:#1f2430;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>main{max-width:440px;margin:0 auto;padding:24px 16px}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>h1{font-size:20px;margin:0 0 4px}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>p.sub{color:#667085;margin:0 0 20px;font-size:14px}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>form{background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:8px 18px 20px}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>label,.lbl{display:block;margin-top:16px;font-weight:600;font-size:14px}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>input,select{width:100%;box-sizing:border-box;margin-top:6px;padding:12px;font-size:16px;border:1px solid #d5d9e0;border-radius:8px;background:#f6f7f9;color:#1f2430}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight:600;border:0;border-radius:8px;background:#2563eb;color:#fff;cursor:pointer}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>#msg{margin-top:16px;font-size:14px;min-height:20px}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>.cal{margin-top:8px;border:1px solid #d5d9e0;border-radius:10px;padding:10px;background:#f6f7f9}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>.cal-head{display:flex;align-items:center;justify-content:space-between;font-weight:600}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>.cal button{padding:0;border:0;border-radius:8px;background:transparent;color:#1f2430;font-size:16px;cursor:pointer}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>.cal-head button{width:40px;height:40px;font-size:22px}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>.cal-grid .dow{font-size:12px;color:#667085;padding:4px 0}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>.cal-grid button{height:40px}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>.cal-grid button.today{outline:1px solid #2563eb}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>.cal-grid button.sel{background:#2563eb;color:#fff;font-weight:700}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>.cal-grid .sun{color:#d9534f}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>.cal-grid .sat{color:#2563eb}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>.cal-grid button.sel.sun,.cal-grid button.sel.sat{color:#fff}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;/style&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;/head&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;body&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;main&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;h1&gt;本日の売上入力&lt;/h1&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;p class="sub"&gt;日付・店舗・スタッフを選んで、売上と客数を入れてください。&lt;/p&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;form id="f"&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;span class="lbl"&gt;日付&lt;/span&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;div class="cal" id="cal"&gt;&lt;/div&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;input type="hidden" id="date"&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;label&gt;店舗</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;select id="store" required&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;option value=""&gt;選択してください&lt;/option&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;option value="1"&gt;東京駅店&lt;/option&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;option value="2"&gt;新宿店&lt;/option&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;/select&gt;&lt;/label&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;label&gt;スタッフ</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;select id="staff" required&gt;&lt;option value=""&gt;先に店舗を選んでください&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;label&gt;売上金額(円)&lt;input type="number" id="sales" min="0" inputmode="numeric" required&gt;&lt;/label&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;label&gt;客数(人)&lt;input type="number" id="guests" min="0" inputmode="numeric" required&gt;&lt;/label&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;button class="submit" type="submit" id="btn"&gt;送信&lt;/button&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;div id="msg"&gt;&lt;/div&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;/form&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;/main&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;script&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>var SB_URL="https://roznaluledoynbjvzwak.supabase.co";</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>var SB_KEY="sb_publishable_PfmoY74iZVePOdLAfCTEOw_7RJPENhL";</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>var STAFF={"1":[[1,"田中"],[2,"佐藤"]],"2":[[3,"鈴木"],[4,"高橋"]]};</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>var dateEl=document.getElementById("date"),storeEl=document.getElementById("store"),staffEl=document.getElementById("staff"),msgEl=document.getElementById("msg"),calEl=document.getElementById("cal");</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>var today=new Date();today.setHours(0,0,0,0);</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>var view=new Date(today.getFullYear(),today.getMonth(),1);</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>dateEl.value=ymd(today);</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>function renderCal(){</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>var y=view.getFullYear(),m=view.getMonth();</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>var h='&lt;div class="cal-head"&gt;&lt;button type="button" id="prev"&gt;‹&lt;/button&gt;&lt;span&gt;'+y+'年'+(m+1)+'月&lt;/span&gt;&lt;button type="button" id="next"&gt;›&lt;/button&gt;&lt;/div&gt;&lt;div class="cal-grid"&gt;';</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>["日","月","火","水","木","金","土"].forEach(function(w){h+='&lt;div class="dow"&gt;'+w+'&lt;/div&gt;';});</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>for(var i=0;i&lt;new Date(y,m,1).getDay();i++){h+='&lt;div&gt;&lt;/div&gt;';}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>var days=new Date(y,m+1,0).getDate();</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>for(var d=1;d&lt;=days;d++){</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space">  </span>var dt=new Date(y,m,d),s=ymd(dt),c=[];</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space">  </span>if(s===dateEl.value)c.push("sel");</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space">  </span>if(s===ymd(today))c.push("today");</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space">  </span>if(dt.getDay()===0)c.push("sun");</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space">  </span>if(dt.getDay()===6)c.push("sat");</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space">  </span>h+='&lt;button type="button" class="'+c.join(" ")+'" data-d="'+s+'"&gt;'+d+'&lt;/button&gt;';</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>calEl.innerHTML=h+'&lt;/div&gt;';</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>document.getElementById("prev").onclick=function(){view=new Date(y,m-1,1);renderCal();};</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>document.getElementById("next").onclick=function(){view=new Date(y,m+1,1);renderCal();};</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>calEl.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){dateEl.value=b.getAttribute("data-d");renderCal();};});</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>renderCal();</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>storeEl.addEventListener("change",function(){</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>staffEl.innerHTML="";</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>var list=STAFF[storeEl.value]||[];</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>if(!list.length){staffEl.add(new Option("先に店舗を選んでください",""));return;}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>staffEl.add(new Option("選択してください",""));</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>list.forEach(function(p){staffEl.add(new Option(p[1]+"さん",p[0]));});</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>});</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>document.getElementById("f").addEventListener("submit",function(e){</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>e.preventDefault();</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>var btn=document.getElementById("btn");</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>btn.disabled=true;msgEl.style.color="#667085";msgEl.textContent="送信中...";</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>var body={sales_date:dateEl.value,store_id:Number(storeEl.value),staff_id:Number(staffEl.value),amount:Number(document.getElementById("sales").value),guests:Number(document.getElementById("guests").value)};</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>fetch(SB_URL+"/rest/v1/daily_sales?on_conflict=sales_date,store_id",{</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space">  </span>method:"POST",</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space">  </span>headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space">  </span>body:JSON.stringify(body)</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>}).then(function(r){</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space">  </span>if(!r.ok){return r.text().then(function(t){throw new Error(t);});}</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space">  </span>msgEl.style.color="#15803d";</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space">  </span>msgEl.textContent="保存しました。";</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space">  </span>document.getElementById("sales").value="";</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space">  </span>document.getElementById("guests").value="";</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>}).catch(function(err){</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space">  </span>msgEl.style.color="#d9534f";</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space">  </span>msgEl.textContent="保存に失敗しました: "+err.message;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b><span class="Apple-converted-space"> </span>}).finally(function(){btn.disabled=false;});</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>});</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;/script&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;/body&gt;</b></span></h1>
+<h1 style="margin: 0.0px 0.0px 4.0px 0.0px; font: 20.0px 'Hiragino Sans'; color: #181b24; -webkit-text-stroke: #181b24"><span class="s1"><b>&lt;/html&gt;</b></span></h1>
 </body>
 </html>
