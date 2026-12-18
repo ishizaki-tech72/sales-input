@@ -23,6 +23,10 @@ th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
 td.total{font-weight:700}
 #listmsg{color:#667085;font-size:14px;margin:8px 0 0}
 h1{font-size:20px;margin:0 0 4px}
+.titlerow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:4px}
+.titlerow h1{margin:0}
+.refresh{flex-shrink:0;padding:8px 14px;font-size:14px;font-weight:600;border:0;border-radius:10px;background:#fff;color:#1f2430;cursor:pointer;box-shadow:0 4px 10px rgba(31,36,48,.14),0 1px 3px rgba(31,36,48,.10)}
+.refresh:active{transform:translateY(1px);box-shadow:0 1px 3px rgba(31,36,48,.14)}
 p.sub{color:#667085;margin:0 0 20px;font-size:14px}
 form{background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:8px 18px 20px}
 label{display:block;margin-top:16px;font-weight:600;font-size:14px}
@@ -56,7 +60,7 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 <button class="submit" type="button" id="again">続けて入力する</button>
 </div>
 <div id="formArea">
-<h1>本日の売上入力</h1>
+<div class="titlerow"><h1>本日の売上入力</h1><button type="button" id="refreshPage" class="refresh">↻ 更新</button></div>
 <p class="sub">日付・店舗・スタッフを選んで、売上と客数を入れてください。</p>
 <form id="f">
 <label>日付
@@ -147,6 +151,7 @@ function loadList(){
  }).catch(function(err){lm.textContent="読み込みに失敗しました: "+err.message;});
 }
 document.getElementById("reload").addEventListener("click",loadList);
+document.getElementById("refreshPage").addEventListener("click",function(){location.reload();});
 function showTab(name){
  var inp=name==="input";
  document.getElementById("inputPane").classList.toggle("hide",!inp);
