@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>売上入力</title>
+<meta name="claude:search" content="店舗スタッフが毎日の売上を入力するフォームのサンプルです。日付、店舗、スタッフ、売上金額、客数を入力して送信します。シンプルな業務用入力画面で、売上報告フォームや日報フォームに近い見た目です。">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1f2430;--sub:#667085;--line:#d5d9e0;--accent:#2563eb;--ok:#15803d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--card:#1d2128;--text:#eceff4;--sub:#9aa3b2;--line:#323843;--accent:#4f8cff;--ok:#4ade80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171c;--card:#1d2128;--text:#eceff4;--sub:#9aa3b2;--line:#323843;--accent:#4f8cff;--ok:#4ade80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:440px;margin:0 auto;padding:24px 16px}
+h1{font-size:20px;margin:0 0 4px}
+p.sub{color:var(--sub);margin:0 0 20px;font-size:14px}
+form{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 18px 20px}
+label{display:block;margin-top:16px;font-weight:600;font-size:14px}
+input,select{width:100%;box-sizing:border-box;margin-top:6px;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
+button{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight:600;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
+#msg{margin-top:16px;font-size:14px;color:var(--ok);min-height:20px}
+.lbl{display:block;margin-top:16px;font-weight:600;font-size:14px}
+.cal{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+.cal-head{display:flex;align-items:center;justify-content:space-between;font-weight:600}
+.cal button{width:auto;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:16px;font-weight:500;cursor:pointer}
+.cal-head button{width:40px;height:40px;font-size:22px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center}
+.cal-grid .dow{font-size:12px;color:var(--sub);padding:4px 0}
+.cal-grid button{height:40px}
+.cal-grid button.today{outline:1px solid var(--accent)}
+.cal-grid button.sel{background:var(--accent);color:#fff;font-weight:700}
+.cal-grid .sun{color:#d9534f}
+.cal-grid .sat{color:var(--accent)}
+.cal-grid button.sel.sun,.cal-grid button.sel.sat{color:#fff}
+</style>
+</head>
+<body>
+<main>
+<h1>本日の売上入力</h1>
+<p class="sub">日付・店舗・スタッフを選んで、売上と客数を入れてください。</p>
+<form id="f">
+<span class="lbl">日付</span>
+<div class="cal" id="cal"></div>
+<input type="hidden" id="date">
+<label>店舗
+<select id="store" required>
+<option value="">選択してください</option>
+<option value="東京駅店">東京駅店</option>
+<option value="新宿店">新宿店</option>
+</select></label>
+<label>スタッフ
+<select id="staff" required><option value="">先に店舗を選んでください</option></select></label>
+<label>売上金額(円)<input type="number" id="sales" min="0" inputmode="numeric" required></label>
+<label>客数(人)<input type="number" id="guests" min="0" inputmode="numeric" required></label>
+<button type="submit">送信</button>
+<div id="msg"></div>
+</form>
+</main>
+<script>
+var STAFF={"東京駅店":["田中","佐藤"],"新宿店":["鈴木","高橋"]};
+var dateEl=document.getElementById("date"),storeEl=document.getElementById("store"),staffEl=document.getElementById("staff"),msgEl=document.getElementById("msg");
+var calEl=document.getElementById("cal");
+var today=new Date();today.setHours(0,0,0,0);
+var view=new Date(today.getFullYear(),today.getMonth(),1);
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+dateEl.value=ymd(today);
+function renderCal(){
+  var y=view.getFullYear(),m=view.getMonth();
+  var h='<div class="cal-head"><button type="button" id="prev" aria-label="前の月">‹</button><span>'+y+'年'+(m+1)+'月</span><button type="button" id="next" aria-label="次の月">›</button></div><div class="cal-grid">';
+  ["日","月","火","水","木","金","土"].forEach(function(w){h+='<div class="dow">'+w+'</div>';});
+  for(var i=0;i<new Date(y,m,1).getDay();i++){h+='<div></div>';}
+  var days=new Date(y,m+1,0).getDate();
+  for(var d=1;d<=days;d++){
+    var dt=new Date(y,m,d),s=ymd(dt),c=[];
+    if(s===dateEl.value)c.push("sel");
+    if(s===ymd(today))c.push("today");
+    if(dt.getDay()===0)c.push("sun");
+    if(dt.getDay()===6)c.push("sat");
+    h+='<button type="button" class="'+c.join(" ")+'" data-d="'+s+'">'+d+'</button>';
+  }
+  calEl.innerHTML=h+'</div>';
+  document.getElementById("prev").onclick=function(){view=new Date(y,m-1,1);renderCal();};
+  document.getElementById("next").onclick=function(){view=new Date(y,m+1,1);renderCal();};
+  calEl.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){dateEl.value=b.getAttribute("data-d");renderCal();};});
+}
+renderCal();
+storeEl.addEventListener("change",function(){
+  staffEl.innerHTML="";
+  var list=STAFF[storeEl.value]||[];
+  if(!list.length){staffEl.add(new Option("先に店舗を選んでください",""));return;}
+  staffEl.add(new Option("選択してください",""));
+  list.forEach(function(n){staffEl.add(new Option(n+"さん",n));});
+});
+document.getElementById("f").addEventListener("submit",function(e){
+  e.preventDefault();
+  var s=Number(document.getElementById("sales").value).toLocaleString("ja-JP");
+  msgEl.textContent="サンプルのため保存はされません。入力内容:"+dateEl.value+"/"+storeEl.value+"/"+staffEl.value+"/売上"+s+"円/客数"+document.getElementById("guests").value+"人";
+});
+</script>
+</body>
+</html>
