@@ -10,22 +10,10 @@ main{max-width:440px;margin:0 auto;padding:24px 16px}
 h1{font-size:20px;margin:0 0 4px}
 p.sub{color:#667085;margin:0 0 20px;font-size:14px}
 form{background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:8px 18px 20px}
-label,.lbl{display:block;margin-top:16px;font-weight:600;font-size:14px}
+label{display:block;margin-top:16px;font-weight:600;font-size:14px}
 input,select{width:100%;box-sizing:border-box;margin-top:6px;padding:12px;font-size:16px;border:1px solid #d5d9e0;border-radius:8px;background:#f6f7f9;color:#1f2430}
 button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight:600;border:0;border-radius:8px;background:#2563eb;color:#fff;cursor:pointer}
 #msg{margin-top:16px;font-size:14px;min-height:20px}
-.cal{margin-top:8px;border:1px solid #d5d9e0;border-radius:10px;padding:10px;background:#f6f7f9}
-.cal-head{display:flex;align-items:center;justify-content:space-between;font-weight:600}
-.cal button{padding:0;border:0;border-radius:8px;background:transparent;color:#1f2430;font-size:16px;cursor:pointer}
-.cal-head button{width:40px;height:40px;font-size:22px}
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center}
-.cal-grid .dow{font-size:12px;color:#667085;padding:4px 0}
-.cal-grid button{height:40px}
-.cal-grid button.today{outline:1px solid #2563eb}
-.cal-grid button.sel{background:#2563eb;color:#fff;font-weight:700}
-.cal-grid .sun{color:#d9534f}
-.cal-grid .sat{color:#2563eb}
-.cal-grid button.sel.sun,.cal-grid button.sel.sat{color:#fff}
 </style>
 </head>
 <body>
@@ -33,9 +21,8 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 <h1>本日の売上入力</h1>
 <p class="sub">日付・店舗・スタッフを選んで、売上と客数を入れてください。</p>
 <form id="f">
-<span class="lbl">日付</span>
-<div class="cal" id="cal"></div>
-<input type="hidden" id="date">
+<label>日付
+<select id="date" required></select></label>
 <label>店舗
 <select id="store" required>
 <option value="">選択してください</option>
@@ -54,31 +41,18 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 var SB_URL="https://roznaluledoynbjvzwak.supabase.co";
 var SB_KEY="sb_publishable_PfmoY74iZVePOdLAfCTEOw_7RJPENhL";
 var STAFF={"1":[[1,"田中"],[2,"佐藤"]],"2":[[3,"鈴木"],[4,"高橋"]]};
-var dateEl=document.getElementById("date"),storeEl=document.getElementById("store"),staffEl=document.getElementById("staff"),msgEl=document.getElementById("msg"),calEl=document.getElementById("cal");
-var today=new Date();today.setHours(0,0,0,0);
-var view=new Date(today.getFullYear(),today.getMonth(),1);
+var dateEl=document.getElementById("date"),storeEl=document.getElementById("store"),staffEl=document.getElementById("staff"),msgEl=document.getElementById("msg");
+var WK=["日","月","火","水","木","金","土"];
 function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
-dateEl.value=ymd(today);
-function renderCal(){
- var y=view.getFullYear(),m=view.getMonth();
- var h='<div class="cal-head"><button type="button" id="prev">‹</button><span>'+y+'年'+(m+1)+'月</span><button type="button" id="next">›</button></div><div class="cal-grid">';
- ["日","月","火","水","木","金","土"].forEach(function(w){h+='<div class="dow">'+w+'</div>';});
- for(var i=0;i<new Date(y,m,1).getDay();i++){h+='<div></div>';}
- var days=new Date(y,m+1,0).getDate();
- for(var d=1;d<=days;d++){
-  var dt=new Date(y,m,d),s=ymd(dt),c=[];
-  if(s===dateEl.value)c.push("sel");
-  if(s===ymd(today))c.push("today");
-  if(dt.getDay()===0)c.push("sun");
-  if(dt.getDay()===6)c.push("sat");
-  h+='<button type="button" class="'+c.join(" ")+'" data-d="'+s+'">'+d+'</button>';
+(function(){
+ var t=new Date();
+ for(var i=0;i<31;i++){
+  var d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-i);
+  var label=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日("+WK[d.getDay()]+")"+(i===0?" 今日":"");
+  dateEl.add(new Option(label,ymd(d)));
  }
- calEl.innerHTML=h+'</div>';
- document.getElementById("prev").onclick=function(){view=new Date(y,m-1,1);renderCal();};
- document.getElementById("next").onclick=function(){view=new Date(y,m+1,1);renderCal();};
- calEl.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){dateEl.value=b.getAttribute("data-d");renderCal();};});
-}
-renderCal();
+ dateEl.selectedIndex=0;
+})();
 storeEl.addEventListener("change",function(){
  staffEl.innerHTML="";
  var list=STAFF[storeEl.value]||[];
