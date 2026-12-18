@@ -100,7 +100,11 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 <script>
 var SB_URL="https://roznaluledoynbjvzwak.supabase.co";
 var SB_KEY="sb_publishable_PfmoY74iZVePOdLAfCTEOw_7RJPENhL";
-var STAFF={"1":[[1,"田中"],[2,"佐藤"]],"2":[[3,"鈴木"],[4,"高橋"]],"3":[[5,"伊藤"],[6,"渡辺"]],"4":[[7,"山本"],[8,"中村"]],"5":[[9,"小林"],[10,"加藤"]]};
+var STAFF={};
+fetch(SB_URL+"/rest/v1/staff?select=id,name,store_id&order=id",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY}})
+ .then(function(r){return r.json();})
+ .then(function(list){STAFF={};list.forEach(function(p){(STAFF[p.store_id]=STAFF[p.store_id]||[]).push([p.id,p.name]);});if(storeEl.value)onStore();})
+ .catch(function(){});
 var dateEl=document.getElementById("date"),storeEl=document.getElementById("store"),staffEl=document.getElementById("staff"),msgEl=document.getElementById("msg");
 var WK=["日","月","火","水","木","金","土"];
 function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -132,7 +136,9 @@ document.querySelectorAll(".storebtn").forEach(function(b){
 function onStore(){
  staffEl.innerHTML="";
  var list=STAFF[storeEl.value]||[];
- if(!list.length){staffEl.add(new Option("先に店舗を選んでください",""));return;}
+ if(!storeEl.value){staffEl.required=true;staffEl.add(new Option("先に店舗を選んでください",""));return;}
+ if(!list.length){staffEl.required=false;staffEl.add(new Option("スタッフ未登録(このまま入力できます)",""));return;}
+ staffEl.required=true;
  staffEl.add(new Option("選択してください",""));
  list.forEach(function(p){staffEl.add(new Option(p[1]+"さん",p[0]));});
 }
@@ -177,7 +183,7 @@ document.getElementById("f").addEventListener("submit",function(e){
  if(!storeEl.value){msgEl.style.color="#d9534f";msgEl.textContent="店舗を選んでください";return;}
  var btn=document.getElementById("btn");
  btn.disabled=true;msgEl.style.color="#667085";msgEl.textContent="送信中...";
- var body={sales_date:dateEl.value,store_id:Number(storeEl.value),staff_id:Number(staffEl.value),amount:updateTotal(),sales_before6:Number(s1El.value)||0,sales_after6:Number(s2El.value)||0,guests:Number(document.getElementById("guests").value)};
+ var body={sales_date:dateEl.value,store_id:Number(storeEl.value),staff_id:staffEl.value?Number(staffEl.value):null,amount:updateTotal(),sales_before6:Number(s1El.value)||0,sales_after6:Number(s2El.value)||0,guests:Number(document.getElementById("guests").value)};
  fetch(SB_URL+"/rest/v1/daily_sales?on_conflict=sales_date,store_id",{
   method:"POST",
   headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},
@@ -185,7 +191,7 @@ document.getElementById("f").addEventListener("submit",function(e){
  }).then(function(r){
   if(!r.ok){return r.text().then(function(t){throw new Error(t);});}
   var guestsEl=document.getElementById("guests");
-  var rows=[["日付",dateEl.options[dateEl.selectedIndex].text],["店舗",storeName],["スタッフ",staffEl.options[staffEl.selectedIndex].text],["売上金額",body.amount.toLocaleString("ja-JP")+"円(6時まで "+body.sales_before6.toLocaleString("ja-JP")+"円 / 6時から "+body.sales_after6.toLocaleString("ja-JP")+"円)"],["客数",body.guests+"人"]];
+  var rows=[["日付",dateEl.options[dateEl.selectedIndex].text],["店舗",storeName],["スタッフ",staffEl.value?staffEl.options[staffEl.selectedIndex].text:"未登録"],["売上金額",body.amount.toLocaleString("ja-JP")+"円(6時まで "+body.sales_before6.toLocaleString("ja-JP")+"円 / 6時から "+body.sales_after6.toLocaleString("ja-JP")+"円)"],["客数",body.guests+"人"]];
   var sm=document.getElementById("summary");sm.innerHTML="";
   rows.forEach(function(r){var dt=document.createElement("dt");dt.textContent=r[0];var dd=document.createElement("dd");dd.textContent=r[1];sm.appendChild(dt);sm.appendChild(dd);});
   msgEl.textContent="";
