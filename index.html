@@ -96,6 +96,7 @@ button.draftbtn:active{transform:translateY(1px);box-shadow:0 2px 4px rgba(31,36
 .wx-btns button .ic{font-size:20px;display:block}
 .wx-btns button.on{border:2px solid #2563eb;background:#eef4ff}
 .wx-btns button.on.auto{border:2px dashed #93b4f5;background:#f5f8ff;color:#667085}
+.shiftsum{font-size:13px;margin-top:6px;color:#1f2430}.shiftsum b{font-size:15px}.shiftsum .bad{color:#d9534f;margin-top:4px}
 textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 .autonote{font-size:12px;color:#98a2b3;margin:4px 0 6px}
 .hide{display:none}
@@ -193,7 +194,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <h4>夜（15時から）</h4><div class="wx-btns" data-w="dinner"></div><div id="ppDinner"></div>
 </div></details>
 <details class="sec" id="secCntWrap"><summary>カウンター<span class="sv" id="svCnt"></span></summary><div class="secbody" id="secCnt"></div></details>
-<details class="sec"><summary>シフト<span class="sv" id="svMsg"></span></summary><div class="secbody"><p class="autonote hide" id="msgNote">oplusのシフトを仮で入れています。実際と違う場合は直してください。</p><textarea id="message" rows="5"></textarea></div></details>
+<details class="sec"><summary>シフト<span class="sv" id="svMsg"></span></summary><div class="secbody"><p class="autonote hide" id="msgNote">oplusのシフトを仮で入れています。実際と違う場合は直してください。</p><textarea id="message" rows="5"></textarea><div id="shiftSum" class="shiftsum hide"></div></div></details>
 <details class="sec"><summary>本日の営業状況<span class="sv" id="svNote"></span></summary><div class="secbody"><textarea id="note" rows="3"></textarea></div></details>
 </div>
 <button class="submit" type="submit" id="btn">送信</button>
@@ -266,7 +267,7 @@ var CONF={};
 var WX=[["晴れ","☀️"],["晴れ時々くもり","🌤️"],["雨","☔"],["強風","🌬️"],["くもり","☁️"],["雪","⛄"],["雷","⚡"],["","✕"]];
 var wxSel={lunch:"",dinner:""};
 function loadStores(){
-fetch(SB_URL+"/rest/v1/stores?select=id,sales_channels,sales_taxes,vendors,counters,wage_per_hour,lat,lon",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
+fetch(SB_URL+"/rest/v1/stores?select=id,sales_channels,sales_taxes,vendors,counters,wage_per_hour,lat,lon,break_rules",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
  .then(function(r){return r.json();}).then(function(l){l.forEach(function(x){CONF[x.id]=x;});if(storeEl.value)buildDetail();}).catch(function(){});
 }
 function esc(t){var d=document.createElement("span");d.textContent=t;return d.innerHTML;}
@@ -295,7 +296,7 @@ function buildDetail(){
  document.querySelectorAll(".wx-btns").forEach(function(box){box.innerHTML=WX.map(function(w){return '<button type="button" data-v="'+w[0]+'"><span class="ic">'+w[1]+'</span>'+(w[0]||"なし")+'</button>';}).join("");});
  wxSel={lunch:"",dinner:""};wxAuto={lunch:false,dinner:false};markWx();
  document.getElementById("laborHours").value="";document.getElementById("laborHours").classList.remove("auto");document.getElementById("shiftNote").classList.add("hide");document.getElementById("laborCost").value="";
- document.getElementById("message").value="";document.getElementById("message").classList.remove("auto");document.getElementById("msgNote").classList.add("hide");document.getElementById("note").value="";
+ document.getElementById("message").value="";document.getElementById("message").classList.remove("auto");document.getElementById("msgNote").classList.add("hide");document.getElementById("shiftSum").classList.add("hide");document.getElementById("note").value="";
  document.getElementById("eventName").value="";document.getElementById("eventWrap").classList.toggle("hide",!isSimple(storeEl.value));
  document.querySelector('input[name=lmode][value=auto]').checked=true;
  recalc();prefill();
@@ -344,12 +345,32 @@ function autoShift(sid,dt){
    nt.classList.remove("hide");recalc();
   }
   if(mEl.value.trim()===""){
-   mEl.value=l.map(function(x){return x.name+" "+x.shift_from+"-"+x.shift_to;}).join("\n");mEl.classList.add("auto");document.getElementById("msgNote").classList.remove("hide");
+   var br=(CONF[sid]&&CONF[sid].break_rules)||[];
+   mEl.value=l.map(function(x){var r=br.filter(function(b){return b.from===x.shift_from&&b.to===x.shift_to;})[0];return x.name+" "+x.shift_from+"-"+x.shift_to+(r?(r.min?" 休憩"+r.min+"分":" 休憩なし"):"");}).join("\n");mEl.classList.add("auto");document.getElementById("msgNote").classList.remove("hide");shiftCalc();
    if(mEl.closest("details"))mEl.closest("details").open=true;
   }
  }).catch(function(){});
 }
-document.addEventListener("input",function(e){if(e.target.id==="message")e.target.classList.remove("auto");if(e.target.id==="laborHours"){e.target.classList.remove("auto");document.getElementById("shiftNote").classList.add("hide");}});
+function shiftCalc(){
+ var mEl=document.getElementById("message"),box=document.getElementById("shiftSum"),hEl=document.getElementById("laborHours");
+ var lines=mEl.value.split(/\n/).map(function(x){return x.trim();}).filter(Boolean),tot=0,n=0,bad=[];
+ var tm=function(h,m){return Number(h)*60+Number(m||0);};
+ lines.forEach(function(L){
+  var z=L.replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248);}).replace(/[：]/g,":");
+  var m=z.match(/(?<!\d)(\d{1,2})(?::?(\d{2}))?\s*[-〜~～ー－]\s*(\d{1,2})(?::?(\d{2}))?(?!\d)/);
+  if(!m){bad.push(L);return;}
+  var a=tm(m[1],m[2]),b=tm(m[3],m[4]),span=(b-a+1440)%1440;if(!span){bad.push(L);return;}
+  var brk=0,bm=z.match(/休憩\s*(\d+(?:\.\d+)?)\s*(分|h|H|時間)?/);
+  if(bm){brk=Number(bm[1]);if(bm[2]&&bm[2]!=="分")brk*=60;else if(!bm[2]&&brk<=3)brk*=60;}
+  tot+=Math.max(0,span-brk)/60;n++;
+ });
+ if(!lines.length||isSimple(storeEl.value)){box.classList.add("hide");return;}
+ tot=Math.round(tot*100)/100;
+ box.innerHTML="合計 <b>"+tot+"時間</b>（"+n+"人・休憩を引いた時間）"+(bad.length?'<div class="bad">時間が読み取れない行があります（計算に入っていません）：'+bad.map(esc).join("、")+"<br>「名前 11:00-20:00 休憩60分」の形で書いてください。</div>":"");
+ box.classList.remove("hide");
+ if(n&&(hEl.value===""||hEl.classList.contains("auto"))){hEl.value=tot;hEl.classList.add("auto");document.getElementById("shiftNote").textContent="点線の時間は、シフト欄の合計（休憩を引いた時間）です。";document.getElementById("shiftNote").classList.remove("hide");recalc();}
+}
+document.addEventListener("input",function(e){if(e.target.id==="message"){e.target.classList.remove("auto");shiftCalc();}if(e.target.id==="laborHours"){e.target.classList.remove("auto");document.getElementById("shiftNote").classList.add("hide");}});
 function exCh(k){var c=CONF[storeEl.value];return !!(c&&c.sales_channels.some(function(x){return String(x.id)===String(k)&&x.exclude;}));}
 function val(el){return Number(el.value)||0;}
 function collect(){
@@ -402,7 +423,7 @@ function prefill(){
   if(x.labor_cost!=null)document.getElementById("laborCost").value=x.labor_cost;
   document.querySelector('input[name=lmode][value='+(x.labor_auto?'auto':'manual')+']').checked=true;
   if(x.labor_rate)document.getElementById("laborRate").value=x.labor_rate;
-  document.getElementById("message").value=x.message||"";document.getElementById("note").value=x.note||"";document.getElementById("eventName").value=x.event_name||"";
+  document.getElementById("message").value=x.message||"";document.getElementById("note").value=x.note||"";document.getElementById("eventName").value=x.event_name||"";shiftCalc();
   if(x.staff_id&&!staffEl.disabled){staffEl.value=String(x.staff_id);}
   note.textContent=x.is_draft?"この日は一時保存中です。続きを入れて「送信」を押すと確定します。":"この日はすでに入力があります。内容を直して送信すると上書きされます。";
   recalc();
