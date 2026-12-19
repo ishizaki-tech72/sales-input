@@ -148,7 +148,7 @@ input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <div class="left" id="inputPane">
 <div id="done">
 <div class="check">✓</div>
-<h2>入力完了です</h2>
+<h2 id="doneTitle">入力完了です</h2>
 <dl id="summary"></dl>
 <button class="submit" type="button" id="again">続けて入力する</button>
 </div>
@@ -195,6 +195,7 @@ input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <details class="sec"><summary>備考<span class="sv" id="svNote"></span></summary><div class="secbody"><textarea id="note" rows="3"></textarea></div></details>
 </div>
 <button class="submit" type="submit" id="btn">送信</button>
+<button class="submit" type="button" id="draftBtn" style="background:#fff;color:#1f2430;border:1px solid #d5d9e0;margin-top:10px">一時保存（売上はあとで入れる）</button>
 <div id="msg"></div>
 </form>
 </div>
@@ -395,7 +396,7 @@ function prefill(){
   if(x.labor_rate)document.getElementById("laborRate").value=x.labor_rate;
   document.getElementById("message").value=x.message||"";document.getElementById("note").value=x.note||"";document.getElementById("eventName").value=x.event_name||"";
   if(x.staff_id&&!staffEl.disabled){staffEl.value=String(x.staff_id);}
-  note.textContent="この日はすでに入力があります。内容を直して送信すると上書きされます。";
+  note.textContent=x.is_draft?"この日は一時保存中です。続きを入れて「送信」を押すと確定します。":"この日はすでに入力があります。内容を直して送信すると上書きされます。";
   recalc();
   if(x.labor_hours==null)autoShift(sid,dt);
   if(!x.weather_lunch||!x.weather_dinner)autoWeather(sid,dt);
@@ -424,14 +425,14 @@ function onStore(){
 function loadList(){
  var lm=document.getElementById("listmsg"),tb=document.getElementById("rows");
  lm.textContent="読み込み中...";
- fetch(SB_URL+"/rest/v1/daily_sales?select=sales_date,sales_before6,sales_after6,amount,guests,store_id,staff(name)&order=sales_date.desc,id.desc&limit=60",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
+ fetch(SB_URL+"/rest/v1/daily_sales?select=sales_date,sales_before6,sales_after6,amount,guests,is_draft,store_id,staff(name)&order=sales_date.desc,id.desc&limit=60",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
  .then(function(r){if(!r.ok){return r.text().then(function(t){throw new Error(t);});}return r.json();})
  .then(function(list){
   tb.innerHTML="";
   list.forEach(function(x){
    var tr=document.createElement("tr");
    var d=new Date(x.sales_date+"T00:00:00");
-   var cells=[(d.getMonth()+1)+"/"+d.getDate()+"("+WK[d.getDay()]+")",(STORES.filter(function(z){return z[0]===String(x.store_id);})[0]||["",""])[1],x.staff?x.staff.name:"",x.sales_before6.toLocaleString("ja-JP"),x.sales_after6.toLocaleString("ja-JP"),x.amount.toLocaleString("ja-JP"),x.guests+"人"];
+   var cells=[(d.getMonth()+1)+"/"+d.getDate()+"("+WK[d.getDay()]+")",(STORES.filter(function(z){return z[0]===String(x.store_id);})[0]||["",""])[1],x.staff?x.staff.name:"",(x.is_draft?"":(x.sales_before6||0).toLocaleString("ja-JP")),(x.is_draft?"":(x.sales_after6||0).toLocaleString("ja-JP")),(x.is_draft?"一時保存中":(x.amount||0).toLocaleString("ja-JP")),(x.is_draft?"":(x.guests||0)+"人")];
    cells.forEach(function(c,i){var td=document.createElement("td");td.textContent=c;if(i===5)td.className="total";tr.appendChild(td);});
    tb.appendChild(tr);
   });
@@ -470,8 +471,8 @@ function loadSummary(){
  var ly1=new Date(y-1,mo,1),ly2=new Date(y-1,mo,e.getDate());
  m.textContent="読み込み中...";body.innerHTML="";
  Promise.all([
-  sbGet("daily_sales?select=store_id,sales_date,amount,guests,purchases_tax_incl,labor_cost&sales_date=gte."+ymd(yd<s?yd:s)+"&sales_date=lte."+ymd(e)+"&limit=1000"),
-  sbGet("daily_sales?select=store_id,amount&sales_date=gte."+ymd(ly1)+"&sales_date=lte."+ymd(ly2)+"&limit=1000")
+  sbGet("daily_sales?select=store_id,sales_date,amount,guests,purchases_tax_incl,labor_cost&is_draft=eq.false&sales_date=gte."+ymd(yd<s?yd:s)+"&sales_date=lte."+ymd(e)+"&limit=1000"),
+  sbGet("daily_sales?select=store_id,amount&is_draft=eq.false&sales_date=gte."+ymd(ly1)+"&sales_date=lte."+ymd(ly2)+"&limit=1000")
  ]).then(function(res){
   var rows=res[0],ly=res[1],T={a:0,g:0,p:0,l:0,y:0,ly:0};
   var h='';
@@ -501,8 +502,8 @@ function loadCompare(){
  var ls=addDays(s,-364),le=addDays(e,-364);
  m.textContent="読み込み中...";body.innerHTML="";
  Promise.all([
-  sbGet("daily_sales?select=sales_date,amount,guests,weather_lunch,weather_dinner&store_id=eq."+cpStore+"&sales_date=gte."+ymd(s)+"&sales_date=lte."+ymd(e)+"&limit=100"),
-  sbGet("daily_sales?select=sales_date,amount,guests,weather_lunch,weather_dinner&store_id=eq."+cpStore+"&sales_date=gte."+ymd(ls)+"&sales_date=lte."+ymd(le)+"&limit=100")
+  sbGet("daily_sales?select=sales_date,amount,guests,weather_lunch,weather_dinner&is_draft=eq.false&store_id=eq."+cpStore+"&sales_date=gte."+ymd(s)+"&sales_date=lte."+ymd(e)+"&limit=100"),
+  sbGet("daily_sales?select=sales_date,amount,guests,weather_lunch,weather_dinner&is_draft=eq.false&store_id=eq."+cpStore+"&sales_date=gte."+ymd(ls)+"&sales_date=lte."+ymd(le)+"&limit=100")
  ]).then(function(res){
   var A={},B={};res[0].forEach(function(r){A[r.sales_date]=r;});res[1].forEach(function(r){B[r.sales_date]=r;});
   var W=["日","月","火","水","木","金","土"],ta=0,tb=0,tbm=0,ga=0,gb=0;
@@ -571,7 +572,7 @@ function loadReport(){
   var by={};rows.forEach(function(r){by[r.sales_date]=r;});
   var t=by[ymd(d)]||{},prev=by[ymd(addDays(d,-1))];
   var lyDay=by[ymd(new Date(d.getFullYear()-1,d.getMonth(),day))];
-  var inR=function(a,b){return rows.filter(function(r){return r.sales_date>=ymd(a)&&r.sales_date<=ymd(b);});};
+  var inR=function(a,b){return rows.filter(function(r){return !r.is_draft&&r.sales_date>=ymd(a)&&r.sales_date<=ymd(b);});};
   var cur=inR(ms,d),pm=inR(pmS,pmE),ly=inR(lyS,lyE);
   var curS=sum(cur,"amount"),curG=sum(cur,"guests"),pmSales=sum(pm,"amount"),pmG=sum(pm,"guests"),lyS2=sum(ly,"amount");
   var gl=t.guests_lunch,gd=t.guests_dinner;
@@ -606,7 +607,7 @@ function loadReport(){
   );
   h+=sec("業務連絡",'<p class="rp-text">'+txt(t.message)+'</p>');
   h+=sec("備考",'<p class="rp-text">'+txt(t.note)+'</p>');
-  msg.textContent=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+day+"日("+wk+")"+(t.amount==null?"　この日の入力はまだありません":"");
+  msg.textContent=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+day+"日("+wk+")"+(t.is_draft?"　一時保存中（売上はまだ確定していません）":t.amount==null?"　この日の入力はまだありません":"");
   body.innerHTML=h;
  }).catch(function(e){msg.textContent="読み込みに失敗しました: "+e.message;});
 }
@@ -621,11 +622,11 @@ document.getElementById("again").addEventListener("click",function(){
 document.getElementById("f").addEventListener("submit",function(e){
  e.preventDefault();
  if(!storeEl.value){msgEl.style.color="#d9534f";msgEl.textContent="店舗を選んでください";return;}
- var btn=document.getElementById("btn");
- btn.disabled=true;msgEl.style.color="#667085";msgEl.textContent="送信中...";
+ var btn=document.getElementById("btn"),draft=!!window._draft;window._draft=false;
+ btn.disabled=true;document.getElementById("draftBtn").disabled=true;msgEl.style.color="#667085";msgEl.textContent=draft?"一時保存中...":"送信中...";
  var o=recalc();
- if(!o.tot.sales){btn.disabled=false;msgEl.style.color="#d9534f";msgEl.textContent="売上を入力してください";return;}
- if(o.tot.lunch>o.tot.sales){btn.disabled=false;msgEl.style.color="#d9534f";msgEl.textContent="15時までの売上が全体の売上より多くなっています";return;}
+ if(!draft&&!o.tot.sales){btn.disabled=false;msgEl.style.color="#d9534f";msgEl.textContent="売上を入力してください（あとで入れるなら「一時保存」を押してください）";document.getElementById("draftBtn").disabled=false;return;}
+ if(!draft&&o.tot.lunch>o.tot.sales){btn.disabled=false;msgEl.style.color="#d9534f";msgEl.textContent="15時までの売上が全体の売上より多くなっています";return;}
  var hrs=document.getElementById("laborHours").value,cost=document.getElementById("laborCost").value;
  var body={sales_date:dateEl.value,store_id:Number(storeEl.value),staff_id:staffEl.value?Number(staffEl.value):null,
   amount:o.tot.sales,amount_ex_tax:o.tot.ex,sales_before6:o.tot.lunch,sales_after6:o.tot.sales-o.tot.lunch,
@@ -634,7 +635,8 @@ document.getElementById("f").addEventListener("submit",function(e){
   purchases_tax_incl:o.tot.pur||null,labor_cost:cost===""?null:Number(cost),labor_hours:hrs===""?null:Number(hrs),
   labor_auto:document.querySelector('input[name=lmode]:checked').value==="auto",labor_rate:document.getElementById("laborRate").value===""?null:Number(document.getElementById("laborRate").value),
   sales_detail:o.sales,sales_lunch_detail:o.lunch,purchases_detail:o.pur,guests_detail:o.ppl,counter_values:o.cnt,
-  note:optTxt("note"),message:optTxt("message"),event_name:isSimple(storeEl.value)?optTxt("eventName"):null};
+  note:optTxt("note"),message:optTxt("message"),event_name:isSimple(storeEl.value)?optTxt("eventName"):null,is_draft:draft};
+ if(draft){body.amount=null;body.amount_ex_tax=null;body.sales_before6=null;body.sales_after6=null;body.guests=null;body.guests_lunch=null;body.guests_dinner=null;}
  fetch(SB_URL+"/rest/v1/daily_sales?on_conflict=sales_date,store_id",{
   method:"POST",
   headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},
@@ -644,13 +646,13 @@ document.getElementById("f").addEventListener("submit",function(e){
   var c=CONF[storeEl.value],cnts=c.counters.filter(function(x){return body.counter_values[x.id]!=null;}).map(function(x){return x.name+" "+body.counter_values[x.id];}).join("、");
   var y=function(n){return n.toLocaleString("ja-JP")+"円";};
   var rows=[["日付",dateEl.options[dateEl.selectedIndex].text],["店舗",storeName],["スタッフ",staffEl.value?staffEl.options[staffEl.selectedIndex].text:"未登録"]].concat(body.event_name?[["イベント名",body.event_name]]:[]).concat([
-   ["売上",y(body.amount)+(isSimple(body.store_id)?"":"（15時まで "+y(body.sales_before6)+" / 15時から "+y(body.sales_after6)+"）")+(o.tot.top?"\nトッピング "+y(o.tot.top)+"（売上に含まない）":"")],
-   ["客数",body.guests+"人（昼 "+body.guests_lunch+"人 / 夜 "+body.guests_dinner+"人）"],["天気",(body.weather_lunch||"—")+" / "+(body.weather_dinner||"—")],
+   ["売上",draft?"未確定（一時保存）":y(body.amount)+(isSimple(body.store_id)?"":"（15時まで "+y(body.sales_before6)+" / 15時から "+y(body.sales_after6)+"）")+(o.tot.top?"\nトッピング "+y(o.tot.top)+"（売上に含まない）":"")],
+   ["客数",draft?"未確定（一時保存）":body.guests+"人（昼 "+body.guests_lunch+"人 / 夜 "+body.guests_dinner+"人）"],["天気",(body.weather_lunch||"—")+" / "+(body.weather_dinner||"—")],
    ["仕入",body.purchases_tax_incl==null?"—":y(body.purchases_tax_incl)],["人件費",body.labor_cost==null?"—":y(body.labor_cost)+(body.labor_hours!=null?"（"+body.labor_hours+"時間"+(body.labor_rate?" × 時給"+body.labor_rate.toLocaleString("ja-JP")+"円":"")+"）":"")],
    ["カウンター",cnts||"—"],["業務連絡",body.message||"—"],["備考",body.note||"—"]]);
   var sm=document.getElementById("summary");sm.innerHTML="";
   rows.forEach(function(r){var dt=document.createElement("dt");dt.textContent=r[0];var dd=document.createElement("dd");dd.textContent=r[1];sm.appendChild(dt);sm.appendChild(dd);});
-  msgEl.textContent="";
+  msgEl.textContent="";document.getElementById("doneTitle").textContent=draft?"一時保存しました":"入力完了です";
   buildDetail();
   document.getElementById("formArea").style.display="none";
   document.getElementById("done").style.display="block";
@@ -659,8 +661,9 @@ document.getElementById("f").addEventListener("submit",function(e){
  }).catch(function(err){
   msgEl.style.color="#d9534f";
   msgEl.textContent="保存に失敗しました: "+err.message;
- }).finally(function(){btn.disabled=false;});
+ }).finally(function(){btn.disabled=false;document.getElementById("draftBtn").disabled=false;});
 });
+document.getElementById("draftBtn").addEventListener("click",function(){window._draft=true;var f=document.getElementById("f");if(f.requestSubmit)f.requestSubmit(document.getElementById("btn"));else f.dispatchEvent(new Event("submit",{cancelable:true}));});
 /* ===== ログイン ===== */
 function $id(i){return document.getElementById(i);}
 function screen(n){$id("loginBox").classList.toggle("hide",n!=="login");$id("pwBox").classList.toggle("hide",n!=="pw");$id("appArea").classList.toggle("hide",n!=="app");window.scrollTo(0,0);}
