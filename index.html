@@ -325,7 +325,7 @@ function autoShift(sid,dt){
   if(storeEl.value!==sid||dateEl.value!==dt||!l.length||hEl.value!=="")return;
   var tot=0;l.forEach(function(x){tot+=Number(x.planned_hours)||0;});
   hEl.value=Math.round(tot*100)/100;hEl.classList.add("auto");
-  nt.textContent="点線の時間は、oplusのシフト予定から入れた目安です（6時間を超える人は休憩1時間を引いています）。欠勤や変更があれば直してください。　"+l.map(function(x){return x.name+" "+x.shift_from+"〜"+x.shift_to;}).join("、");
+  nt.textContent="点線の時間は、oplusのシフト予定（何時から何時まで）を足した目安です。欠勤や変更があれば直してください。　"+l.map(function(x){return x.name+" "+x.shift_from+"〜"+x.shift_to;}).join("、");
   nt.classList.remove("hide");recalc();
  }).catch(function(){});
 }
