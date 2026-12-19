@@ -193,7 +193,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <h4>夜（15時から）</h4><div class="wx-btns" data-w="dinner"></div><div id="ppDinner"></div>
 </div></details>
 <details class="sec" id="secCntWrap"><summary>カウンター<span class="sv" id="svCnt"></span></summary><div class="secbody" id="secCnt"></div></details>
-<details class="sec"><summary>シフト<span class="sv" id="svMsg"></span></summary><div class="secbody"><textarea id="message" rows="5"></textarea></div></details>
+<details class="sec"><summary>シフト<span class="sv" id="svMsg"></span></summary><div class="secbody"><p class="autonote hide" id="msgNote">oplusのシフトを仮で入れています。実際と違う場合は直してください。</p><textarea id="message" rows="5"></textarea></div></details>
 <details class="sec"><summary>備考<span class="sv" id="svNote"></span></summary><div class="secbody"><textarea id="note" rows="3"></textarea></div></details>
 </div>
 <button class="submit" type="submit" id="btn">送信</button>
@@ -295,7 +295,7 @@ function buildDetail(){
  document.querySelectorAll(".wx-btns").forEach(function(box){box.innerHTML=WX.map(function(w){return '<button type="button" data-v="'+w[0]+'"><span class="ic">'+w[1]+'</span>'+(w[0]||"なし")+'</button>';}).join("");});
  wxSel={lunch:"",dinner:""};wxAuto={lunch:false,dinner:false};markWx();
  document.getElementById("laborHours").value="";document.getElementById("laborHours").classList.remove("auto");document.getElementById("shiftNote").classList.add("hide");document.getElementById("laborCost").value="";
- document.getElementById("message").value="";document.getElementById("message").classList.remove("auto");document.getElementById("note").value="";
+ document.getElementById("message").value="";document.getElementById("message").classList.remove("auto");document.getElementById("msgNote").classList.add("hide");document.getElementById("note").value="";
  document.getElementById("eventName").value="";document.getElementById("eventWrap").classList.toggle("hide",!isSimple(storeEl.value));
  document.querySelector('input[name=lmode][value=auto]').checked=true;
  recalc();prefill();
@@ -344,7 +344,7 @@ function autoShift(sid,dt){
    nt.classList.remove("hide");recalc();
   }
   if(mEl.value.trim()===""){
-   mEl.value=l.map(function(x){return x.name+" "+x.shift_from+"-"+x.shift_to;}).join("\n");mEl.classList.add("auto");
+   mEl.value=l.map(function(x){return x.name+" "+x.shift_from+"-"+x.shift_to;}).join("\n");mEl.classList.add("auto");document.getElementById("msgNote").classList.remove("hide");
    if(mEl.closest("details"))mEl.closest("details").open=true;
   }
  }).catch(function(){});
