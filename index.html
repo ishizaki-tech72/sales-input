@@ -83,6 +83,9 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 .wx-btns button{padding:8px 2px;border:1px solid #d5d9e0;border-radius:8px;background:#fff;font-size:12px;cursor:pointer;line-height:1.3}
 .wx-btns button .ic{font-size:20px;display:block}
 .wx-btns button.on{border:2px solid #2563eb;background:#eef4ff}
+.wx-btns button.on.auto{border:2px dashed #93b4f5;background:#f5f8ff;color:#667085}
+input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
+.autonote{font-size:12px;color:#98a2b3;margin:4px 0 6px}
 .hide{display:none}
 #msg{margin-top:16px;font-size:14px;min-height:20px}
 #done{display:none;background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:32px 18px;text-align:center}
@@ -166,10 +169,12 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 <label>時給(円／時間)<input type="number" id="laborRate" min="0" inputmode="numeric"></label>
 <p class="rp-note" id="wageNote"></p>
 <label>時間<input type="number" id="laborHours" min="0" step="0.25" inputmode="decimal"></label>
+<p class="autonote hide" id="shiftNote"></p>
 <div class="radios"><label><input type="radio" name="lmode" value="auto" checked> 自動計算</label><label><input type="radio" name="lmode" value="manual"> 手動入力</label></div>
 <label>人件費(円)<input type="number" id="laborCost" min="0" inputmode="numeric"></label>
 </div></details>
 <details class="sec"><summary>天気・客数<span class="sv" id="svGuests">0人</span></summary><div class="secbody">
+<p class="autonote hide" id="wxNote">点線の天気は、お店の場所の気象データから自動で入れたものです。違っていたら押して直してください。</p>
 <h4>昼（15時まで）</h4><div class="wx-btns" data-w="lunch"></div><div id="ppLunch"></div>
 <h4>夜（15時から）</h4><div class="wx-btns" data-w="dinner"></div><div id="ppDinner"></div>
 </div></details>
@@ -246,7 +251,7 @@ var CONF={};
 var WX=[["晴れ","☀️"],["晴れ時々くもり","🌤️"],["雨","☔"],["強風","🌬️"],["くもり","☁️"],["雪","⛄"],["雷","⚡"],["","✕"]];
 var wxSel={lunch:"",dinner:""};
 function loadStores(){
-fetch(SB_URL+"/rest/v1/stores?select=id,sales_channels,sales_taxes,vendors,counters,wage_per_hour",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
+fetch(SB_URL+"/rest/v1/stores?select=id,sales_channels,sales_taxes,vendors,counters,wage_per_hour,lat,lon",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
  .then(function(r){return r.json();}).then(function(l){l.forEach(function(x){CONF[x.id]=x;});if(storeEl.value)buildDetail();}).catch(function(){});
 }
 function esc(t){var d=document.createElement("span");d.textContent=t;return d.innerHTML;}
@@ -271,14 +276,54 @@ function buildDetail(){
  document.getElementById("laborRate").value=c.wage_per_hour;
  document.getElementById("wageNote").textContent="この店の時給は"+c.wage_per_hour.toLocaleString("ja-JP")+"円です。変えたい日はここで直せます。自動計算のときは 時間×時給 で人件費が出ます。";
  document.querySelectorAll(".wx-btns").forEach(function(box){box.innerHTML=WX.map(function(w){return '<button type="button" data-v="'+w[0]+'"><span class="ic">'+w[1]+'</span>'+(w[0]||"なし")+'</button>';}).join("");});
- wxSel={lunch:"",dinner:""};markWx();
- document.getElementById("laborHours").value="";document.getElementById("laborCost").value="";
+ wxSel={lunch:"",dinner:""};wxAuto={lunch:false,dinner:false};markWx();
+ document.getElementById("laborHours").value="";document.getElementById("laborHours").classList.remove("auto");document.getElementById("shiftNote").classList.add("hide");document.getElementById("laborCost").value="";
  document.getElementById("message").value="";document.getElementById("note").value="";
  document.querySelector('input[name=lmode][value=auto]').checked=true;
  recalc();prefill();
 }
-function markWx(){document.querySelectorAll(".wx-btns").forEach(function(box){var k=box.dataset.w;box.querySelectorAll("button").forEach(function(b){b.classList.toggle("on",b.dataset.v===wxSel[k]);});});}
-document.addEventListener("click",function(e){var b=e.target.closest(".wx-btns button");if(!b)return;wxSel[b.parentNode.dataset.w]=b.dataset.v;markWx();});
+var wxAuto={lunch:false,dinner:false};
+function markWx(){document.querySelectorAll(".wx-btns").forEach(function(box){var k=box.dataset.w;box.querySelectorAll("button").forEach(function(b){var on=b.dataset.v===wxSel[k];b.classList.toggle("on",on);b.classList.toggle("auto",on&&wxAuto[k]);});});
+ document.getElementById("wxNote").classList.toggle("hide",!(wxAuto.lunch||wxAuto.dinner));}
+document.addEventListener("click",function(e){var b=e.target.closest(".wx-btns button");if(!b)return;var k=b.parentNode.dataset.w;wxSel[k]=b.dataset.v;wxAuto[k]=false;markWx();});
+/* 天気の自動入力（Open-Meteo・お店の場所） */
+function wxCat(c){if(c>=95)return"雷";if((c>=71&&c<=77)||c===85||c===86)return"雪";if((c>=51&&c<=67)||(c>=80&&c<=82))return"雨";if(c===3||c===45||c===48)return"くもり";if(c===2)return"晴れ時々くもり";return"晴れ";}
+function wxPick(codes,winds){
+ if(!codes.length)return"";
+ var cats=codes.map(wxCat),cnt={};cats.forEach(function(c){cnt[c]=(cnt[c]||0)+1;});
+ if(cnt["雷"])return"雷";
+ var wet=(cnt["雨"]||0)+(cnt["雪"]||0);if(wet>=2)return (cnt["雪"]||0)>(cnt["雨"]||0)?"雪":"雨";
+ if(Math.max.apply(null,winds)>=10)return"強風";
+ var sky=["くもり","晴れ時々くもり","晴れ"],best="晴れ",bn=-1;sky.forEach(function(s){if((cnt[s]||0)>bn){bn=cnt[s]||0;best=s;}});return best;
+}
+function autoWeather(sid,dt){
+ var c=CONF[sid]||{},lat=c.lat||35.6812,lon=c.lon||139.7671;
+ if(dt>ymd(new Date()))return;
+ fetch("https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&hourly=weather_code,wind_speed_10m&wind_speed_unit=ms&timezone=Asia%2FTokyo&start_date="+dt+"&end_date="+dt)
+ .then(function(r){return r.json();}).then(function(j){
+  if(storeEl.value!==sid||dateEl.value!==dt||!j.hourly)return;
+  var h=j.hourly,L={c:[],w:[]},D={c:[],w:[]};
+  h.time.forEach(function(t,i){var hr=+t.slice(11,13);if(h.weather_code[i]==null)return;var g=hr>=11&&hr<15?L:hr>=17&&hr<22?D:null;if(g){g.c.push(h.weather_code[i]);g.w.push(h.wind_speed_10m[i]||0);}});
+  var now=new Date(),isToday=dt===ymd(now);
+  if(!wxSel.lunch&&(!isToday||now.getHours()>=11)){var a=wxPick(L.c,L.w);if(a){wxSel.lunch=a;wxAuto.lunch=true;}}
+  if(!wxSel.dinner&&(!isToday||now.getHours()>=17)){var b=wxPick(D.c,D.w);if(b){wxSel.dinner=b;wxAuto.dinner=true;}}
+  markWx();
+ }).catch(function(){});
+}
+/* シフト予定から時間を自動入力（oplus） */
+function autoShift(sid,dt){
+ var hEl=document.getElementById("laborHours"),nt=document.getElementById("shiftNote");
+ if(hEl.value!=="")return;
+ fetch(SB_URL+"/rest/v1/shift_plans?select=name,shift_from,shift_to,planned_hours&store_id=eq."+sid+"&work_date=eq."+dt+"&order=shift_from",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
+ .then(function(r){return r.ok?r.json():[];}).then(function(l){
+  if(storeEl.value!==sid||dateEl.value!==dt||!l.length||hEl.value!=="")return;
+  var tot=0;l.forEach(function(x){tot+=Number(x.planned_hours)||0;});
+  hEl.value=Math.round(tot*100)/100;hEl.classList.add("auto");
+  nt.textContent="点線の時間は、oplusのシフト予定から入れた目安です（6時間を超える人は休憩1時間を引いています）。欠勤や変更があれば直してください。　"+l.map(function(x){return x.name+" "+x.shift_from+"〜"+x.shift_to;}).join("、");
+  nt.classList.remove("hide");recalc();
+ }).catch(function(){});
+}
+document.addEventListener("input",function(e){if(e.target.id==="laborHours"){e.target.classList.remove("auto");document.getElementById("shiftNote").classList.add("hide");}});
 function val(el){return Number(el.value)||0;}
 function collect(){
  var o={sales:{},lunch:{},pur:{},ppl:{lunch:{},dinner:{}},cnt:{},tot:{sales:0,lunch:0,pur:0,ex:0,gl:0,gd:0}};
@@ -312,7 +357,8 @@ function prefill(){
  if(!sid||!dt)return;
  fetch(SB_URL+"/rest/v1/daily_sales?select=*&store_id=eq."+sid+"&sales_date=eq."+dt,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
  .then(function(r){return r.json();}).then(function(l){
-  var x=l[0];if(!x||storeEl.value!==sid||dateEl.value!==dt)return;
+  if(storeEl.value!==sid||dateEl.value!==dt)return;
+  var x=l[0];if(!x){autoShift(sid,dt);autoWeather(sid,dt);return;}
   var c=CONF[sid],ch0=(c.sales_channels[0]||{id:1}).id;
   function fill(g,det,fallback){if(det){Object.keys(det).forEach(function(k){Object.keys(det[k]).forEach(function(t){if(!setAmt(g,k,t,det[k][t])&&g==="pur")setAmt("pur","other",t,det[k][t]);});});}else if(fallback)setAmt(g,g==="pur"?"other":ch0,g==="pur"?8:10,fallback);}
   fill("sales",x.sales_detail,x.amount);
@@ -333,7 +379,9 @@ function prefill(){
   if(x.staff_id&&!staffEl.disabled){staffEl.value=String(x.staff_id);}
   note.textContent="この日はすでに入力があります。内容を直して送信すると上書きされます。";
   recalc();
- }).catch(function(){});
+  if(x.labor_hours==null)autoShift(sid,dt);
+  if(!x.weather_lunch||!x.weather_dinner)autoWeather(sid,dt);
+ }).catch(function(){autoShift(sid,dt);autoWeather(sid,dt);});
 }
 dateEl.addEventListener("change",function(){if(storeEl.value)buildDetail();});
 var storeName="";
@@ -507,6 +555,13 @@ function loadReport(){
   h+=sec("売上",row("当日",yen(t.amount),true)+row("昼",t.sales_before6||t.sales_after6?yen(t.sales_before6):yen(null))+row("夜",t.sales_before6||t.sales_after6?yen(t.sales_after6):yen(null))+row("前日",yen(prev&&prev.amount))+row("前年同日",yen(lyDay&&lyDay.amount)));
   h+=sec("天気",row("昼",txt(t.weather_lunch))+row("夜",txt(t.weather_dinner)));
   h+=sec("客数",row("昼",num(gl,"人"))+row("夜",num(gd,"人"))+row("合計",num(t.guests,"人"),true));
+  var cc=(CONF[rpStore]&&CONF[rpStore].counters)||[];
+  if(cc.length){
+   var cv=t.counter_values||{},mt={};
+   cur.forEach(function(r){var v=r.counter_values||{};Object.keys(v).forEach(function(k){if(v[k]!=null)mt[k]=(mt[k]||0)+Number(v[k]);});});
+   h+='<div class="rp-sec"><h3 style="display:flex;justify-content:space-between"><span>カウンター</span><span style="font-size:12px;color:#667085;font-weight:600">当日 ／ 当月計</span></h3>'+
+    cc.map(function(c){return row(esc(c.name),num(cv[c.id]!=null?cv[c.id]:null)+' <span style="color:#98a2b3;font-weight:400">／ '+(mt[c.id]!=null?mt[c.id].toLocaleString("ja-JP"):"—")+'</span>');}).join("")+'</div>';
+  }
   h+=sec("客単価",row("本日",yen(t.guests?t.amount/t.guests:null))+row("当月",yen(curG?curS/curG:null))+row("前月",yen(pmG?pmSales/pmG:null)));
   h+=sec("月次売上（1日〜"+day+"日）",
    row("当月",yen(curS),true)+row("前年同月",yen(lyS2))+
