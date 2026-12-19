@@ -33,6 +33,8 @@ form{background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:8px 18p
 label{display:block;margin-top:16px;font-weight:600;font-size:14px}
 input,select,textarea{width:100%;font-family:inherit;box-sizing:border-box;margin-top:6px;padding:12px;font-size:16px;border:1px solid #d5d9e0;border-radius:8px;background:#f6f7f9;color:#1f2430}
 button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight:600;border:0;border-radius:8px;background:#2563eb;color:#fff;cursor:pointer}
+button.draftbtn{margin-top:12px;background:#fff;color:#2563eb;border:2px solid #2563eb;box-shadow:0 6px 14px rgba(37,99,235,.18),0 2px 4px rgba(31,36,48,.10);transform:translateY(-2px);transition:transform .12s,box-shadow .12s}
+button.draftbtn:active{transform:translateY(1px);box-shadow:0 2px 4px rgba(31,36,48,.14)}
 .storebtns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
 .storebtn{padding:18px 8px;font-size:16px;line-height:1.3;font-weight:700;border:0;border-radius:14px;background:#fff;color:#1f2430;cursor:pointer;box-shadow:0 6px 14px rgba(31,36,48,.16),0 2px 4px rgba(31,36,48,.10);transform:translateY(-2px);transition:transform .12s,box-shadow .12s,background .12s}
 .storebtn:active{transform:translateY(1px);box-shadow:0 2px 4px rgba(31,36,48,.14)}
@@ -195,7 +197,7 @@ input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <details class="sec"><summary>備考<span class="sv" id="svNote"></span></summary><div class="secbody"><textarea id="note" rows="3"></textarea></div></details>
 </div>
 <button class="submit" type="submit" id="btn">送信</button>
-<button class="submit" type="button" id="draftBtn" style="background:#fff;color:#1f2430;border:1px solid #d5d9e0;margin-top:10px">一時保存（売上はあとで入れる）</button>
+<button class="submit draftbtn" type="button" id="draftBtn">💾 一時保存（売上はあとで入れる）</button>
 <div id="msg"></div>
 </form>
 </div>
