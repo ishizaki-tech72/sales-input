@@ -35,7 +35,12 @@ tr.total td{font-weight:700}
   <h2>ログイン</h2>
   <label for="email">メールアドレス</label>
   <input id="email" type="email" autocomplete="email" placeholder="you@example.com">
-  <div class="row" style="margin-top:12px"><button id="send">ログイン用リンクを送る</button></div>
+  <div class="row" style="margin-top:12px"><button id="send">ログイン用の番号を送る</button></div>
+  <div id="codebox" class="hide" style="margin-top:16px">
+    <label for="code">メールに届いた番号</label>
+    <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6桁の番号" style="max-width:200px">
+    <div class="row" style="margin-top:12px"><button id="verify">ログイン</button></div>
+  </div>
   <p id="loginmsg" class="msg"></p>
 </div>
 
@@ -81,8 +86,19 @@ sb.auth.onAuthStateChange(function(_e, session){ show(session); });
 $("send").onclick = function(){
   var email = $("email").value.trim(); if (!email) return;
   $("loginmsg").textContent = "送信中…";
-  sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: "https://sales-input.regaro-ishizaki.workers.dev/admin.html" } })
-    .then(function(r){ $("loginmsg").textContent = r.error ? "送れませんでした: " + r.error.message : "メールを送りました。届いたリンクを開いてください。"; });
+  sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: false } })
+    .then(function(r){
+      if (r.error) { $("loginmsg").textContent = /rate limit/i.test(r.error.message) ? "送信回数の上限です。1時間ほど待ってからもう一度押してください。" : "送れませんでした: " + r.error.message; return; }
+      $("codebox").classList.remove("hide"); $("code").focus();
+      $("loginmsg").textContent = "メールを送りました。届いた番号をここに入れてください(メールのリンクは押さなくて大丈夫です)。";
+    });
+};
+$("verify").onclick = function(){
+  var email = $("email").value.trim(), code = $("code").value.replace(/\D/g,"");
+  if (!email || !code) return;
+  $("loginmsg").textContent = "確認中…";
+  sb.auth.verifyOtp({ email: email, token: code, type: "email" })
+    .then(function(r){ $("loginmsg").textContent = r.error ? "番号が違うか、期限切れです。もう一度送ってください。" : ""; });
 };
 $("logout").onclick = function(){ sb.auth.signOut(); };
 $("load").onclick = load;
