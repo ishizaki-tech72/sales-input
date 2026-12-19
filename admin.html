@@ -81,7 +81,7 @@ sb.auth.onAuthStateChange(function(_e, session){ show(session); });
 $("send").onclick = function(){
   var email = $("email").value.trim(); if (!email) return;
   $("loginmsg").textContent = "送信中…";
-  sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: location.origin + location.pathname } })
+  sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: "https://sales-input.regaro-ishizaki.workers.dev/admin.html" } })
     .then(function(r){ $("loginmsg").textContent = r.error ? "送れませんでした: " + r.error.message : "メールを送りました。届いたリンクを開いてください。"; });
 };
 $("logout").onclick = function(){ sb.auth.signOut(); };
