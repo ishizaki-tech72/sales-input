@@ -194,7 +194,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 </div></details>
 <details class="sec" id="secCntWrap"><summary>カウンター<span class="sv" id="svCnt"></span></summary><div class="secbody" id="secCnt"></div></details>
 <details class="sec"><summary>シフト<span class="sv" id="svMsg"></span></summary><div class="secbody"><p class="autonote hide" id="msgNote">oplusのシフトを仮で入れています。実際と違う場合は直してください。</p><textarea id="message" rows="5"></textarea></div></details>
-<details class="sec"><summary>備考<span class="sv" id="svNote"></span></summary><div class="secbody"><textarea id="note" rows="3"></textarea></div></details>
+<details class="sec"><summary>本日の営業状況<span class="sv" id="svNote"></span></summary><div class="secbody"><textarea id="note" rows="3"></textarea></div></details>
 </div>
 <button class="submit" type="submit" id="btn">送信</button>
 <button class="submit draftbtn" type="button" id="draftBtn">💾 一時保存</button>
@@ -614,7 +614,7 @@ function loadReport(){
    row("人時売上",hrs?yen(labS/hrs):yen(null)))
   );
   h+=sec("シフト",'<p class="rp-text">'+txt(t.message)+'</p>');
-  h+=sec("備考",'<p class="rp-text">'+txt(t.note)+'</p>');
+  h+=sec("本日の営業状況",'<p class="rp-text">'+txt(t.note)+'</p>');
   msg.textContent=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+day+"日("+wk+")"+(t.is_draft?"　一時保存中（売上はまだ確定していません）":t.amount==null?"　この日の入力はまだありません":"");
   body.innerHTML=h;
  }).catch(function(e){msg.textContent="読み込みに失敗しました: "+e.message;});
@@ -657,7 +657,7 @@ document.getElementById("f").addEventListener("submit",function(e){
    ["売上",draft?"未確定（一時保存）":y(body.amount)+(isSimple(body.store_id)?"":"（15時まで "+y(body.sales_before6)+" / 15時から "+y(body.sales_after6)+"）")+(o.tot.top?"\nトッピング "+y(o.tot.top)+"（売上に含まない）":"")],
    ["客数",draft?"未確定（一時保存）":body.guests+"人（昼 "+body.guests_lunch+"人 / 夜 "+body.guests_dinner+"人）"],["天気",(body.weather_lunch||"—")+" / "+(body.weather_dinner||"—")],
    ["仕入",body.purchases_tax_incl==null?"—":y(body.purchases_tax_incl)],["人件費",body.labor_cost==null?"—":y(body.labor_cost)+(body.labor_hours!=null?"（"+body.labor_hours+"時間"+(body.labor_rate?" × 時給"+body.labor_rate.toLocaleString("ja-JP")+"円":"")+"）":"")],
-   ["カウンター",cnts||"—"],["シフト",body.message||"—"],["備考",body.note||"—"]]);
+   ["カウンター",cnts||"—"],["シフト",body.message||"—"],["本日の営業状況",body.note||"—"]]);
   var sm=document.getElementById("summary");sm.innerHTML="";
   rows.forEach(function(r){var dt=document.createElement("dt");dt.textContent=r[0];var dd=document.createElement("dd");dd.textContent=r[1];sm.appendChild(dt);sm.appendChild(dd);});
   msgEl.textContent="";document.getElementById("doneTitle").textContent=draft?"一時保存しました":"入力完了です";
