@@ -97,14 +97,14 @@ button.draftbtn:active{transform:translateY(1px);box-shadow:0 2px 4px rgba(31,36
 .wx-btns button.on{border:2px solid #2563eb;background:#eef4ff}
 .wx-btns button.on.auto{border:2px dashed #93b4f5;background:#f5f8ff;color:#667085}
 .shtable{display:flex;flex-direction:column}
-.shhead,.shrow{display:grid;grid-template-columns:minmax(0,1fr) 54px 54px 48px 34px 24px;gap:4px;align-items:center}
+.shhead,.shrow{display:grid;grid-template-columns:minmax(0,1fr) 45px 45px 38px 28px 16px;gap:3px;align-items:center}
 .shhead{font-size:11px;color:#667085;padding:0 0 4px}.shhead span:nth-child(5){text-align:right}
 .shrow{padding:5px 0;border-top:1px solid #eef0f3}
-.shrow input,.shrow select{margin:0;padding:6px 3px;font-size:13px;min-width:0;width:100%;border-radius:6px;-webkit-appearance:none;appearance:none;text-align:center;background:#f5f6f8;border:1px solid #e3e6eb}
-.shrow .shname{text-align:left;padding:6px 5px}
+.shrow input,.shrow select{margin:0;padding:6px 1px;font-size:12px;min-width:0;width:100%;border-radius:6px;-webkit-appearance:none;appearance:none;text-align:center;background:#f5f6f8;border:1px solid #e3e6eb}
+.shrow .shname{text-align:left;padding:6px 4px;font-size:12px;letter-spacing:-.02em}
 .shtable.auto .shrow input,.shtable.auto .shrow select{color:#98a2b3;border-style:dashed;background:#fbfcfd}
-.shh{text-align:right;font-weight:700;font-size:13px}.shh.bad{color:#d9534f}
-.shdel{border:0;background:none;color:#98a2b3;font-size:17px;padding:0;cursor:pointer;width:24px;height:28px}
+.shh{text-align:right;font-weight:700;font-size:12px}.shh.bad{color:#d9534f}
+.shdel{border:0;background:none;color:#98a2b3;font-size:16px;padding:0;cursor:pointer;width:16px;height:28px}
 .shadd{margin-top:8px;width:100%;padding:10px;border:1px dashed #93b4f5;border-radius:10px;background:#f5f8ff;color:#2563eb;font-weight:600;cursor:pointer}
 .shmemo{display:block;margin-top:10px;font-size:13px}
 .shiftsum{font-size:13px;margin-top:6px;color:#1f2430}.shiftsum b{font-size:15px}.shiftsum .bad{color:#d9534f;margin-top:4px}
@@ -359,7 +359,7 @@ function shParse(text){
  return {rows:rows,memo:memo.join("\n")};
 }
 function shOpts(v,ph){var o='<option value="">'+ph+'</option>',has=false;for(var m=0;m<1440;m+=15){var t=shFmt(m);if(t===v)has=true;o+='<option'+(t===v?" selected":"")+'>'+t+'</option>';}if(v&&!has)o=o.replace('</option>','</option><option selected>'+v+'</option>');return o;}
-function shBrkOpts(v){v=Number(v)||0;var L=[0,15,30,45,60,75,90,105,120,150,180],o="";if(L.indexOf(v)<0)L.push(v);L.sort(function(a,b){return a-b;}).forEach(function(x){o+='<option value="'+x+'"'+(x===v?" selected":"")+'>'+(x?x+"分":"0")+'</option>';});return o;}
+function shBrkOpts(v){v=Number(v)||0;var L=[0,15,30,45,60,75,90,105,120,150,180],o="";if(L.indexOf(v)<0)L.push(v);L.sort(function(a,b){return a-b;}).forEach(function(x){o+='<option value="'+x+'"'+(x===v?" selected":"")+'>'+(x?x:"0")+'</option>';});return o;}
 function shNorm(v){var z=String(v||"").replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248);}).replace(/[：.]/g,":").replace(/\s/g,"");var m=z.match(/^(\d{1,2})(?::?(\d{2}))?$/);if(!m)return z;var h=+m[1],mi=+(m[2]||0);if(h>29||mi>59)return z;return shFmt(h*60+mi);}
 function shHours(r){if(!/^\d{2}:\d{2}$/.test(r.from||"")||!/^\d{2}:\d{2}$/.test(r.to||""))return null;var a=shTm(r.from.slice(0,2),r.from.slice(3)),b=shTm(r.to.slice(0,2),r.to.slice(3)),span=(b-a+1440)%1440;if(!span)return null;return Math.max(0,span-(Number(r.brk)||0))/60;}
 function shSync(){
@@ -371,7 +371,7 @@ function shSync(){
 function shRender(){
  var box=document.getElementById("shiftTable");
  box.classList.toggle("auto",SH.auto);
- box.innerHTML=(SH.rows.length?'<div class="shhead"><span>名前</span><span>開始</span><span>終了</span><span>休憩</span><span>時間</span><span></span></div>':'')+SH.rows.map(function(r,i){var h=shHours(r);
+ box.innerHTML=(SH.rows.length?'<div class="shhead"><span>名前</span><span>開始</span><span>終了</span><span>休憩分</span><span>時間</span><span></span></div>':'')+SH.rows.map(function(r,i){var h=shHours(r);
   return '<div class="shrow" data-i="'+i+'"><input class="shname" data-f="name" placeholder="名前" value="'+esc(r.name||"")+'">'+
    '<select class="shtime" data-f="from">'+shOpts(r.from,"--")+'</select><select class="shtime" data-f="to">'+shOpts(r.to,"--")+'</select>'+
    '<select class="shb" data-f="brk">'+shBrkOpts(r.brk)+'</select>'+
