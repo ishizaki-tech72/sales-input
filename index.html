@@ -672,7 +672,8 @@ function loadLoginList(){
  sb.rpc("login_list").then(function(r){
   var sel=$id("loginWho");sel.innerHTML="";sel.add(new Option("選んでください",""));
   var groups={};
-  (r.data||[]).forEach(function(x){var g=x.stores.split("・")[0];if(!groups[g]){groups[g]=document.createElement("optgroup");groups[g].label=g;sel.appendChild(groups[g]);}
+  var SHORT={"花道庵 東京駅店":"東京駅","百庵 本店":"西新宿","MISO HANAMICHI 本店":"北参道","MISO HANAMICHI 三田店":"三田","花道庵 川崎平間店":"平間店"};
+  (r.data||[]).forEach(function(x){x.stores=(x.stores||"").split("・").map(function(n){return SHORT[n]||n;}).join("・");var g=x.stores.split("・")[0];if(!groups[g]){groups[g]=document.createElement("optgroup");groups[g].label=g;sel.appendChild(groups[g]);}
    var o=new Option(x.display_name+(x.stores.indexOf("・")>=0?"（"+x.stores+"）":""),x.login_id);groups[g].appendChild(o);});
   var og=document.createElement("optgroup");og.label="その他";og.appendChild(new Option("管理者（メールアドレスで入る）","@"));sel.appendChild(og);
   try{var last=localStorage.getItem("lastLogin");if(last)sel.value=last;}catch(e){}
