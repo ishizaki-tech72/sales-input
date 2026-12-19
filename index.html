@@ -39,6 +39,10 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 .storebtn.on{background:#2563eb;color:#fff;box-shadow:0 8px 18px rgba(37,99,235,.40),0 2px 4px rgba(37,99,235,.25)}
 .rp-ctrl{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 .rp-ctrl input[type=date]{margin-top:0}
+.rp-datenav{display:flex;gap:8px;align-items:center}.rp-datenav input{flex:1;min-width:0}
+.rp-datenav button{flex-shrink:0;padding:10px 12px;font-size:14px;font-weight:600;border:0;border-radius:10px;background:#fff;color:#1f2430;cursor:pointer;box-shadow:0 3px 8px rgba(31,36,48,.14)}
+.rp-datenav button:disabled{opacity:.35}
+#rpBody{touch-action:pan-y}
 .rp-stores{display:flex;flex-wrap:wrap;gap:8px}
 .rp-stores button{flex:1 1 calc(50% - 8px);padding:10px 6px;font-size:14px;font-weight:700;border:0;border-radius:10px;background:#fff;color:#1f2430;cursor:pointer;box-shadow:0 3px 8px rgba(31,36,48,.14)}
 .rp-stores button.on{background:#2563eb;color:#fff}
@@ -198,7 +202,7 @@ input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <div class="right hide" id="reportPane">
 <div class="titlerow"><h1>日報</h1><button type="button" id="rpRefresh" class="refresh">↻ 更新</button></div>
 <div class="rp-ctrl">
-<input type="date" id="rpDate">
+<div class="rp-datenav"><button type="button" id="rpPrev">‹ 前日</button><input type="date" id="rpDate"><button type="button" id="rpNext">翌日 ›</button></div>
 <div class="rp-stores" id="rpStores"></div>
 </div>
 <p id="rpMsg">店舗を選んでください。</p>
@@ -532,6 +536,14 @@ rpDateEl.value=ymd(new Date());
  });
 })();
 rpDateEl.addEventListener("change",loadReport);
+function rpShift(n){var d=new Date(rpDateEl.value+"T00:00:00");d.setDate(d.getDate()+n);if(ymd(d)>ymd(new Date()))return;rpDateEl.value=ymd(d);loadReport();}
+document.getElementById("rpPrev").addEventListener("click",function(){rpShift(-1);});
+document.getElementById("rpNext").addEventListener("click",function(){rpShift(1);});
+(function(){var el=document.getElementById("reportPane"),sx=0,sy=0,on=false;
+ el.addEventListener("touchstart",function(e){if(e.touches.length!==1)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;on=true;},{passive:true});
+ el.addEventListener("touchend",function(e){if(!on)return;on=false;var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){rpShift(dx<0?1:-1);}},{passive:true});
+})();
 document.getElementById("rpRefresh").addEventListener("click",function(){loadStores();loadReport();});
 function yen(n){return n==null||isNaN(n)?'<span class="rp-empty">—</span>':"¥"+Math.round(n).toLocaleString("ja-JP");}
 function num(n,u){return n==null||isNaN(n)?'<span class="rp-empty">—</span>':Math.round(n).toLocaleString("ja-JP")+(u||"");}
