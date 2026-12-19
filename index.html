@@ -169,7 +169,7 @@ input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <p id="detailHint" class="rp-note">店舗を選ぶと入力欄が出ます。</p>
 <div id="detailArea" class="hide">
 <p id="existNote" class="rp-note"></p>
-<details class="sec" open><summary>売上（税込）<span class="sv" id="svSales">¥0</span></summary><div class="secbody" id="secSales"></div></details>
+<details class="sec" open><summary><span id="salesTitle">売上（税込）</span><span class="sv" id="svSales">¥0</span></summary><div class="secbody" id="secSales"></div></details>
 <details class="sec"><summary>半日売上（15時まで・税込）<span class="sv" id="svHalf">昼 ¥0 / 夜 ¥0</span></summary><div class="secbody" id="secLunch"></div></details>
 <details class="sec" id="secPurWrap"><summary>仕入（税込）<span class="sv" id="svPur">¥0</span></summary><div class="secbody" id="secPur"></div></details>
 <details class="sec" id="secLaborWrap"><summary>人件費<span class="sv" id="svLabor">¥0</span></summary><div class="secbody">
@@ -279,6 +279,7 @@ function buildDetail(){
  document.getElementById("ppLunch").innerHTML=pplGrid("lunch",kc);
  document.getElementById("ppDinner").innerHTML=pplGrid("dinner",kc);
  document.getElementById("secCntWrap").classList.toggle("hide",!c.counters.length);
+ var exN=c.sales_channels.filter(function(x){return x.exclude;}).map(function(x){return x.name;});document.getElementById("salesTitle").textContent=exN.length?"売上（税込・"+exN.join("・")+"含まず）":"売上（税込）";
  var simple=isSimple(storeEl.value);document.getElementById("secPurWrap").classList.toggle("hide",simple);document.getElementById("secLaborWrap").classList.toggle("hide",simple);
  document.getElementById("secCnt").innerHTML='<div class="grid2">'+c.counters.map(function(it){return '<span>'+esc(it.name)+'</span><input type="number" min="0" inputmode="numeric" class="cnt" data-k="'+it.id+'">';}).join("")+'</div>';
  document.getElementById("laborRate").value=c.wage_per_hour;
