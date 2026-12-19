@@ -73,6 +73,7 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 .secbody{padding:0 14px 14px}
 .secbody h4{margin:12px 0 6px;font-size:14px}
 .grid3{display:grid;grid-template-columns:1fr 92px 92px;gap:6px 8px;align-items:center;font-size:13px}
+.grid3.one{grid-template-columns:1fr 140px}
 .grid3 .hd{color:#667085;font-size:12px;text-align:center}
 .grid3 input,.grid2 input{margin:0;padding:8px;font-size:15px;text-align:right}
 .grid2{display:grid;grid-template-columns:1fr 110px;gap:6px 8px;align-items:center;font-size:13px}
@@ -208,10 +209,10 @@ function optTxt(id){var v=document.getElementById(id).value.trim();return v===""
 var CONF={};
 var WX=[["晴れ","☀️"],["晴れ時々くもり","🌤️"],["雨","☔"],["強風","🌬️"],["くもり","☁️"],["雪","⛄"],["雷","⚡"],["","✕"]];
 var wxSel={lunch:"",dinner:""};
-fetch(SB_URL+"/rest/v1/stores?select=id,sales_channels,vendors,counters,wage_per_hour",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY}})
+fetch(SB_URL+"/rest/v1/stores?select=id,sales_channels,sales_taxes,vendors,counters,wage_per_hour",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY}})
  .then(function(r){return r.json();}).then(function(l){l.forEach(function(x){CONF[x.id]=x;});if(storeEl.value)buildDetail();}).catch(function(){});
 function esc(t){var d=document.createElement("span");d.textContent=t;return d.innerHTML;}
-function amtGrid(g,items,taxes){var h='<div class="grid3"><span></span>'+taxes.map(function(t){return '<span class="hd">'+t+'%</span>';}).join("");
+function amtGrid(g,items,taxes){var h='<div class="grid3'+(taxes.length===1?' one':'')+'">'+(taxes.length===1?'':'<span></span>'+taxes.map(function(t){return '<span class="hd">'+t+'%</span>';}).join(""));
  items.forEach(function(it){h+='<span>'+esc(it.name)+'</span>'+taxes.map(function(t){return '<input type="number" min="0" inputmode="numeric" class="amt" data-g="'+g+'" data-k="'+it.id+'" data-t="'+t+'">';}).join("");});
  return h+'</div>';}
 function pplGrid(p,items){var h='<div class="grid2">';items.forEach(function(it){h+='<span>'+esc(it.name)+'の客数（人）</span><input type="number" min="0" inputmode="numeric" class="ppl" data-p="'+p+'" data-k="'+it.id+'">';});return h+'</div>';}
@@ -221,8 +222,8 @@ function buildDetail(){
  document.getElementById("detailArea").classList.toggle("hide",!storeEl.value);
  if(!c)return;
  var ch=c.sales_channels.length?c.sales_channels:[{id:1,name:"券売機"}];
- document.getElementById("secSales").innerHTML=amtGrid("sales",ch,[10,8]);
- document.getElementById("secLunch").innerHTML='<p class="rp-note">15時までの売上を入れると、15時からの売上は自動で出ます。</p>'+amtGrid("lunch",ch,[10,8]);
+ document.getElementById("secSales").innerHTML=amtGrid("sales",ch,c.sales_taxes||[10,8]);
+ document.getElementById("secLunch").innerHTML='<p class="rp-note">15時までの売上を入れると、15時からの売上は自動で出ます。</p>'+amtGrid("lunch",ch,c.sales_taxes||[10,8]);
  document.getElementById("secPur").innerHTML=amtGrid("pur",c.vendors.concat([{id:"other",name:"その他（内訳なし）"}]),[8,10]);
  var kc=ch.filter(function(x){return x.id===1;});if(!kc.length)kc=[{id:1,name:"券売機"}];
  document.getElementById("ppLunch").innerHTML=pplGrid("lunch",kc);
