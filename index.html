@@ -156,11 +156,11 @@ input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <select id="date" required></select></label>
 <label>店舗</label>
 <div class="storebtns">
-<button type="button" class="storebtn" data-id="1">花道庵 東京駅店</button>
-<button type="button" class="storebtn" data-id="2">百庵 本店</button>
-<button type="button" class="storebtn" data-id="3">MISO HANAMICHI 本店</button>
-<button type="button" class="storebtn" data-id="4">MISO HANAMICHI 三田店</button>
-<button type="button" class="storebtn" data-id="5">花道庵 川崎平間店</button>
+<button type="button" class="storebtn" data-id="1">東京駅</button>
+<button type="button" class="storebtn" data-id="2">西新宿</button>
+<button type="button" class="storebtn" data-id="3">北参道</button>
+<button type="button" class="storebtn" data-id="4">三田</button>
+<button type="button" class="storebtn" data-id="5">平間店</button>
 </div>
 <input type="hidden" id="store" value="">
 <label>スタッフ
@@ -412,14 +412,14 @@ function onStore(){
 function loadList(){
  var lm=document.getElementById("listmsg"),tb=document.getElementById("rows");
  lm.textContent="読み込み中...";
- fetch(SB_URL+"/rest/v1/daily_sales?select=sales_date,sales_before6,sales_after6,amount,guests,stores(name),staff(name)&order=sales_date.desc,id.desc&limit=60",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
+ fetch(SB_URL+"/rest/v1/daily_sales?select=sales_date,sales_before6,sales_after6,amount,guests,store_id,staff(name)&order=sales_date.desc,id.desc&limit=60",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
  .then(function(r){if(!r.ok){return r.text().then(function(t){throw new Error(t);});}return r.json();})
  .then(function(list){
   tb.innerHTML="";
   list.forEach(function(x){
    var tr=document.createElement("tr");
    var d=new Date(x.sales_date+"T00:00:00");
-   var cells=[(d.getMonth()+1)+"/"+d.getDate()+"("+WK[d.getDay()]+")",x.stores?x.stores.name:"",x.staff?x.staff.name:"",x.sales_before6.toLocaleString("ja-JP"),x.sales_after6.toLocaleString("ja-JP"),x.amount.toLocaleString("ja-JP"),x.guests+"人"];
+   var cells=[(d.getMonth()+1)+"/"+d.getDate()+"("+WK[d.getDay()]+")",(STORES.filter(function(z){return z[0]===String(x.store_id);})[0]||["",""])[1],x.staff?x.staff.name:"",x.sales_before6.toLocaleString("ja-JP"),x.sales_after6.toLocaleString("ja-JP"),x.amount.toLocaleString("ja-JP"),x.guests+"人"];
    cells.forEach(function(c,i){var td=document.createElement("td");td.textContent=c;if(i===5)td.className="total";tr.appendChild(td);});
    tb.appendChild(tr);
   });
