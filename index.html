@@ -439,7 +439,8 @@ function loadList(){
  }).catch(function(err){lm.textContent="読み込みに失敗しました: "+err.message;});
 }
 document.getElementById("reload").addEventListener("click",loadList);
-document.getElementById("refreshPage").addEventListener("click",function(){location.reload();});
+function hardReload(hash){location.replace(location.pathname+"?v="+Date.now()+(hash||""));}
+document.getElementById("refreshPage").addEventListener("click",function(){hardReload();});
 function showTab(name){
  ["input","report","summary","compare","list"].forEach(function(t){
   document.getElementById(t+"Pane").classList.toggle("hide",t!==name);
@@ -544,7 +545,7 @@ document.getElementById("rpNext").addEventListener("click",function(){rpShift(1)
  el.addEventListener("touchend",function(e){if(!on)return;on=false;var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
   if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){rpShift(dx<0?1:-1);}},{passive:true});
 })();
-document.getElementById("rpRefresh").addEventListener("click",function(){loadStores();loadReport();});
+document.getElementById("rpRefresh").addEventListener("click",function(){hardReload("#report:"+rpStore+":"+rpDateEl.value);});
 function yen(n){return n==null||isNaN(n)?'<span class="rp-empty">—</span>':"¥"+Math.round(n).toLocaleString("ja-JP");}
 function num(n,u){return n==null||isNaN(n)?'<span class="rp-empty">—</span>':Math.round(n).toLocaleString("ja-JP")+(u||"");}
 function txt(t){if(!t)return '<span class="rp-empty">—</span>';var d=document.createElement("span");d.textContent=t;return d.innerHTML;}
@@ -685,7 +686,11 @@ function showApp(){
  screen("app");
  if(!STARTED){STARTED=true;loadStaff();loadStores();loadList();
   var vis=Array.prototype.filter.call(mine,function(b){return !b.classList.contains("hide");});
-  if(vis.length===1)vis[0].click();}
+  if(vis.length===1)vis[0].click();
+  var hm=/^#report:(\d*):([\d-]*)$/.exec(location.hash);
+  if(hm){if(hm[2])rpDateEl.value=hm[2];if(hm[1]){var rb=document.querySelector('#rpStores button[data-id="'+hm[1]+'"]');if(rb){rpStore=hm[1];rb.classList.add("on");}}
+   try{history.replaceState(null,"",location.pathname);}catch(e){}setTimeout(function(){showTab("report");},300);}
+ }
 }
 sb.auth.onAuthStateChange(function(ev,session){
  if(session)TOKEN=session.access_token;
