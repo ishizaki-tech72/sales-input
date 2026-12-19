@@ -171,8 +171,8 @@ input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <p id="existNote" class="rp-note"></p>
 <details class="sec" open><summary>売上（税込）<span class="sv" id="svSales">¥0</span></summary><div class="secbody" id="secSales"></div></details>
 <details class="sec"><summary>半日売上（15時まで・税込）<span class="sv" id="svHalf">昼 ¥0 / 夜 ¥0</span></summary><div class="secbody" id="secLunch"></div></details>
-<details class="sec"><summary>仕入（税込）<span class="sv" id="svPur">¥0</span></summary><div class="secbody" id="secPur"></div></details>
-<details class="sec"><summary>人件費<span class="sv" id="svLabor">¥0</span></summary><div class="secbody">
+<details class="sec" id="secPurWrap"><summary>仕入（税込）<span class="sv" id="svPur">¥0</span></summary><div class="secbody" id="secPur"></div></details>
+<details class="sec" id="secLaborWrap"><summary>人件費<span class="sv" id="svLabor">¥0</span></summary><div class="secbody">
 <label>時給(円／時間)<input type="number" id="laborRate" min="0" inputmode="numeric"></label>
 <p class="rp-note" id="wageNote"></p>
 <label>時間<input type="number" id="laborHours" min="0" step="0.25" inputmode="decimal"></label>
@@ -279,6 +279,7 @@ function buildDetail(){
  document.getElementById("ppLunch").innerHTML=pplGrid("lunch",kc);
  document.getElementById("ppDinner").innerHTML=pplGrid("dinner",kc);
  document.getElementById("secCntWrap").classList.toggle("hide",!c.counters.length);
+ var simple=isSimple(storeEl.value);document.getElementById("secPurWrap").classList.toggle("hide",simple);document.getElementById("secLaborWrap").classList.toggle("hide",simple);
  document.getElementById("secCnt").innerHTML='<div class="grid2">'+c.counters.map(function(it){return '<span>'+esc(it.name)+'</span><input type="number" min="0" inputmode="numeric" class="cnt" data-k="'+it.id+'">';}).join("")+'</div>';
  document.getElementById("laborRate").value=c.wage_per_hour;
  document.getElementById("wageNote").textContent="この店の時給は"+c.wage_per_hour.toLocaleString("ja-JP")+"円です。変えたい日はここで直せます。自動計算のときは 時間×時給 で人件費が出ます。";
@@ -290,6 +291,7 @@ function buildDetail(){
  recalc();prefill();
 }
 var wxAuto={lunch:false,dinner:false};
+var SIMPLE_STORES=["6"];function isSimple(id){return SIMPLE_STORES.indexOf(String(id))>=0;}/* イベント: 仕入・人件費は見ない */
 function markWx(){document.querySelectorAll(".wx-btns").forEach(function(box){var k=box.dataset.w;box.querySelectorAll("button").forEach(function(b){var on=b.dataset.v===wxSel[k];b.classList.toggle("on",on);b.classList.toggle("auto",on&&wxAuto[k]);});});
  document.getElementById("wxNote").classList.toggle("hide",!(wxAuto.lunch||wxAuto.dinner));}
 document.addEventListener("click",function(e){var b=e.target.closest(".wx-btns button");if(!b)return;var k=b.parentNode.dataset.w;wxSel[k]=b.dataset.v;wxAuto[k]=false;markWx();});
@@ -319,6 +321,7 @@ function autoWeather(sid,dt){
 }
 /* シフト予定から時間を自動入力（oplus） */
 function autoShift(sid,dt){
+ if(isSimple(sid))return;
  var hEl=document.getElementById("laborHours"),nt=document.getElementById("shiftNote");
  if(hEl.value!=="")return;
  fetch(SB_URL+"/rest/v1/shift_plans?select=name,shift_from,shift_to,planned_hours&store_id=eq."+sid+"&work_date=eq."+dt+"&order=shift_from",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
@@ -463,7 +466,7 @@ function loadSummary(){
  ]).then(function(res){
   var rows=res[0],ly=res[1],T={a:0,g:0,p:0,l:0,y:0,ly:0};
   var h='';
-  var card=function(name,a,lyA,g,pu,la,yA,sid){return '<div class="rp-sec"><h3 style="display:flex;justify-content:space-between;align-items:center">'+name+(sid?'<button class="sm-day" data-s="'+sid+'">日別</button>':'')+'</h3>'+row("売上",yen(a),true)+row("前日売上",yen(yA))+row("前年同月比",pct(a,lyA))+row("客数",num(g,"人"))+row("仕入割合",pct(pu,a))+row("人件費割合",pct(la,a))+'</div>';};
+  var card=function(name,a,lyA,g,pu,la,yA,sid){return '<div class="rp-sec"><h3 style="display:flex;justify-content:space-between;align-items:center">'+name+(sid?'<button class="sm-day" data-s="'+sid+'">日別</button>':'')+'</h3>'+row("売上",yen(a),true)+row("前日売上",yen(yA))+row("前年同月比",pct(a,lyA))+row("客数",num(g,"人"))+(sid&&isSimple(sid)?"":row("仕入割合",pct(pu,a))+row("人件費割合",pct(la,a)))+'</div>';};
   STORES.forEach(function(st){
    var r=rows.filter(function(x){return String(x.store_id)===st[0]&&x.sales_date>=ymd(s);});
    var a=sum(r,"amount"),g=sum(r,"guests"),pu=sum(r,"purchases_tax_incl"),la=sum(r,"labor_cost");
@@ -578,9 +581,10 @@ function loadReport(){
    row("当月",yen(curS),true)+row("前年同月",yen(lyS2))+
    row("売上比較",ratio==null?num(null):'<span class="'+(ratio>=100?"up":"down")+'">'+ratio.toFixed(1)+'%</span>')+
    row("売上差額",diff==null?yen(null):'<span class="'+(diff>=0?"up":"down")+'">'+(diff>=0?"+":"−")+"¥"+Math.abs(diff).toLocaleString("ja-JP")+'</span>')+
-   row("仕入",pur==null?yen(null):yen(pur)+(curS?'<br><small>売上比 '+(pur/curS*100).toFixed(1)+'%</small>':''))+
+   (isSimple(rpStore)?'':row("仕入",pur==null?yen(null):yen(pur)+(curS?'<br><small>売上比 '+(pur/curS*100).toFixed(1)+'%</small>':''))+
    row("人件費",lab==null?yen(null):yen(lab)+(curS?'<br><small>売上比 '+(lab/curS*100).toFixed(1)+'%</small>':''))+
-   row("人時売上",hrs?yen(labS/hrs):yen(null)));
+   row("人時売上",hrs?yen(labS/hrs):yen(null)))
+  );
   h+=sec("業務連絡",'<p class="rp-text">'+txt(t.message)+'</p>');
   h+=sec("備考",'<p class="rp-text">'+txt(t.note)+'</p>');
   msg.textContent=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+day+"日("+wk+")"+(t.amount==null?"　この日の入力はまだありません":"");
