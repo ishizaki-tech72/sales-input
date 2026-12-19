@@ -214,7 +214,7 @@ function esc(t){var d=document.createElement("span");d.textContent=t;return d.in
 function amtGrid(g,items,taxes){var h='<div class="grid3"><span></span>'+taxes.map(function(t){return '<span class="hd">'+t+'%</span>';}).join("");
  items.forEach(function(it){h+='<span>'+esc(it.name)+'</span>'+taxes.map(function(t){return '<input type="number" min="0" inputmode="numeric" class="amt" data-g="'+g+'" data-k="'+it.id+'" data-t="'+t+'">';}).join("");});
  return h+'</div>';}
-function pplGrid(p,items){var h='<div class="grid2">';items.forEach(function(it){h+='<span>'+esc(it.name)+'（人）</span><input type="number" min="0" inputmode="numeric" class="ppl" data-p="'+p+'" data-k="'+it.id+'">';});return h+'</div>';}
+function pplGrid(p,items){var h='<div class="grid2">';items.forEach(function(it){h+='<span>'+esc(it.name)+'の客数（人）</span><input type="number" min="0" inputmode="numeric" class="ppl" data-p="'+p+'" data-k="'+it.id+'">';});return h+'</div>';}
 function buildDetail(){
  var c=CONF[storeEl.value];
  document.getElementById("detailHint").classList.toggle("hide",!!storeEl.value);
@@ -224,8 +224,9 @@ function buildDetail(){
  document.getElementById("secSales").innerHTML=amtGrid("sales",ch,[10,8]);
  document.getElementById("secLunch").innerHTML='<p class="rp-note">15時までの売上を入れると、15時からの売上は自動で出ます。</p>'+amtGrid("lunch",ch,[10,8]);
  document.getElementById("secPur").innerHTML=amtGrid("pur",c.vendors.concat([{id:"other",name:"その他（内訳なし）"}]),[8,10]);
- document.getElementById("ppLunch").innerHTML=pplGrid("lunch",ch);
- document.getElementById("ppDinner").innerHTML=pplGrid("dinner",ch);
+ var kc=ch.filter(function(x){return x.id===1;});if(!kc.length)kc=[{id:1,name:"券売機"}];
+ document.getElementById("ppLunch").innerHTML=pplGrid("lunch",kc);
+ document.getElementById("ppDinner").innerHTML=pplGrid("dinner",kc);
  document.getElementById("secCntWrap").classList.toggle("hide",!c.counters.length);
  document.getElementById("secCnt").innerHTML='<div class="grid2">'+c.counters.map(function(it){return '<span>'+esc(it.name)+'</span><input type="number" min="0" inputmode="numeric" class="cnt" data-k="'+it.id+'">';}).join("")+'</div>';
  document.getElementById("laborRate").value=c.wage_per_hour;
