@@ -132,9 +132,10 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 <details class="sec"><summary>半日売上（15時まで・税込）<span class="sv" id="svHalf">昼 ¥0 / 夜 ¥0</span></summary><div class="secbody" id="secLunch"></div></details>
 <details class="sec"><summary>仕入（税込）<span class="sv" id="svPur">¥0</span></summary><div class="secbody" id="secPur"></div></details>
 <details class="sec"><summary>人件費<span class="sv" id="svLabor">¥0</span></summary><div class="secbody">
+<label>時給(円／時間)<input type="number" id="laborRate" min="0" inputmode="numeric"></label>
 <p class="rp-note" id="wageNote"></p>
 <label>時間<input type="number" id="laborHours" min="0" step="0.25" inputmode="decimal"></label>
-<div class="radios"><label><input type="radio" name="lmode" value="auto"> 自動計算</label><label><input type="radio" name="lmode" value="manual" checked> 手動入力</label></div>
+<div class="radios"><label><input type="radio" name="lmode" value="auto" checked> 自動計算</label><label><input type="radio" name="lmode" value="manual"> 手動入力</label></div>
 <label>人件費(円)<input type="number" id="laborCost" min="0" inputmode="numeric"></label>
 </div></details>
 <details class="sec"><summary>天気・客数<span class="sv" id="svGuests">0人</span></summary><div class="secbody">
@@ -227,12 +228,13 @@ function buildDetail(){
  document.getElementById("ppDinner").innerHTML=pplGrid("dinner",ch);
  document.getElementById("secCntWrap").classList.toggle("hide",!c.counters.length);
  document.getElementById("secCnt").innerHTML='<div class="grid2">'+c.counters.map(function(it){return '<span>'+esc(it.name)+'</span><input type="number" min="0" inputmode="numeric" class="cnt" data-k="'+it.id+'">';}).join("")+'</div>';
- document.getElementById("wageNote").textContent="時給："+c.wage_per_hour.toLocaleString("ja-JP")+"円／時間（自動計算のとき 時間×時給）";
+ document.getElementById("laborRate").value=c.wage_per_hour;
+ document.getElementById("wageNote").textContent="この店の時給は"+c.wage_per_hour.toLocaleString("ja-JP")+"円です。変えたい日はここで直せます。自動計算のときは 時間×時給 で人件費が出ます。";
  document.querySelectorAll(".wx-btns").forEach(function(box){box.innerHTML=WX.map(function(w){return '<button type="button" data-v="'+w[0]+'"><span class="ic">'+w[1]+'</span>'+(w[0]||"なし")+'</button>';}).join("");});
  wxSel={lunch:"",dinner:""};markWx();
  document.getElementById("laborHours").value="";document.getElementById("laborCost").value="";
  document.getElementById("message").value="";document.getElementById("note").value="";
- document.querySelector('input[name=lmode][value=manual]').checked=true;
+ document.querySelector('input[name=lmode][value=auto]').checked=true;
  recalc();prefill();
 }
 function markWx(){document.querySelectorAll(".wx-btns").forEach(function(box){var k=box.dataset.w;box.querySelectorAll("button").forEach(function(b){b.classList.toggle("on",b.dataset.v===wxSel[k]);});});}
@@ -250,7 +252,8 @@ function recalc(){
  var hrsEl=document.getElementById("laborHours"),costEl=document.getElementById("laborCost");
  var auto=document.querySelector('input[name=lmode]:checked').value==="auto";
  costEl.readOnly=auto;
- if(auto&&c)costEl.value=hrsEl.value===""?"":Math.round(val(hrsEl)*c.wage_per_hour);
+ var rateEl=document.getElementById("laborRate");
+ if(auto)costEl.value=hrsEl.value===""?"":Math.round(val(hrsEl)*val(rateEl));
  document.getElementById("svSales").textContent="¥"+o.tot.sales.toLocaleString("ja-JP");
  document.getElementById("svHalf").textContent="昼 ¥"+o.tot.lunch.toLocaleString("ja-JP")+" / 夜 ¥"+(o.tot.sales-o.tot.lunch).toLocaleString("ja-JP");
  document.getElementById("svPur").textContent="¥"+o.tot.pur.toLocaleString("ja-JP");
@@ -284,7 +287,8 @@ function prefill(){
   wxSel={lunch:x.weather_lunch||"",dinner:x.weather_dinner||""};markWx();
   if(x.labor_hours!=null)document.getElementById("laborHours").value=Number(x.labor_hours);
   if(x.labor_cost!=null)document.getElementById("laborCost").value=x.labor_cost;
-  if(x.labor_auto)document.querySelector('input[name=lmode][value=auto]').checked=true;
+  document.querySelector('input[name=lmode][value='+(x.labor_auto?'auto':'manual')+']').checked=true;
+  if(x.labor_rate)document.getElementById("laborRate").value=x.labor_rate;
   document.getElementById("message").value=x.message||"";document.getElementById("note").value=x.note||"";
   if(x.staff_id){staffEl.value=String(x.staff_id);}
   note.textContent="この日はすでに入力があります。内容を直して送信すると上書きされます。";
@@ -498,7 +502,7 @@ document.getElementById("f").addEventListener("submit",function(e){
   guests:o.tot.gl+o.tot.gd,guests_lunch:o.tot.gl,guests_dinner:o.tot.gd,
   weather_lunch:wxSel.lunch||null,weather_dinner:wxSel.dinner||null,
   purchases_tax_incl:o.tot.pur||null,labor_cost:cost===""?null:Number(cost),labor_hours:hrs===""?null:Number(hrs),
-  labor_auto:document.querySelector('input[name=lmode]:checked').value==="auto",
+  labor_auto:document.querySelector('input[name=lmode]:checked').value==="auto",labor_rate:document.getElementById("laborRate").value===""?null:Number(document.getElementById("laborRate").value),
   sales_detail:o.sales,sales_lunch_detail:o.lunch,purchases_detail:o.pur,guests_detail:o.ppl,counter_values:o.cnt,
   note:optTxt("note"),message:optTxt("message")};
  fetch(SB_URL+"/rest/v1/daily_sales?on_conflict=sales_date,store_id",{
@@ -512,7 +516,7 @@ document.getElementById("f").addEventListener("submit",function(e){
   var rows=[["日付",dateEl.options[dateEl.selectedIndex].text],["店舗",storeName],["スタッフ",staffEl.value?staffEl.options[staffEl.selectedIndex].text:"未登録"],
    ["売上",y(body.amount)+"（15時まで "+y(body.sales_before6)+" / 15時から "+y(body.sales_after6)+"）"],
    ["客数",body.guests+"人（昼 "+body.guests_lunch+"人 / 夜 "+body.guests_dinner+"人）"],["天気",(body.weather_lunch||"—")+" / "+(body.weather_dinner||"—")],
-   ["仕入",body.purchases_tax_incl==null?"—":y(body.purchases_tax_incl)],["人件費",body.labor_cost==null?"—":y(body.labor_cost)+(body.labor_hours!=null?"（"+body.labor_hours+"時間）":"")],
+   ["仕入",body.purchases_tax_incl==null?"—":y(body.purchases_tax_incl)],["人件費",body.labor_cost==null?"—":y(body.labor_cost)+(body.labor_hours!=null?"（"+body.labor_hours+"時間"+(body.labor_rate?" × 時給"+body.labor_rate.toLocaleString("ja-JP")+"円":"")+"）":"")],
    ["なんでもカウンター",cnts||"—"],["業務連絡",body.message||"—"],["備考",body.note||"—"]];
   var sm=document.getElementById("summary");sm.innerHTML="";
   rows.forEach(function(r){var dt=document.createElement("dt");dt.textContent=r[0];var dd=document.createElement("dd");dd.textContent=r[1];sm.appendChild(dt);sm.appendChild(dd);});
