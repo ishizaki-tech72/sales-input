@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原価</title>
+<style>
+body{margin:0;background:#f6f7f9;color:#1f2430;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+a.back{display:inline-block;color:#2563eb;text-decoration:none;font-size:14px;margin-bottom:10px}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:17px;margin:0 0 10px}
+p.sub{color:#667085;margin:0 0 16px;font-size:13px;line-height:1.6}
+.stores{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.stores button{flex:1 1 calc(33% - 8px);min-width:140px;padding:11px 6px;font-size:14px;font-weight:700;border:0;border-radius:10px;background:#fff;color:#1f2430;cursor:pointer;box-shadow:0 3px 8px rgba(31,36,48,.14)}
+.stores button.on{background:#2563eb;color:#fff}
+.card{background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 6px;border-bottom:1px solid #eef0f4;text-align:right;white-space:nowrap}
+th{color:#667085;font-weight:600;font-size:12px}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#f6f7f9}
+.rate{font-weight:700}
+.rate.hi{color:#d9534f}.rate.ok{color:#15803d}
+.muted{color:#98a2b3;font-size:12px}
+.btn{padding:9px 14px;font-size:14px;font-weight:600;border:1px solid #d5d9e0;border-radius:8px;background:#fff;color:#1f2430;cursor:pointer}
+.btn.pri{background:#2563eb;border-color:#2563eb;color:#fff}
+.btn.del{color:#d9534f}
+.btn.sm{padding:4px 8px;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.row>label{flex:1 1 140px}
+label{display:block;font-size:13px;font-weight:600;color:#475467}
+input,select{width:100%;box-sizing:border-box;margin-top:4px;padding:9px;font-size:15px;font-family:inherit;border:1px solid #d5d9e0;border-radius:8px;background:#f6f7f9;color:#1f2430}
+td input{width:80px;padding:5px;font-size:14px;margin:0;text-align:right}
+.big{display:flex;gap:10px;margin:6px 0 12px}
+.big div{flex:1;background:#f6f7f9;border-radius:10px;padding:10px;text-align:center}
+.big span{display:block;color:#667085;font-size:12px}
+.big b{font-size:20px}
+.hide{display:none}
+.chk{max-height:220px;overflow:auto;border:1px solid #d5d9e0;border-radius:8px;padding:6px;margin-top:6px;background:#fff}
+.chk label{display:flex;gap:8px;align-items:center;font-weight:400;font-size:13px;padding:4px 2px;color:#1f2430}
+.chk input{width:auto;margin:0}
+.src{font-size:11px;color:#667085}
+.src.warn{color:#d9534f}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1f2430;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;display:none}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">← 売上入力へ戻る</a>
+<h1>原価</h1>
+<p class="sub">原価は税込(食材8%)、原価率は税抜同士(売価÷1.1)で計算しています。単価はラクミーの「商品仕入単価」から店ごとに取り込んだ値です。</p>
+<div class="stores" id="stores"></div>
+
+<div id="listView">
+<div class="card">
+<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">メニュー</h2><button class="btn pri" id="newMenu">＋ メニュー追加</button></div>
+<table><thead><tr><th>メニュー</th><th>売価</th><th>原価</th><th>原価率</th></tr></thead><tbody id="menuBody"></tbody></table>
+</div>
+<div class="card">
+<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">仕込み品</h2><button class="btn" id="newPrep">＋ 仕込み品追加</button></div>
+<p class="sub" style="margin:0 0 6px">スープ・タレ・チャーシューなど。出来高あたりの原価が、メニューの材料として使えます。</p>
+<table><thead><tr><th>仕込み品</th><th>出来高</th><th>原価</th><th>単位あたり</th></tr></thead><tbody id="prepBody"></tbody></table>
+</div>
+</div>
+
+<div id="detailView" class="hide">
+<button class="btn" id="backList">← 一覧へ</button>
+<div class="card" style="margin-top:12px">
+<div class="row">
+<label>名前<input id="dName"></label>
+<label id="dPriceWrap">売価(税込)<input id="dPrice" type="number" inputmode="numeric"></label>
+<label id="dYieldWrap" class="hide">出来高<input id="dYield" type="number" inputmode="decimal"></label>
+<label id="dYUnitWrap" class="hide">出来高の単位<input id="dYUnit" placeholder="ml, g, 枚 など"></label>
+<button class="btn pri" id="saveHead">保存</button>
+</div>
+<div class="big" id="dBig"></div>
+<table><thead><tr><th>材料</th><th>量</th><th>原価</th><th></th></tr></thead><tbody id="lineBody"></tbody></table>
+</div>
+
+<div class="card">
+<h2>材料を追加</h2>
+<div class="row">
+<label style="flex:2 1 200px">材料<select id="addSel"></select></label>
+<label>量<input id="addQty" type="number" inputmode="decimal"></label>
+<button class="btn pri" id="addBtn">追加</button>
+</div>
+<p class="sub" style="margin:8px 0 0">リストに無い材料は、下の「食材を登録」で作ってください。</p>
+</div>
+
+<div class="card">
+<h2>食材を登録</h2>
+<div class="row">
+<label>食材名<input id="iName" placeholder="例: 白みそ"></label>
+<label>レシピで使う単位<select id="iUnit"><option>g</option><option>ml</option><option>個</option><option>枚</option><option>本</option></select></label>
+</div>
+<label style="margin-top:10px">ラクミーの品名から選ぶ(この店の仕入れ)<input id="iSearch" placeholder="品名で絞り込み"></label>
+<div class="chk" id="iList"></div>
+<div class="row" style="margin-top:10px">
+<label>仕入1単位の中身の量<input id="iContent" type="number" inputmode="decimal" placeholder="例: 10kg箱なら10000"></label>
+<label>または 手入力の単価(税込・仕入1単位)<input id="iManual" type="number" inputmode="decimal" placeholder="ラクミーに無い時だけ"></label>
+<button class="btn pri" id="iSave">登録</button>
+</div>
+<p class="sub" style="margin:8px 0 0">例: 麺1玉150gなら中身の量は150、もやし1kg袋なら1000。手入力の単価を使う時は、中身の量に「その単価の量」を入れてください。</p>
+</div>
+
+<div class="row" style="justify-content:space-between">
+<select id="copyTo" style="flex:1"></select>
+<button class="btn" id="copyBtn">この店舗にコピー</button>
+<button class="btn del" id="delRecipe">このレシピを削除</button>
+</div>
+</div>
+<div id="msg"></div>
+</main>
+<script>
+var SB_URL="https://roznaluledoynbjvzwak.supabase.co";
+var SB_KEY="sb_publishable_PfmoY74iZVePOdLAfCTEOw_7RJPENhL";
+var STORES=[["味噌麺処花道庵東京駅店","花道庵 東京駅店","花道庵"],["百庵","百庵 本店","百庵"],["味噌花道　本店","MISO HANAMICHI 本店","MISO HANAMICHI"],["味噌花道　三田店","MISO HANAMICHI 三田店","MISO HANAMICHI"],["味噌麺処花道庵　平間店","花道庵 川崎平間店","花道庵"],["レガテックセントラルキッチン","セントラルキッチン","セントラルキッチン"]];
+var store=localStorage.getItem("costStore")||"百庵";
+var LIST=[],ING=[],RAKMY=[],cur=null;
+function $(id){return document.getElementById(id);}
+function esc(t){var d=document.createElement("span");d.textContent=t==null?"":t;return d.innerHTML;}
+function yen(v,d){return v==null?"-":"¥"+Number(v).toLocaleString("ja-JP",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
+function msg(t){var m=$("msg");m.textContent=t;m.style.display="block";clearTimeout(msg.t);msg.t=setTimeout(function(){m.style.display="none";},2200);}
+function api(path,opt){opt=opt||{};opt.headers=Object.assign({"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json","Prefer":"return=representation"},opt.headers||{});
+ return fetch(SB_URL+"/rest/v1/"+path,opt).then(function(r){return r.text().then(function(t){if(!r.ok)throw new Error(t);return t?JSON.parse(t):null;});});}
+function rpc(fn,args){return api("rpc/"+fn,{method:"POST",body:JSON.stringify(args||{})});}
+function incl(ex){return ex==null?null:ex*1.08;}
+function rateOf(ex,price){if(!price||ex==null)return null;return ex/(price/1.1)*100;}
+function rateHtml(r){if(r==null)return '<span class="muted">売価未設定</span>';return '<span class="rate '+(r>33?"hi":"ok")+'">'+r.toFixed(1)+'%</span>';}
+function label(s){var f=STORES.filter(function(x){return x[0]===s;})[0];return f?f[1]:s;}
+
+function drawStores(){$("stores").innerHTML=STORES.map(function(s){return '<button data-s="'+esc(s[0])+'" class="'+(s[0]===store?"on":"")+'">'+esc(s[1])+'</button>';}).join("");}
+$("stores").onclick=function(e){var b=e.target.closest("button");if(!b)return;store=b.dataset.s;localStorage.setItem("costStore",store);drawStores();showList();loadRakmy();};
+
+function load(){return Promise.all([rpc("menu_cost_list"),api("ingredients?select=*&order=name")]).then(function(a){LIST=a[0];ING=a[1];});}
+function loadRakmy(){return api("rakmy_item_list?select=item_name,unit_price&store_name=eq."+encodeURIComponent(store)+"&order=item_name").then(function(l){RAKMY=l;drawRakmy();});}
+
+function showList(){
+ $("listView").classList.remove("hide");$("detailView").classList.add("hide");cur=null;
+ var mine=LIST.filter(function(r){return r.store_name===store;});
+ var menus=mine.filter(function(r){return !r.is_prep;}),preps=mine.filter(function(r){return r.is_prep;});
+ $("menuBody").innerHTML=menus.length?menus.map(function(r){return '<tr class="click" data-id="'+r.id+'"><td>'+esc(r.name)+'</td><td>'+yen(r.selling_price)+'</td><td>'+yen(incl(r.cost_ex),1)+'</td><td>'+rateHtml(rateOf(r.cost_ex,r.selling_price))+'</td></tr>';}).join(""):'<tr><td colspan="4" class="muted">まだありません</td></tr>';
+ $("prepBody").innerHTML=preps.length?preps.map(function(r){var per=r.yield_qty?incl(r.cost_ex)/r.yield_qty:null;return '<tr class="click" data-id="'+r.id+'"><td>'+esc(r.name)+'</td><td>'+(r.yield_qty?r.yield_qty+" "+esc(r.yield_unit||""):"-")+'</td><td>'+yen(incl(r.cost_ex),1)+'</td><td>'+(per==null?"-":yen(per,3)+"/"+esc(r.yield_unit||""))+'</td></tr>';}).join(""):'<tr><td colspan="4" class="muted">まだありません</td></tr>';
+}
+$("menuBody").onclick=$("prepBody").onclick=function(e){var tr=e.target.closest("tr[data-id]");if(tr)openRecipe(+tr.dataset.id);};
+
+function openRecipe(id){
+ cur=LIST.filter(function(r){return r.id===id;})[0];if(!cur)return;
+ $("listView").classList.add("hide");$("detailView").classList.remove("hide");window.scrollTo(0,0);
+ $("dName").value=cur.name;$("dPrice").value=cur.selling_price||"";$("dYield").value=cur.yield_qty||"";$("dYUnit").value=cur.yield_unit||"";
+ ["dYieldWrap","dYUnitWrap"].forEach(function(k){$(k).classList.toggle("hide",!cur.is_prep);});$("dPriceWrap").classList.toggle("hide",cur.is_prep);
+ $("copyTo").innerHTML=STORES.filter(function(s){return s[0]!==store;}).map(function(s){return '<option value="'+esc(s[0])+'">'+esc(s[1])+'</option>';}).join("");
+ drawAddSel();
+ rpc("recipe_lines",{p_recipe_id:id}).then(function(lines){
+  var tot=lines.reduce(function(a,l){return a+(Number(l.cost_ex)||0);},0);
+  var r=rateOf(tot,cur.selling_price);
+  $("dBig").innerHTML='<div><span>原価(税込)</span><b>'+yen(incl(tot),2)+'</b></div>'+(cur.is_prep?'<div><span>'+esc(cur.yield_unit||"単位")+'あたり</span><b>'+(cur.yield_qty?yen(incl(tot)/cur.yield_qty,3):"-")+'</b></div>':'<div><span>原価率(税抜)</span><b>'+(r==null?"-":r.toFixed(1)+"%")+'</b></div><div><span>粗利(税抜)</span><b>'+(cur.selling_price?yen(cur.selling_price/1.1-tot):"-")+'</b></div>');
+  $("lineBody").innerHTML=lines.map(function(l){var warn=/なし|他店|手入力/.test(l.source);return '<tr><td>'+esc(l.name)+'<div class="src'+(warn?" warn":"")+'">'+esc(l.source)+(l.unit_price!=null?" ・ "+yen(incl(l.unit_price),3)+"/"+esc(l.unit||""):"")+'</div></td><td><input type="number" step="any" value="'+l.qty+'" data-item="'+l.item_id+'"> '+esc(l.unit||"")+'</td><td>'+yen(incl(l.cost_ex),2)+'</td><td><button class="btn sm del" data-delitem="'+l.item_id+'">✕</button></td></tr>';}).join("")||'<tr><td colspan="4" class="muted">材料を追加してください</td></tr>';
+ });
+}
+$("backList").onclick=function(){refresh();};
+function refresh(keep){return load().then(function(){if(keep&&cur)openRecipe(cur.id);else showList();});}
+
+$("lineBody").onchange=function(e){var i=e.target.dataset.item;if(!i)return;api("recipe_items?id=eq."+i,{method:"PATCH",body:JSON.stringify({qty:Number(e.target.value)})}).then(function(){msg("保存しました");refresh(true);}).catch(function(er){alert(er.message);});};
+$("lineBody").onclick=function(e){var i=e.target.dataset.delitem;if(!i)return;api("recipe_items?id=eq."+i,{method:"DELETE"}).then(function(){msg("削除しました");refresh(true);});};
+
+$("saveHead").onclick=function(){var b={name:$("dName").value.trim()};
+ if(cur.is_prep){b.yield_qty=$("dYield").value?Number($("dYield").value):null;b.yield_unit=$("dYUnit").value.trim()||null;}else{b.selling_price=$("dPrice").value?Number($("dPrice").value):null;}
+ api("recipes?id=eq."+cur.id,{method:"PATCH",body:JSON.stringify(b)}).then(function(){msg("保存しました");refresh(true);}).catch(function(er){alert(er.message);});};
+
+function brandOf(s){var f=STORES.filter(function(x){return x[0]===s;})[0];return f?f[2]:null;}
+function newRecipe(prep){var n=prompt(prep?"仕込み品の名前(例: ベーススープ)":"メニュー名(例: 赤味噌ラーメン)");if(!n)return;
+ api("recipes",{method:"POST",body:JSON.stringify({name:n.trim(),brand:brandOf(store),store_name:store,is_prep:prep})}).then(function(r){return load().then(function(){openRecipe(r[0].id);});}).catch(function(er){alert(er.message);});}
+$("newMenu").onclick=function(){newRecipe(false);};$("newPrep").onclick=function(){newRecipe(true);};
+
+function drawAddSel(){
+ var preps=LIST.filter(function(r){return r.is_prep&&r.id!==(cur&&cur.id)&&(r.store_name===store||r.store_name==="レガテックセントラルキッチン");});
+ $("addSel").innerHTML='<option value="">選んでください</option><optgroup label="食材">'+ING.map(function(i){return '<option value="i'+i.id+'">'+esc(i.name)+' ('+esc(i.recipe_unit||"")+')</option>';}).join("")+'</optgroup>'+(preps.length?'<optgroup label="仕込み品">'+preps.map(function(r){return '<option value="r'+r.id+'">'+esc(r.name)+' ['+esc(label(r.store_name))+'] ('+esc(r.yield_unit||"")+')</option>';}).join("")+'</optgroup>':"");
+}
+$("addBtn").onclick=function(){var v=$("addSel").value,q=Number($("addQty").value);if(!v||!q){alert("材料と量を入れてください");return;}
+ var b={recipe_id:cur.id,qty:q};if(v[0]==="i")b.ingredient_id=+v.slice(1);else b.sub_recipe_id=+v.slice(1);
+ api("recipe_items",{method:"POST",body:JSON.stringify(b)}).then(function(){$("addQty").value="";msg("追加しました");refresh(true);}).catch(function(er){alert(er.message);});};
+
+function drawRakmy(){var q=$("iSearch").value.trim();var l=RAKMY.filter(function(x){return !q||x.item_name.indexOf(q)>=0;}).slice(0,200);
+ $("iList").innerHTML=l.map(function(x){return '<label><input type="checkbox" value="'+esc(x.item_name)+'"> '+esc(x.item_name)+' <span class="muted">'+yen(x.unit_price,1)+'</span></label>';}).join("")||'<span class="muted">該当なし</span>';}
+$("iSearch").oninput=drawRakmy;
+$("iSave").onclick=function(){var n=$("iName").value.trim();if(!n){alert("食材名を入れてください");return;}
+ var names=[].slice.call($("iList").querySelectorAll("input:checked")).map(function(c){return c.value;});
+ var content=Number($("iContent").value)||null,manual=$("iManual").value?Number($("iManual").value)/1.08:null;
+ if(!names.length&&manual==null){alert("ラクミーの品名を選ぶか、手入力の単価を入れてください");return;}
+ if(!content){alert("仕入1単位の中身の量を入れてください");return;}
+ var ex=ING.filter(function(i){return i.name===n;})[0];
+ var body={name:n,recipe_unit:$("iUnit").value,purchase_content:content,manual_price:manual,rakmy_item_names:ex?Array.from(new Set((ex.rakmy_item_names||[]).concat(names))):names};
+ (ex?api("ingredients?id=eq."+ex.id,{method:"PATCH",body:JSON.stringify(body)}):api("ingredients",{method:"POST",body:JSON.stringify(body)}))
+ .then(function(){msg(ex?"食材を更新しました":"食材を登録しました");["iName","iContent","iManual","iSearch"].forEach(function(k){$(k).value="";});drawRakmy();return refresh(true);}).catch(function(er){alert(er.message);});};
+
+$("copyBtn").onclick=function(){var to=$("copyTo").value;if(!confirm(label(to)+"に「"+cur.name+"」をコピーします"))return;
+ api("recipes",{method:"POST",body:JSON.stringify({name:cur.name,brand:brandOf(to),store_name:to,is_prep:cur.is_prep,yield_qty:cur.yield_qty,yield_unit:cur.yield_unit,selling_price:cur.selling_price})})
+ .then(function(r){return api("recipe_items?select=ingredient_id,sub_recipe_id,qty&recipe_id=eq."+cur.id).then(function(items){if(!items.length)return;return api("recipe_items",{method:"POST",body:JSON.stringify(items.map(function(x){x.recipe_id=r[0].id;return x;}))});});})
+ .then(function(){msg("コピーしました");});};
+$("delRecipe").onclick=function(){if(!confirm("「"+cur.name+"」を削除します。元に戻せません。"))return;api("recipes?id=eq."+cur.id,{method:"DELETE"}).then(function(){msg("削除しました");refresh();}).catch(function(er){alert("使われている仕込み品は削除できません\n"+er.message);});};
+
+drawStores();load().then(showList);loadRakmy();
+</script>
+</body>
+</html>
