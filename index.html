@@ -579,8 +579,8 @@ function loadReport(){
    row("仕入",pur==null?yen(null):yen(pur)+(curS?'<br><small>売上比 '+(pur/curS*100).toFixed(1)+'%</small>':''))+
    row("人件費",lab==null?yen(null):yen(lab)+(curS?'<br><small>売上比 '+(lab/curS*100).toFixed(1)+'%</small>':''))+
    row("人時売上",hrs?yen(labS/hrs):yen(null)));
-  h+=sec("備考",'<p class="rp-text">'+txt(t.note)+'</p>');
   h+=sec("業務連絡",'<p class="rp-text">'+txt(t.message)+'</p>');
+  h+=sec("備考",'<p class="rp-text">'+txt(t.note)+'</p>');
   msg.textContent=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+day+"日("+wk+")"+(t.amount==null?"　この日の入力はまだありません":"");
   body.innerHTML=h;
  }).catch(function(e){msg.textContent="読み込みに失敗しました: "+e.message;});
