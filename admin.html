@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>管理者:人件費</title>
+<style>
+body{margin:0;background:#f6f7f9;color:#1f2430;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px}
+h1{font-size:20px;margin:0 0 16px}
+.panel{background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.panel h2{font-size:17px;margin:0 0 12px}
+label{display:block;font-size:14px;color:#667085;margin-bottom:6px}
+input{font-size:16px;padding:10px 12px;border:1px solid #d5d9e0;border-radius:10px;width:100%;box-sizing:border-box}
+button{padding:10px 16px;font-size:15px;font-weight:600;border:0;border-radius:10px;background:#2563eb;color:#fff;cursor:pointer}
+button.sub{background:#fff;color:#1f2430;border:1px solid #d5d9e0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}
+th,td{padding:8px 10px;border-bottom:1px solid #e5e8ee;text-align:right}
+th{color:#667085;font-weight:600;font-size:12px}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+tr.total td{font-weight:700}
+.msg{color:#667085;font-size:14px;margin:8px 0 0}
+.note{color:#667085;font-size:12px;margin-top:8px;line-height:1.6}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>管理者:人件費(月ごと)</h1>
+
+<div id="login" class="panel hide">
+  <h2>ログイン</h2>
+  <label for="email">メールアドレス</label>
+  <input id="email" type="email" autocomplete="email" placeholder="you@example.com">
+  <div class="row" style="margin-top:12px"><button id="send">ログイン用リンクを送る</button></div>
+  <p id="loginmsg" class="msg"></p>
+</div>
+
+<div id="app" class="hide">
+  <div class="panel">
+    <div class="row">
+      <input id="month" type="month" style="max-width:200px">
+      <button id="load">表示</button>
+      <button id="logout" class="sub" style="margin-left:auto">ログアウト</button>
+    </div>
+    <p id="msg" class="msg"></p>
+  </div>
+  <div class="panel">
+    <h2>店ごとの人件費</h2>
+    <div class="tablewrap"><table id="stores"><thead><tr><th>店舗</th><th>打刻時間</th><th>人件費</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div class="panel">
+    <h2>一人ひとりの人件費</h2>
+    <div class="tablewrap"><table id="staff"><thead><tr><th>名前</th><th>主な店</th><th>区分</th><th>打刻時間</th><th>人件費</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">人件費には会社負担(社会保険・雇用保険・労災・子ども子育て拠出金)の推計を含みます。社員は台帳の月額、アルバイトは時給×打刻時間で計算し、店ごとの金額は打刻時間の割合で振り分けています。</p>
+  </div>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+var sb = supabase.createClient("https://roznaluledoynbjvzwak.supabase.co", "sb_publishable_PfmoY74iZVePOdLAfCTEOw_7RJPENhL");
+var $ = function(id){ return document.getElementById(id); };
+var yen = function(n){ return n==null ? "—" : Math.round(n).toLocaleString("ja-JP") + "円"; };
+var hrs = function(n){ return n==null ? "—" : (Math.round(n*10)/10).toLocaleString("ja-JP") + "時間"; };
+var esc = function(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); };
+var TYPE = {monthly:"社員", hourly:"アルバイト", officer:"役員"};
+
+var now = new Date(); $("month").value = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0");
+
+function show(session){
+  $("login").classList.toggle("hide", !!session);
+  $("app").classList.toggle("hide", !session);
+  if (session) load();
+}
+sb.auth.getSession().then(function(r){ show(r.data.session); });
+sb.auth.onAuthStateChange(function(_e, session){ show(session); });
+
+$("send").onclick = function(){
+  var email = $("email").value.trim(); if (!email) return;
+  $("loginmsg").textContent = "送信中…";
+  sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: location.origin + location.pathname } })
+    .then(function(r){ $("loginmsg").textContent = r.error ? "送れませんでした: " + r.error.message : "メールを送りました。届いたリンクを開いてください。"; });
+};
+$("logout").onclick = function(){ sb.auth.signOut(); };
+$("load").onclick = load;
+
+function load(){
+  $("msg").textContent = "読み込み中…";
+  sb.rpc("admin_labor_monthly", { p_month: $("month").value + "-01" }).then(function(r){
+    if (r.error) { $("msg").textContent = r.error.message.indexOf("admin only") >= 0 ? "このアカウントには閲覧権限がありません。" : "読み込めませんでした: " + r.error.message; return; }
+    var st = r.data.stores || [], sf = r.data.staff || [];
+    var tb = $("stores").tBodies[0], tot = 0, th = 0;
+    tb.innerHTML = st.map(function(x){ tot += Number(x.labor_cost||0); th += Number(x.work_hours||0);
+      return "<tr><td>" + esc(x.store_name) + "</td><td>" + hrs(x.work_hours) + "</td><td>" + yen(x.labor_cost) + "</td></tr>"; }).join("")
+      + "<tr class=total><td>合計</td><td>" + hrs(th) + "</td><td>" + yen(tot) + "</td></tr>";
+    $("staff").tBodies[0].innerHTML = sf.map(function(x){
+      return "<tr><td>" + esc(x.name) + "</td><td>" + esc(x.main_store || "—") + "</td><td>" + esc(TYPE[x.wage_type] || "台帳なし") + "</td><td>" + hrs(x.work_hours) + "</td><td>" + yen(x.labor_cost) + "</td></tr>"; }).join("");
+    $("msg").textContent = "";
+  });
+}
+</script>
+</body>
+</html>
