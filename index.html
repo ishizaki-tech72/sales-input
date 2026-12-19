@@ -96,7 +96,7 @@ button.draftbtn:active{transform:translateY(1px);box-shadow:0 2px 4px rgba(31,36
 .wx-btns button .ic{font-size:20px;display:block}
 .wx-btns button.on{border:2px solid #2563eb;background:#eef4ff}
 .wx-btns button.on.auto{border:2px dashed #93b4f5;background:#f5f8ff;color:#667085}
-input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
+textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 .autonote{font-size:12px;color:#98a2b3;margin:4px 0 6px}
 .hide{display:none}
 #msg{margin-top:16px;font-size:14px;min-height:20px}
@@ -295,7 +295,7 @@ function buildDetail(){
  document.querySelectorAll(".wx-btns").forEach(function(box){box.innerHTML=WX.map(function(w){return '<button type="button" data-v="'+w[0]+'"><span class="ic">'+w[1]+'</span>'+(w[0]||"なし")+'</button>';}).join("");});
  wxSel={lunch:"",dinner:""};wxAuto={lunch:false,dinner:false};markWx();
  document.getElementById("laborHours").value="";document.getElementById("laborHours").classList.remove("auto");document.getElementById("shiftNote").classList.add("hide");document.getElementById("laborCost").value="";
- document.getElementById("message").value="";document.getElementById("note").value="";
+ document.getElementById("message").value="";document.getElementById("message").classList.remove("auto");document.getElementById("note").value="";
  document.getElementById("eventName").value="";document.getElementById("eventWrap").classList.toggle("hide",!isSimple(storeEl.value));
  document.querySelector('input[name=lmode][value=auto]').checked=true;
  recalc();prefill();
@@ -332,18 +332,24 @@ function autoWeather(sid,dt){
 /* シフト予定から時間を自動入力（oplus） */
 function autoShift(sid,dt){
  if(isSimple(sid))return;
- var hEl=document.getElementById("laborHours"),nt=document.getElementById("shiftNote");
- if(hEl.value!=="")return;
+ var hEl=document.getElementById("laborHours"),nt=document.getElementById("shiftNote"),mEl=document.getElementById("message");
+ if(hEl.value!==""&&mEl.value.trim()!=="")return;
  fetch(SB_URL+"/rest/v1/shift_plans?select=name,shift_from,shift_to,planned_hours&store_id=eq."+sid+"&work_date=eq."+dt+"&order=shift_from",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
  .then(function(r){return r.ok?r.json():[];}).then(function(l){
-  if(storeEl.value!==sid||dateEl.value!==dt||!l.length||hEl.value!=="")return;
-  var tot=0;l.forEach(function(x){tot+=Number(x.planned_hours)||0;});
-  hEl.value=Math.round(tot*100)/100;hEl.classList.add("auto");
-  nt.textContent="点線の時間は、oplusのシフト予定（何時から何時まで）を足した目安です。欠勤や変更があれば直してください。　"+l.map(function(x){return x.name+" "+x.shift_from+"〜"+x.shift_to;}).join("、");
-  nt.classList.remove("hide");recalc();
+  if(storeEl.value!==sid||dateEl.value!==dt||!l.length)return;
+  if(hEl.value===""){
+   var tot=0;l.forEach(function(x){tot+=Number(x.planned_hours)||0;});
+   hEl.value=Math.round(tot*100)/100;hEl.classList.add("auto");
+   nt.textContent="点線の時間は、oplusのシフト予定（何時から何時まで）を足した目安です。欠勤や変更があれば直してください。";
+   nt.classList.remove("hide");recalc();
+  }
+  if(mEl.value.trim()===""){
+   mEl.value=l.map(function(x){return x.name+" "+x.shift_from+"-"+x.shift_to;}).join("\n");mEl.classList.add("auto");
+   if(mEl.closest("details"))mEl.closest("details").open=true;
+  }
  }).catch(function(){});
 }
-document.addEventListener("input",function(e){if(e.target.id==="laborHours"){e.target.classList.remove("auto");document.getElementById("shiftNote").classList.add("hide");}});
+document.addEventListener("input",function(e){if(e.target.id==="message")e.target.classList.remove("auto");if(e.target.id==="laborHours"){e.target.classList.remove("auto");document.getElementById("shiftNote").classList.add("hide");}});
 function exCh(k){var c=CONF[storeEl.value];return !!(c&&c.sales_channels.some(function(x){return String(x.id)===String(k)&&x.exclude;}));}
 function val(el){return Number(el.value)||0;}
 function collect(){
@@ -400,7 +406,7 @@ function prefill(){
   if(x.staff_id&&!staffEl.disabled){staffEl.value=String(x.staff_id);}
   note.textContent=x.is_draft?"この日は一時保存中です。続きを入れて「送信」を押すと確定します。":"この日はすでに入力があります。内容を直して送信すると上書きされます。";
   recalc();
-  if(x.labor_hours==null)autoShift(sid,dt);
+  autoShift(sid,dt);
   if(!x.weather_lunch||!x.weather_dinner)autoWeather(sid,dt);
  }).catch(function(){autoShift(sid,dt);autoWeather(sid,dt);});
 }
