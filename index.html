@@ -194,7 +194,7 @@ input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 </div>
 </div>
 <div class="right hide" id="reportPane">
-<h1>日報</h1>
+<div class="titlerow"><h1>日報</h1><button type="button" id="rpRefresh" class="refresh">↻ 更新</button></div>
 <div class="rp-ctrl">
 <input type="date" id="rpDate">
 <div class="rp-stores" id="rpStores"></div>
@@ -524,6 +524,7 @@ rpDateEl.value=ymd(new Date());
  });
 })();
 rpDateEl.addEventListener("change",loadReport);
+document.getElementById("rpRefresh").addEventListener("click",function(){loadStores();loadReport();});
 function yen(n){return n==null||isNaN(n)?'<span class="rp-empty">—</span>':"¥"+Math.round(n).toLocaleString("ja-JP");}
 function num(n,u){return n==null||isNaN(n)?'<span class="rp-empty">—</span>':Math.round(n).toLocaleString("ja-JP")+(u||"");}
 function txt(t){if(!t)return '<span class="rp-empty">—</span>';var d=document.createElement("span");d.textContent=t;return d.innerHTML;}
