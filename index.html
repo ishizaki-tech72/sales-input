@@ -91,17 +91,45 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 #done dl{margin:0 0 8px;text-align:left;font-size:15px}
 #done dt{color:#667085;font-size:13px;margin-top:10px}
 #done dd{margin:2px 0 0;font-weight:600;white-space:pre-wrap}
+.authbox{max-width:400px;margin:40px auto;background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:20px 18px 24px}
+.authbox form{border:0;padding:0}.authbox h1{margin-bottom:8px}.authmsg{font-size:14px;min-height:20px;margin-top:12px;color:#d9534f}
+.userbar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#667085;margin-bottom:12px}
+.userbar button{font-size:13px;padding:6px 10px;border:1px solid #d5d9e0;border-radius:8px;background:#fff;color:#1f2430;cursor:pointer}
 </style>
 </head>
 <body>
 <main>
+<div id="loginBox" class="authbox hide">
+<h1>売上入力 ログイン</h1>
+<p class="sub">自分の名前を選んで、パスワードを入れてください。一度ログインすれば、このスマホでは次から入れなくて大丈夫です。</p>
+<form id="loginForm">
+<label>名前<select id="loginWho" required><option value="">読み込み中...</option></select></label>
+<label id="loginIdWrap" class="hide">メールアドレス<input id="loginId" type="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+<label>パスワード<input id="loginPw" type="password" autocomplete="current-password" required></label>
+<button class="submit" type="submit" id="loginBtn">ログイン</button>
+<div class="authmsg" id="loginMsg"></div>
+</form>
+</div>
+<div id="pwBox" class="authbox hide">
+<h1>パスワードを決めてください</h1>
+<p class="sub" id="pwLead">仮パスワードから、自分だけのパスワードに変えます。8文字以上で、他の人に教えないでください。</p>
+<form id="pwForm">
+<label>新しいパスワード<input id="newPw" type="password" autocomplete="new-password" minlength="8" required></label>
+<label>もう一度<input id="newPw2" type="password" autocomplete="new-password" minlength="8" required></label>
+<button class="submit" type="submit" id="pwBtn">決める</button>
+<button class="submit hide" type="button" id="pwCancel" style="background:#fff;color:#1f2430;border:1px solid #d5d9e0;margin-top:10px">やめる</button>
+<div class="authmsg" id="pwMsg"></div>
+</form>
+</div>
+<div id="appArea" class="hide">
+<div class="userbar"><span id="whoami"></span><span><button type="button" id="chPw">パスワード変更</button> <button type="button" id="logoutBtn">ログアウト</button></span></div>
 <div class="tabs">
 <button type="button" id="tabInput" class="on">売上入力</button>
 <button type="button" id="tabReport">日報</button>
 <button type="button" id="tabSummary">サマリー</button>
 <button type="button" id="tabCompare">日別比較</button>
 <button type="button" id="tabList">入力一覧</button>
-<a href="cost.html" class="tablink">原価</a>
+<a href="cost.html" class="tablink" id="tabCost">原価</a>
 </div>
 <div class="layout">
 <div class="left" id="inputPane">
@@ -186,15 +214,21 @@ button.submit{width:100%;margin-top:24px;padding:14px;font-size:16px;font-weight
 </div>
 </div>
 </div>
+</div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
 var SB_URL="https://roznaluledoynbjvzwak.supabase.co";
 var SB_KEY="sb_publishable_PfmoY74iZVePOdLAfCTEOw_7RJPENhL";
 var STAFF={};
-fetch(SB_URL+"/rest/v1/staff?select=id,name,store_id&order=id",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY}})
+var sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+var TOKEN=SB_KEY,ME=null,STARTED=false;
+function loadStaff(){
+fetch(SB_URL+"/rest/v1/staff?select=id,name,store_id,user_id&order=id",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
  .then(function(r){return r.json();})
- .then(function(list){STAFF={};list.forEach(function(p){(STAFF[p.store_id]=STAFF[p.store_id]||[]).push([p.id,p.name]);});if(storeEl.value)onStore();})
+ .then(function(list){STAFF={};list.forEach(function(p){(STAFF[p.store_id]=STAFF[p.store_id]||[]).push([p.id,p.name,p.user_id]);});if(storeEl.value)onStore();})
  .catch(function(){});
+}
 var dateEl=document.getElementById("date"),storeEl=document.getElementById("store"),staffEl=document.getElementById("staff"),msgEl=document.getElementById("msg");
 var WK=["日","月","火","水","木","金","土"];
 function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -211,8 +245,10 @@ function optTxt(id){var v=document.getElementById(id).value.trim();return v===""
 var CONF={};
 var WX=[["晴れ","☀️"],["晴れ時々くもり","🌤️"],["雨","☔"],["強風","🌬️"],["くもり","☁️"],["雪","⛄"],["雷","⚡"],["","✕"]];
 var wxSel={lunch:"",dinner:""};
-fetch(SB_URL+"/rest/v1/stores?select=id,sales_channels,sales_taxes,vendors,counters,wage_per_hour",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY}})
+function loadStores(){
+fetch(SB_URL+"/rest/v1/stores?select=id,sales_channels,sales_taxes,vendors,counters,wage_per_hour",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
  .then(function(r){return r.json();}).then(function(l){l.forEach(function(x){CONF[x.id]=x;});if(storeEl.value)buildDetail();}).catch(function(){});
+}
 function esc(t){var d=document.createElement("span");d.textContent=t;return d.innerHTML;}
 function amtGrid(g,items,taxes){var h='<div class="grid3'+(taxes.length===1?' one':'')+'">'+(taxes.length===1?'':'<span></span>'+taxes.map(function(t){return '<span class="hd">'+t+'%</span>';}).join(""));
  items.forEach(function(it){h+='<span>'+esc(it.name)+'</span>'+taxes.map(function(t){return '<input type="number" min="0" inputmode="numeric" class="amt" data-g="'+g+'" data-k="'+it.id+'" data-t="'+t+'">';}).join("");});
@@ -274,7 +310,7 @@ function setAmt(g,k,t,v){var el=document.querySelector('#detailArea .amt[data-g=
 function prefill(){
  var sid=storeEl.value,dt=dateEl.value,note=document.getElementById("existNote");note.textContent="";
  if(!sid||!dt)return;
- fetch(SB_URL+"/rest/v1/daily_sales?select=*&store_id=eq."+sid+"&sales_date=eq."+dt,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY}})
+ fetch(SB_URL+"/rest/v1/daily_sales?select=*&store_id=eq."+sid+"&sales_date=eq."+dt,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
  .then(function(r){return r.json();}).then(function(l){
   var x=l[0];if(!x||storeEl.value!==sid||dateEl.value!==dt)return;
   var c=CONF[sid],ch0=(c.sales_channels[0]||{id:1}).id;
@@ -294,7 +330,7 @@ function prefill(){
   document.querySelector('input[name=lmode][value='+(x.labor_auto?'auto':'manual')+']').checked=true;
   if(x.labor_rate)document.getElementById("laborRate").value=x.labor_rate;
   document.getElementById("message").value=x.message||"";document.getElementById("note").value=x.note||"";
-  if(x.staff_id){staffEl.value=String(x.staff_id);}
+  if(x.staff_id&&!staffEl.disabled){staffEl.value=String(x.staff_id);}
   note.textContent="この日はすでに入力があります。内容を直して送信すると上書きされます。";
   recalc();
  }).catch(function(){});
@@ -309,18 +345,20 @@ document.querySelectorAll(".storebtn").forEach(function(b){
  });
 });
 function onStore(){
- staffEl.innerHTML="";
+ staffEl.innerHTML="";staffEl.disabled=false;
  var list=STAFF[storeEl.value]||[];
  if(!storeEl.value){staffEl.required=true;staffEl.add(new Option("先に店舗を選んでください",""));return;}
  if(!list.length){staffEl.required=false;staffEl.add(new Option("スタッフ未登録(このまま入力できます)",""));return;}
- staffEl.required=true;
+ staffEl.required=true;staffEl.disabled=false;
+ var mine=ME&&ME.role!=="admin"?list.filter(function(p){return p[2]===ME.user_id;}):[];
+ if(mine.length){staffEl.add(new Option(mine[0][1],mine[0][0]));staffEl.value=String(mine[0][0]);staffEl.disabled=true;return;}
  staffEl.add(new Option("選択してください",""));
  list.forEach(function(p){staffEl.add(new Option(p[1],p[0]));});
 }
 function loadList(){
  var lm=document.getElementById("listmsg"),tb=document.getElementById("rows");
  lm.textContent="読み込み中...";
- fetch(SB_URL+"/rest/v1/daily_sales?select=sales_date,sales_before6,sales_after6,amount,guests,stores(name),staff(name)&order=sales_date.desc,id.desc&limit=60",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY}})
+ fetch(SB_URL+"/rest/v1/daily_sales?select=sales_date,sales_before6,sales_after6,amount,guests,stores(name),staff(name)&order=sales_date.desc,id.desc&limit=60",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
  .then(function(r){if(!r.ok){return r.text().then(function(t){throw new Error(t);});}return r.json();})
  .then(function(list){
   tb.innerHTML="";
@@ -351,7 +389,7 @@ document.getElementById("tabReport").addEventListener("click",function(){showTab
 /* ===== サマリー / 日別比較 ===== */
 function ym(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
 var STORES=[];document.querySelectorAll(".storebtn").forEach(function(b){STORES.push([b.dataset.id,b.textContent]);});
-function sbGet(q){return fetch(SB_URL+"/rest/v1/"+q,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY}}).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t);});return r.json();});}
+function sbGet(q){return fetch(SB_URL+"/rest/v1/"+q,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}}).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t);});return r.json();});}
 var smMonthEl=document.getElementById("smMonth"),cpMonthEl=document.getElementById("cpMonth");
 smMonthEl.value=ym(new Date());cpMonthEl.value=ym(new Date());
 smMonthEl.addEventListener("change",loadSummary);cpMonthEl.addEventListener("change",loadCompare);
@@ -451,7 +489,7 @@ function loadReport(){
  var lyE=new Date(d.getFullYear()-1,d.getMonth(),Math.min(day,lyLast));
  msg.textContent="読み込み中...";body.innerHTML="";
  var q=SB_URL+"/rest/v1/daily_sales?select=*&store_id=eq."+rpStore+"&sales_date=gte."+ymd(lyS)+"&sales_date=lte."+ymd(d)+"&order=sales_date&limit=1000";
- fetch(q,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY}})
+ fetch(q,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
  .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t);});return r.json();})
  .then(function(rows){
   var by={};rows.forEach(function(r){by[r.sales_date]=r;});
@@ -486,7 +524,6 @@ function loadReport(){
 
 document.getElementById("tabInput").addEventListener("click",function(){showTab("input");});
 document.getElementById("tabList").addEventListener("click",function(){showTab("list");});
-loadList();
 document.getElementById("again").addEventListener("click",function(){
  document.getElementById("done").style.display="none";
  document.getElementById("formArea").style.display="block";
@@ -511,7 +548,7 @@ document.getElementById("f").addEventListener("submit",function(e){
   note:optTxt("note"),message:optTxt("message")};
  fetch(SB_URL+"/rest/v1/daily_sales?on_conflict=sales_date,store_id",{
   method:"POST",
-  headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},
+  headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},
   body:JSON.stringify(body)
  }).then(function(r){
   if(!r.ok){return r.text().then(function(t){throw new Error(t);});}
@@ -535,6 +572,77 @@ document.getElementById("f").addEventListener("submit",function(e){
   msgEl.textContent="保存に失敗しました: "+err.message;
  }).finally(function(){btn.disabled=false;});
 });
+/* ===== ログイン ===== */
+function $id(i){return document.getElementById(i);}
+function screen(n){$id("loginBox").classList.toggle("hide",n!=="login");$id("pwBox").classList.toggle("hide",n!=="pw");$id("appArea").classList.toggle("hide",n!=="app");window.scrollTo(0,0);}
+function startApp(session){
+ TOKEN=session.access_token;
+ Promise.all([
+  sb.from("accounts").select("user_id,login_id,display_name,role,must_change_password").eq("user_id",session.user.id).maybeSingle(),
+  sb.from("account_stores").select("store_id").eq("user_id",session.user.id)
+ ]).then(function(r){
+  var a=r[0].data;
+  if(!a){$id("loginMsg").textContent="このIDは使えません。管理者に聞いてください。";sb.auth.signOut();return;}
+  ME=a;ME.stores=(r[1].data||[]).map(function(x){return String(x.store_id);});
+  if(a.must_change_password){$id("pwCancel").classList.add("hide");screen("pw");return;}
+  showApp();
+ });
+}
+function showApp(){
+ var see=ME.role==="viewer"||ME.role==="admin";
+ $id("whoami").textContent=ME.display_name+(ME.role==="admin"?"（管理者）":ME.role==="viewer"?"（閲覧）":"");
+ $id("tabCost").classList.toggle("hide",!see);
+ var mine=document.querySelectorAll(".storebtn");
+ mine.forEach(function(b){b.classList.toggle("hide",ME.role!=="admin"&&ME.stores.indexOf(b.dataset.id)<0);});
+ screen("app");
+ if(!STARTED){STARTED=true;loadStaff();loadStores();loadList();
+  var vis=Array.prototype.filter.call(mine,function(b){return !b.classList.contains("hide");});
+  if(vis.length===1)vis[0].click();}
+}
+sb.auth.onAuthStateChange(function(ev,session){
+ if(session)TOKEN=session.access_token;
+ if(ev==="SIGNED_OUT"){location.reload();}
+});
+function loadLoginList(){
+ sb.rpc("login_list").then(function(r){
+  var sel=$id("loginWho");sel.innerHTML="";sel.add(new Option("選んでください",""));
+  var groups={};
+  (r.data||[]).forEach(function(x){var g=x.stores.split("・")[0];if(!groups[g]){groups[g]=document.createElement("optgroup");groups[g].label=g;sel.appendChild(groups[g]);}
+   var o=new Option(x.display_name+(x.stores.indexOf("・")>=0?"（"+x.stores+"）":""),x.login_id);groups[g].appendChild(o);});
+  var og=document.createElement("optgroup");og.label="その他";og.appendChild(new Option("管理者（メールアドレスで入る）","@"));sel.appendChild(og);
+  try{var last=localStorage.getItem("lastLogin");if(last)sel.value=last;}catch(e){}
+  sel.dispatchEvent(new Event("change"));
+ });
+}
+$id("loginWho").addEventListener("change",function(){var a=this.value==="@";$id("loginIdWrap").classList.toggle("hide",!a);$id("loginId").required=a;});
+sb.auth.getSession().then(function(r){if(r.data.session)startApp(r.data.session);else{loadLoginList();screen("login");}});
+$id("loginForm").addEventListener("submit",function(e){
+ e.preventDefault();
+ var who=$id("loginWho").value,pw=$id("loginPw").value;
+ var email=who==="@"?$id("loginId").value.trim().toLowerCase():who+"@staff.sales-input.local";
+ try{localStorage.setItem("lastLogin",who);}catch(e){}
+ $id("loginBtn").disabled=true;$id("loginMsg").style.color="#667085";$id("loginMsg").textContent="確認中...";
+ sb.auth.signInWithPassword({email:email,password:pw}).then(function(r){
+  $id("loginBtn").disabled=false;
+  if(r.error){$id("loginMsg").style.color="#d9534f";$id("loginMsg").textContent="パスワードが違います。";return;}
+  $id("loginMsg").textContent="";$id("loginPw").value="";startApp(r.data.session);
+ });
+});
+$id("pwForm").addEventListener("submit",function(e){
+ e.preventDefault();
+ var a=$id("newPw").value,b=$id("newPw2").value,m=$id("pwMsg");m.style.color="#d9534f";
+ if(a.length<8){m.textContent="8文字以上にしてください。";return;}
+ if(a!==b){m.textContent="2つのパスワードが違います。";return;}
+ $id("pwBtn").disabled=true;m.style.color="#667085";m.textContent="保存中...";
+ sb.auth.updateUser({password:a}).then(function(r){
+  $id("pwBtn").disabled=false;
+  if(r.error){m.style.color="#d9534f";m.textContent=/different|same/i.test(r.error.message)?"仮パスワードとは違うものにしてください。":"保存できませんでした: "+r.error.message;return;}
+  return sb.rpc("password_changed").then(function(){m.textContent="";$id("newPw").value="";$id("newPw2").value="";ME.must_change_password=false;showApp();});
+ });
+});
+$id("chPw").addEventListener("click",function(){$id("pwCancel").classList.remove("hide");$id("pwMsg").textContent="";screen("pw");});
+$id("pwCancel").addEventListener("click",function(){screen("app");});
+$id("logoutBtn").addEventListener("click",function(){if(confirm("ログアウトしますか？"))sb.auth.signOut();});
 </script>
 </body>
 </html>

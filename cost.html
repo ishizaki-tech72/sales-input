@@ -113,6 +113,7 @@ td input{width:80px;padding:5px;font-size:14px;margin:0;text-align:right}
 </div>
 <div id="msg"></div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
 var SB_URL="https://roznaluledoynbjvzwak.supabase.co";
 var SB_KEY="sb_publishable_PfmoY74iZVePOdLAfCTEOw_7RJPENhL";
@@ -123,7 +124,7 @@ function $(id){return document.getElementById(id);}
 function esc(t){var d=document.createElement("span");d.textContent=t==null?"":t;return d.innerHTML;}
 function yen(v,d){return v==null?"-":"¥"+Number(v).toLocaleString("ja-JP",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
 function msg(t){var m=$("msg");m.textContent=t;m.style.display="block";clearTimeout(msg.t);msg.t=setTimeout(function(){m.style.display="none";},2200);}
-function api(path,opt){opt=opt||{};opt.headers=Object.assign({"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json","Prefer":"return=representation"},opt.headers||{});
+function api(path,opt){opt=opt||{};opt.headers=Object.assign({"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json","Prefer":"return=representation"},opt.headers||{});
  return fetch(SB_URL+"/rest/v1/"+path,opt).then(function(r){return r.text().then(function(t){if(!r.ok)throw new Error(t);return t?JSON.parse(t):null;});});}
 function rpc(fn,args){return api("rpc/"+fn,{method:"POST",body:JSON.stringify(args||{})});}
 function incl(ex){return ex==null?null:ex*1.08;}
@@ -202,7 +203,13 @@ $("copyBtn").onclick=function(){var to=$("copyTo").value;if(!confirm(label(to)+"
  .then(function(){msg("コピーしました");});};
 $("delRecipe").onclick=function(){if(!confirm("「"+cur.name+"」を削除します。元に戻せません。"))return;api("recipes?id=eq."+cur.id,{method:"DELETE"}).then(function(){msg("削除しました");refresh();}).catch(function(er){alert("使われている仕込み品は削除できません\n"+er.message);});};
 
-drawStores();load().then(showList);loadRakmy();
+var TOKEN=SB_KEY,sbc=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+sbc.auth.onAuthStateChange(function(ev,se){if(se)TOKEN=se.access_token;});
+sbc.auth.getSession().then(function(r){
+ if(!r.data.session){location.href="index.html";return;}
+ TOKEN=r.data.session.access_token;
+ drawStores();load().then(showList);loadRakmy();
+});
 </script>
 </body>
 </html>
