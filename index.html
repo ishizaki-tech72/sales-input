@@ -435,12 +435,13 @@ document.addEventListener("click",function(e){
  if(e.target.id==="shiftAdd"){SH.rows.push({name:"",from:"",to:"",brk:0});shUnauto();shRender();var ins=document.querySelectorAll("#shiftTable .shname");if(ins.length)ins[ins.length-1].focus();}
 });
 /* シフト予定から自動入力（oplus） */
-function autoShift(sid,dt){
+function autoShift(sid,dt,force){
  if(isSimple(sid))return;
- if(SH.rows.length||SH.other.length)return;
+ if(!force&&(SH.rows.length||SH.other.length))return;
  fetch(SB_URL+"/rest/v1/shift_plans?select=name,shift_from,shift_to&store_id=eq."+sid+"&work_date=eq."+dt+"&order=shift_from",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
  .then(function(r){return r.ok?r.json():[];}).then(function(l){
-  if(storeEl.value!==sid||dateEl.value!==dt||!l.length||SH.rows.length)return;
+  if(storeEl.value!==sid||dateEl.value!==dt||!l.length||(!force&&SH.rows.length))return;
+  if(force){var hE=document.getElementById("laborHours");hE.value="";hE.classList.add("auto");}
   var br=(CONF[sid]&&CONF[sid].break_rules)||[];
   SH.other=[];SH.rows=l.map(function(x){var r=br.filter(function(b){return b.from===x.shift_from&&b.to===x.shift_to;})[0];if(r&&r.extra)SH.other.push({name:x.name,work:r.extra.work||"",hrs:Number(r.extra.hours)||0});return {name:x.name,from:x.shift_from,to:x.shift_to,brk:r?r.min:0};});
   SH.auto=true;document.getElementById("msgNote").classList.remove("hide");shRender();
@@ -503,7 +504,7 @@ function prefill(){
   if(x.staff_id&&!staffEl.disabled){staffEl.value=String(x.staff_id);}
   note.textContent=x.is_draft?"この日は一時保存中です。続きを入れて「送信」を押すと確定します。":"この日はすでに入力があります。内容を直して送信すると上書きされます。";
   recalc();
-  autoShift(sid,dt);
+  autoShift(sid,dt,!!x.is_draft);
   if(!x.weather_lunch||!x.weather_dinner)autoWeather(sid,dt);
  }).catch(function(){autoShift(sid,dt);autoWeather(sid,dt);});
 }
