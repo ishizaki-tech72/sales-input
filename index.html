@@ -306,7 +306,7 @@ function buildDetail(){
  document.getElementById("ppDinner").innerHTML=pplGrid("dinner",kc);
  document.getElementById("secCntWrap").classList.toggle("hide",!c.counters.length);
  var exN=c.sales_channels.filter(function(x){return x.exclude;}).map(function(x){return x.name;});document.getElementById("salesTitle").textContent=exN.length?"売上（税込・"+exN.join("・")+"含まず）":"売上（税込）";
- var simple=isSimple(storeEl.value);document.getElementById("secPurWrap").classList.toggle("hide",simple);document.getElementById("secLaborWrap").classList.toggle("hide",simple);document.getElementById("secLunchWrap").classList.toggle("hide",simple);
+ var simple=isSimple(storeEl.value);document.getElementById("secPurWrap").classList.toggle("hide",simple);var staffView=!(ME&&ME.role==="admin");document.getElementById("secLaborWrap").classList.toggle("hide",simple||staffView);if(staffView){var am=document.querySelector('input[name=lmode][value=auto]');if(am)am.checked=true;}document.getElementById("secLunchWrap").classList.toggle("hide",simple);
  document.getElementById("secCnt").innerHTML='<div class="grid2">'+c.counters.map(function(it){return '<span>'+esc(it.name)+'</span><input type="number" min="0" inputmode="numeric" class="cnt" data-k="'+it.id+'">';}).join("")+'</div>';
  document.getElementById("laborRate").value=c.wage_per_hour;
  document.getElementById("wageNote").textContent="この店の時給は"+c.wage_per_hour.toLocaleString("ja-JP")+"円です。変えたい日はここで直せます。自動計算のときは 時間×時給 で人件費が出ます。";
@@ -389,7 +389,7 @@ function shCalc(){
  SH.rows.forEach(function(r){var h=shHours(r);if(h!=null){tot+=h;n++;}});
  tot=Math.round(tot*100)/100;
  [].forEach.call(document.querySelectorAll("#shiftTable .shrow"),function(el){var r=SH.rows[+el.dataset.i],h=shHours(r),sp=el.querySelector(".shh");sp.textContent=h==null?"?":String(Math.round(h*100)/100);sp.classList.toggle("bad",h==null);});
- if(!SH.rows.length){sum.classList.add("hide");}else{sum.innerHTML="合計 <b>"+tot+"時間</b>（"+n+"人・休憩を引いた時間）";sum.classList.remove("hide");}
+ if(!SH.rows.length){sum.classList.add("hide");}else{sum.innerHTML="合計 <b>"+tot+"時間</b>（"+n+"人・休憩を引いた時間）<div class=\"rp-note\" style=\"margin-top:2px\">人件費はこの合計から自動で計算されます</div>";sum.classList.remove("hide");}
  if(n&&(hEl.value===""||hEl.classList.contains("auto"))){hEl.value=tot;hEl.classList.add("auto");var nt=document.getElementById("shiftNote");nt.textContent="点線の時間は、上のシフト表の合計です。";nt.classList.remove("hide");recalc();}
  shSync();
 }
@@ -726,7 +726,7 @@ document.getElementById("f").addEventListener("submit",function(e){
   var rows=[["日付",dateEl.options[dateEl.selectedIndex].text],["店舗",storeName],["スタッフ",staffEl.value?staffEl.options[staffEl.selectedIndex].text:"未登録"]].concat(body.event_name?[["イベント名",body.event_name]]:[]).concat([
    ["売上",draft?"未確定（一時保存）":y(body.amount)+(isSimple(body.store_id)?"":"（15時まで "+y(body.sales_before6)+" / 15時から "+y(body.sales_after6)+"）")+(o.tot.top?"\nトッピング "+y(o.tot.top)+"（売上に含まない）":"")],
    ["客数",draft?"未確定（一時保存）":body.guests+"人（昼 "+body.guests_lunch+"人 / 夜 "+body.guests_dinner+"人）"],["天気",(body.weather_lunch||"—")+" / "+(body.weather_dinner||"—")],
-   ["仕入",body.purchases_tax_incl==null?"—":y(body.purchases_tax_incl)],["人件費",body.labor_cost==null?"—":y(body.labor_cost)+(body.labor_hours!=null?"（"+body.labor_hours+"時間"+(body.labor_rate?" × 時給"+body.labor_rate.toLocaleString("ja-JP")+"円":"")+"）":"")],
+   ["仕入",body.purchases_tax_incl==null?"—":y(body.purchases_tax_incl)],[(ME&&ME.role==="admin")?"人件費":"人件費の時間",!(ME&&ME.role==="admin")?(body.labor_hours==null?"—":body.labor_hours+"時間"):body.labor_cost==null?"—":y(body.labor_cost)+(body.labor_hours!=null?"（"+body.labor_hours+"時間"+(body.labor_rate?" × 時給"+body.labor_rate.toLocaleString("ja-JP")+"円":"")+"）":"")],
    ["カウンター",cnts||"—"],["シフト",body.message||"—"],["本日の営業状況",body.note||"—"]]);
   var sm=document.getElementById("summary");sm.innerHTML="";
   rows.forEach(function(r){var dt=document.createElement("dt");dt.textContent=r[0];var dd=document.createElement("dd");dd.textContent=r[1];sm.appendChild(dt);sm.appendChild(dd);});
