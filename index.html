@@ -788,7 +788,7 @@ function loadEvents(){
    if(e.place)h+=row("場所",'<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.place.replace(/[（(].*?[）)]/g," ").trim()+" "+(e.place.match(/[（(](.*?)[）)]/)||["",""])[1])+'" target="_blank" rel="noopener" style="color:#2563eb">📍 '+esc(e.place)+'</a>');
    h+=row("必要人数",need!=null?need+"人"+(need>mem.length?'<span class="ev-tag ng">'+(need-mem.length)+'人足りません</span>':'<span class="ev-tag ok">OK</span>'):'<span class="rp-empty">—</span>');
    h+=row("メンバー",mem.length?esc(mem.join("、")):'<span class="rp-empty">未定</span>');
-   h+=row("ホテル",e.hotel?esc(e.hotel)+(e.hotel_booked?'<span class="ev-tag ok">予約済み</span>':'<span class="ev-tag ng">未予約</span>'):'<span class="rp-empty">—</span>');
+   h+=row("ホテル",e.hotel?'<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.hotel.replace(/[（(].*?[）)]/g,"").trim())+'" target="_blank" rel="noopener" style="color:#2563eb">🏨 '+esc(e.hotel)+'</a>'+(e.hotel_booked?'<span class="ev-tag ok">予約済み</span>':'<span class="ev-tag ng">未予約</span>'):'<span class="rp-empty">—</span>');
    h+=row("杯数予測",e.forecast_cups!=null?num(e.forecast_cups,"杯")+'（期間合計）':'<span class="rp-empty">—</span>');
    var pv=prevOf(e);e._pv=pv;
    if(pv)h+=row("前回",pv.label+"<br>"+(pv.r.cups!=null?num(pv.r.cups,"杯"):"")+(pv.r.cups!=null&&pv.r.amt!=null?"・":"")+(pv.r.amt!=null?yen(pv.r.amt):""));
