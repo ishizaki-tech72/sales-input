@@ -362,13 +362,21 @@ function shParse(text){
  var other=[];
  (text||"").split(/\n/).map(function(x){return x.trim();}).filter(Boolean).forEach(function(L){
   if(/^【他】/.test(L)){var q=L.slice(3).split("｜"),t3=q[2]||"",hm=t3.match(/^([\d.]+)h$/),hrs=0;if(hm)hrs=Number(hm[1]);else{var tm=t3.split("-");if(tm.length===2){var hh=shHours({from:tm[0],to:tm[1],brk:0});if(hh!=null)hrs=hh;}}other.push({name:q[0]||"",work:q[1]||"",hrs:hrs});return;}
-  var z=L.replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248);}).replace(/[：]/g,":");
-  var m=z.match(/(?<!\d)(\d{1,2})(?::?(\d{2}))?\s*[-〜~～ー－]\s*(\d{1,2})(?::?(\d{2}))?(?!\d)/);
-  if(!m){other.push({name:"",work:L,hrs:0});return;}
-  var brk=0,bm=z.match(/休憩\s*(\d+(?:\.\d+)?)\s*(分|h|H|時間)?/);
-  if(bm){brk=Number(bm[1]);if(bm[2]&&bm[2]!=="分")brk*=60;else if(!bm[2]&&brk<=3)brk*=60;}
-  var name=z.slice(0,m.index).replace(/休憩.*$/,"").trim(),rest=z.slice(m.index+m[0].length).replace(/休憩\s*(\d+(?:\.\d+)?)\s*(分|h|H|時間)?|休憩なし|休憩無し/g,"").trim();
-  rows.push({name:(name+(rest?" "+rest:"")).trim(),from:shFmt(shTm(m[1],m[2])),to:shFmt(shTm(m[3],m[4])),brk:Math.round(brk)});
+  var z=L.replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248);}).replace(/[：]/g,":").replace(/　/g," ");
+  var re=/(?<!\d)(\d{1,2})(?::?(\d{2}))?\s*[-〜~～ー－→]\s*(\d{1,2})(?::?(\d{2}))?(?!\d)/g,ms=[],mm;
+  while((mm=re.exec(z))){ms.push(mm);}
+  if(!ms.length){other.push({name:"",work:L,hrs:0});return;}
+  var BR=/^\s*(?:休憩\s*(\d+(?:\.\d+)?)\s*(分|h|H|時間)?|休憩なし|休憩無し)/;
+  var pos=0;
+  ms.forEach(function(m,k){
+   var name=z.slice(pos,m.index).replace(/[、,，・\/]+/g," ").replace(/休憩.*$/,"").trim();
+   var after=z.slice(m.index+m[0].length,k+1<ms.length?ms[k+1].index:z.length),brk=0,bm=after.match(BR);
+   if(bm){if(bm[1]){brk=Number(bm[1]);if(bm[2]&&bm[2]!=="分")brk*=60;else if(!bm[2]&&brk<=3)brk*=60;}pos=m.index+m[0].length+bm[0].length;}else pos=m.index+m[0].length;
+   if(k+1>=ms.length){var tail=z.slice(pos).trim();if(tail)other.push({name:"",work:tail,hrs:0});}
+   var fr=shFmt(shTm(m[1],m[2])%1440),to=shFmt(shTm(m[3],m[4])%1440);
+   if(!bm){var rl=((CONF[storeEl.value]||{}).break_rules||[]).filter(function(b){return b.from===fr&&b.to===to;})[0];if(rl)brk=rl.min||0;}
+   rows.push({name:name.replace(/[→:：]+$/,"").trim(),from:fr,to:to,brk:Math.round(brk)});
+  });
  });
  return {rows:rows,other:other};
 }
@@ -407,7 +415,9 @@ function shCalc(){
  if((n||on)&&(hEl.value===""||hEl.classList.contains("auto"))){hEl.value=tot;hEl.classList.add("auto");var nt=document.getElementById("shiftNote");nt.textContent="点線の時間は、上のシフト表の合計です。";nt.classList.remove("hide");recalc();}
  shSync();
 }
-function shLoad(text,auto){var p=shParse(text);SH.rows=p.rows;SH.other=p.other;SH.auto=!!auto;document.getElementById("msgNote").classList.toggle("hide",!auto);shRender();}
+function shMatchName(n){var k=(n||"").replace(/\s/g,"");if(!k||!OPSTAFF.length)return n;if(OPSTAFF.some(function(x){return x.name===n;}))return n;
+ var here=OPMAP[storeEl.value],c=OPSTAFF.filter(function(x){return x.name.replace(/\s/g,"").indexOf(k)===0;});if(c.length>1){var h=c.filter(function(x){return x.store_name===here;});if(h.length)c=h;}return c.length===1?c[0].name:n;}
+function shLoad(text,auto){var p=shParse(text);p.rows.forEach(function(r){r.name=shMatchName(r.name);});p.other.forEach(function(o){if(o.name)o.name=shMatchName(o.name);});SH.rows=p.rows;SH.other=p.other;SH.auto=!!auto;document.getElementById("msgNote").classList.toggle("hide",!auto);shRender();}
 function shUnauto(){if(SH.auto){SH.auto=false;document.getElementById("shiftTable").classList.remove("auto");document.getElementById("msgNote").classList.add("hide");}}
 document.addEventListener("input",function(e){
  var row=e.target.closest&&e.target.closest("#shiftTable .shrow");
