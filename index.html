@@ -177,8 +177,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <div class="titlerow"><h1>本日の売上入力</h1><button type="button" id="refreshPage" class="refresh">↻ 更新</button></div>
 <p class="sub">日付・店舗・スタッフを選んで、売上と客数を入れてください。</p>
 <form id="f">
-<label>日付
-<select id="date" required></select></label>
+<label for="date" style="margin-bottom:6px">日付</label><div class="rp-datenav" style="margin-bottom:12px"><button type="button" id="inPrev">‹ 前日</button><select id="date" required style="flex:1;min-width:0;margin:0"></select><button type="button" id="inNext">翌日 ›</button></div>
 <label>店舗</label>
 <div class="storebtns">
 <button type="button" class="storebtn" data-id="1">東京駅</button>
@@ -275,7 +274,7 @@ function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"
  var t=new Date();
  for(var i=-7;i<31;i++){
   var d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-i);
-  var label=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日("+WK[d.getDay()]+")"+(i===0?" 今日":i<0?" 予定":"");
+  var label=(d.getMonth()+1)+"月"+d.getDate()+"日("+WK[d.getDay()]+")"+(i===0?" 今日":i<0?" 予定":"");
   dateEl.add(new Option(label,ymd(d)));
  }
  dateEl.value=ymd(t);
@@ -516,6 +515,9 @@ function prefill(){
  }).catch(function(){autoShift(sid,dt);autoWeather(sid,dt);});
 }
 dateEl.addEventListener("change",function(){if(storeEl.value)buildDetail();});
+function inShift(n){var i=dateEl.selectedIndex-n;if(i<0||i>=dateEl.options.length)return;dateEl.selectedIndex=i;if(storeEl.value)buildDetail();}
+document.getElementById("inPrev").addEventListener("click",function(){inShift(-1);});
+document.getElementById("inNext").addEventListener("click",function(){inShift(1);});
 var storeName="";
 document.querySelectorAll(".storebtn").forEach(function(b){
  b.addEventListener("click",function(){
