@@ -78,7 +78,9 @@ button.draftbtn:active{transform:translateY(1px);box-shadow:0 2px 4px rgba(31,36
 .cp-wrap{overflow-x:auto}
 .cp-table th.grp{text-align:center;color:#1f2430}
 .cp-table td:first-child,.cp-table th:first-child{text-align:left;padding-left:8px}
-.cp2 td,.cp2 th{padding:7px 3px;vertical-align:middle}
+.cp2{table-layout:fixed;font-size:12px}.cp2 td,.cp2 th{padding:6px 1px;vertical-align:middle;white-space:nowrap;overflow:hidden}
+.cp2 col.c1{width:13%}.cp2 col.c2{width:22%}.cp2 col.c3{width:12%}.cp2 col.c4{width:13%}.cp2 col.c5{width:28%}.cp2 col.c6{width:12%}
+.cp2 td.ya,.cp2 td.yb{text-align:right;padding-right:4px}.cp2 th{font-size:11px}
 .cp2 td.ya{color:#2563eb;font-weight:700}.cp2 td.yb{color:#d9534f;font-weight:700}
 .cp2 td.wg{text-align:center;font-size:12px;color:#475467}.cp2 td.wg .ic{font-size:16px;line-height:1.1}
 .cp2 th{text-align:center}.cp2 td.pc{text-align:center;font-weight:700;font-size:12px}.cp2 td.pc.up{color:#2563eb}.cp2 td.pc.dn{color:#d9534f}
@@ -630,7 +632,7 @@ function loadCompare(){
  ]).then(function(res){
   var A={},B={};res[0].forEach(function(r){A[r.sales_date]=r;});res[1].forEach(function(r){B[r.sales_date]=r;});
   var W=["日","月","火","水","木","金","土"],ta=0,tb=0,tbm=0,ga=0,gb=0;
-  var h='<table class="cp-table cp2"><thead><tr><th class="grp" colspan="3">'+y+'年</th><th></th><th class="grp" colspan="2">'+(y-1)+'年</th></tr><tr><th>日付</th><th>売上</th><th>天気<br>客数</th><th>前年比</th><th>売上</th><th>天気<br>客数</th></tr></thead><tbody>';
+  var h='<table class="cp-table cp2"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup><thead><tr><th class="grp" colspan="3">'+y+'年</th><th></th><th class="grp" colspan="2">'+(y-1)+'年</th></tr><tr><th>日付</th><th>売上(円)</th><th>天気<br>客数</th><th>前年比</th><th>売上(円)</th><th>天気<br>客数</th></tr></thead><tbody>';
   var ic=function(r){if(!r)return "";var w=r.weather_lunch||r.weather_dinner;if(!w)return "";var f=WX.filter(function(x){return x[0]===w;})[0];return f?f[1]:"";};
   var cls=function(x){return x.getDay()===0?"sun":x.getDay()===6?"sat":"";};
   for(var d=new Date(s);d<=e;d=addDays(d,1)){
@@ -638,12 +640,12 @@ function loadCompare(){
    if(a){ta+=a.amount;ga+=a.guests||0;if(b){tbm+=b.amount;}}if(b){tb+=b.amount;gb+=b.guests||0;}
    var pct=a&&b&&b.amount?Math.round(a.amount/b.amount*100):null;
    h+='<tr><td class="'+cls(d)+'">'+(d.getMonth()+1)+'/'+d.getDate()+'<br><span class="wd">('+W[d.getDay()]+')</span></td>'+
-      '<td class="ya">'+(a?yen(a.amount):"")+'</td><td class="wg">'+(a?'<div class="ic">'+ic(a)+'</div>'+(a.guests||0):"")+'</td>'+
+      '<td class="ya">'+(a?a.amount.toLocaleString("ja-JP"):"")+'</td><td class="wg">'+(a?'<div class="ic">'+ic(a)+'</div>'+(a.guests||0):"")+'</td>'+
       '<td class="pc'+(pct==null?'':pct>=100?' up':' dn')+'">'+(pct==null?'':pct+'%')+'</td>'+
-      '<td class="yb">'+(b?yen(b.amount):"")+'<div class="wx">'+(l.getMonth()+1)+'/'+l.getDate()+'('+W[l.getDay()]+')</div></td><td class="wg">'+(b?'<div class="ic">'+ic(b)+'</div>'+(b.guests||0):"")+'</td></tr>';
+      '<td class="yb">'+(b?b.amount.toLocaleString("ja-JP"):"")+'<div class="wx">'+(l.getMonth()+1)+'/'+l.getDate()+'('+W[l.getDay()]+')</div></td><td class="wg">'+(b?'<div class="ic">'+ic(b)+'</div>'+(b.guests||0):"")+'</td></tr>';
   }
   var tp=tbm?Math.round(ta/tbm*100):null;
-  h+='<tr class="total"><td><b>合計</b></td><td class="ya"><b>'+yen(ta)+'</b></td><td class="wg"><b>'+ga+'</b></td><td class="pc'+(tp==null?'':tp>=100?' up':' dn')+'"><b>'+(tp==null?'':tp+'%')+'</b></td><td class="yb"><b>'+yen(tb)+'</b></td><td class="wg"><b>'+gb+'</b></td></tr></tbody></table>';
+  h+='<tr class="total"><td><b>合計</b></td><td class="ya"><b>'+ta.toLocaleString("ja-JP")+'</b></td><td class="wg"><b>'+ga+'</b></td><td class="pc'+(tp==null?'':tp>=100?' up':' dn')+'"><b>'+(tp==null?'':tp+'%')+'</b></td><td class="yb"><b>'+tb.toLocaleString("ja-JP")+'</b></td><td class="wg"><b>'+gb+'</b></td></tr></tbody></table>';
   body.innerHTML=h;
   var nm=STORES.filter(function(x){return x[0]===cpStore;})[0][1];
   m.innerHTML=nm+"　"+y+"年"+(mo+1)+"月（税込）　前年同期比 "+(tbm?(ta/tbm*100).toFixed(1)+"%":"—");
