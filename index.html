@@ -510,6 +510,19 @@ function shOpts(v,ph){var o='<option value="">'+ph+'</option>',has=false;for(var
 function shBrkOpts(v){v=Number(v)||0;var L=[0,15,30,45,60,75,90,105,120,150,180],o="";if(L.indexOf(v)<0)L.push(v);L.sort(function(a,b){return a-b;}).forEach(function(x){o+='<option value="'+x+'"'+(x===v?" selected":"")+'>'+(x?x:"0")+'</option>';});return o;}
 function shHrsOpts(v){v=Number(v)||0;var o='<option value="0">--</option>',has=false;for(var x=0.5;x<=12;x+=0.5){if(x===v)has=true;o+='<option value="'+x+'"'+(x===v?" selected":"")+'>'+x+'時間</option>';}if(v&&!has)o+='<option value="'+v+'" selected>'+v+'時間</option>';return o;}
 function shNorm(v){var z=String(v||"").replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248);}).replace(/[：.]/g,":").replace(/\s/g,"");var m=z.match(/^(\d{1,2})(?::?(\d{2}))?$/);if(!m)return z;var h=+m[1],mi=+(m[2]||0);if(h>29||mi>59)return z;return shFmt(h*60+mi);}
+function rpShift(msg){
+ var plain='<p class="rp-text">'+txt(msg)+'</p>';
+ if(!msg||!msg.split(/\n/).filter(function(L){return L.trim();}).every(function(L){return /^【[時他]】/.test(L)||/ \d{2}:\d{2}-\d{2}:\d{2} (休憩\d+分|休憩なし)$/.test(L.trim());}))return plain;
+ var P=shParse(msg),tot=0,hd=function(x){return x==null?"—":(Math.round(x*100)/100)+"時間";};
+ if(!P.rows.length&&!P.other.some(function(o){return o.name||o.hrs;}))return plain;
+ var t='<table class="sm-table" style="width:100%"><thead><tr><th style="text-align:left">名前</th><th>時間</th><th>休憩</th><th>実働</th></tr></thead><tbody>';
+ P.rows.forEach(function(r){var h=shHours(r);if(h)tot+=h;t+='<tr><td style="text-align:left">'+esc(r.name||"—")+'</td><td>'+(r.work?esc(r.work):esc(r.from)+'〜'+esc(r.to))+'</td><td>'+(r.work?"—":(r.brk||0)+'分')+'</td><td>'+hd(h)+'</td></tr>';});
+ var oth=P.other.filter(function(o){return o.name||o.hrs;}),memo=P.other.filter(function(o){return !o.name&&!o.hrs&&o.work;});
+ if(oth.length){t+='<tr><td colspan="4" style="text-align:left;font-size:12px;color:#667085;font-weight:700">シフト以外の勤務</td></tr>';oth.forEach(function(o){if(o.hrs)tot+=o.hrs;t+='<tr><td style="text-align:left">'+esc(o.name||"—")+'</td><td colspan="2" style="text-align:left">'+esc(o.work||"")+'</td><td>'+hd(o.hrs||null)+'</td></tr>';});}
+ t+='<tr><td style="text-align:left;font-weight:700">合計</td><td colspan="2" style="text-align:left">'+(P.rows.length+oth.length)+'件</td><td style="font-weight:700">'+hd(tot)+'</td></tr></tbody></table>';
+ if(memo.length)t+='<p class="rp-text" style="margin-top:6px">'+txt(memo.map(function(o){return o.work;}).join("\n"))+'</p>';
+ return t;
+}
 function shHours(r){if(r&&r.work)return Number(r.hrs)>0?Number(r.hrs):null;if(!/^\d{2}:\d{2}$/.test(r.from||"")||!/^\d{2}:\d{2}$/.test(r.to||""))return null;var a=shTm(r.from.slice(0,2),r.from.slice(3)),b=shTm(r.to.slice(0,2),r.to.slice(3)),span=(b-a+1440)%1440;if(!span)return null;return Math.max(0,span-(Number(r.brk)||0))/60;}
 function shSync(){
  var lines=SH.rows.filter(function(r){return (r.name||"").trim()||r.from||r.to||r.work;}).map(function(r){if(r.work)return "【時】"+(r.name||"")+"｜"+r.work.replace(/[｜\n]/g," ")+"｜"+(Number(r.hrs)||0)+"h";return ((r.name||"").trim()+" "+(r.from||"")+"-"+(r.to||"")+(Number(r.brk)?" 休憩"+Number(r.brk)+"分":" 休憩なし")).trim();});
@@ -1188,7 +1201,7 @@ function loadReport(){
    row("人件費",lab==null?yen(null):yen(lab)+(curS?'<br><small>売上比 '+(lab/curS*100).toFixed(1)+'%</small>':''))+
    row("人時売上",hrs?yen(labS/hrs):yen(null)))
   );
-  h+=sec("シフト",'<p class="rp-text">'+txt(t.message?t.message.replace(/^【他】([^｜\n]*)｜([^｜\n]*)(?:｜([^\n]*))?/gm,function(_,n,w,tm){return "（シフト以外）"+n+" "+w+(tm?" "+tm.replace(/^([\d.]+)h$/,"$1時間"):"");}):t.message)+'</p>');
+  h+=sec("シフト",rpShift(t.message));
   h+=sec("本日の営業状況",'<p class="rp-text">'+txt(t.note)+'</p>');
   var ph=t.photos||{};if(PHOTO_STORES.indexOf(String(rpStore))>=0)h+=sec("現金と入金",row("現金売上",t.cash_sales==null?yen(null):yen(t.cash_sales)+(t.cash_count!=null?'（'+t.cash_count+'件）':''))+row("入金額",yen(t.deposit_amount))+(t.cash_sales!=null&&t.deposit_amount!=null?row("確認",Number(t.deposit_amount)===Math.floor(t.cash_sales/1000)*1000?'<span style="color:#15803d;font-weight:700">✓ 一致</span>':'<span style="color:#d9534f;font-weight:700">⚠ 不一致（差 '+(t.deposit_amount-Math.floor(t.cash_sales/1000)*1000).toLocaleString("ja-JP")+'円）</span>'):''))+sec("写真",'<div class="rp-ph" id="rpPh">'+[["nikkei","日計レポート"],["deposit","入金レシート"]].map(function(a){return '<div style="flex:1;min-width:120px;text-align:center;font-size:12px;color:#667085"><div>'+a[1]+'</div>'+(ph[a[0]]?'<div data-p="'+esc(ph[a[0]])+'" class="rp-phi">読み込み中…</div>':'<div class="rp-empty">未登録</div>')+'</div>';}).join("")+'</div>');
   msg.textContent=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+day+"日("+wk+")"+(t.is_draft?"　一時保存中（売上はまだ確定していません）":t.amount==null?"　この日の入力はまだありません":"");
