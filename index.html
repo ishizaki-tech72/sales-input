@@ -828,6 +828,7 @@ function evFillWeather(evs,acts){
  if(jobs.length)Promise.all(jobs).then(function(){loadEvents();});
 }
 var STK_DEF=[["麺","玉"],["花道庵スープ",""],["ニンニクラード",""],["チャーシュー",""],["バラスラ",""],["メンマ",""],["ニラ",""],["ネギ",""],["もやし",""]];
+var STK_TOP=["コーン","コロチャー","バター","味玉","ビッグトリチャー"];
 var STK_DEST=["","東京駅","西新宿","北参道","三田","平間","セントラル","冷蔵庫で保管","次のイベント","廃棄"];
 function stkLeft(it){if(it.brought==null||it.brought==="")return null;return Math.round(((Number(it.brought)||0)-(Number(it.used)||0))*100)/100;}
 function stkBlock(e){var L=(EV.stock[e.id]||[]).filter(function(it){return it.brought!=null||it.used!=null;});
@@ -848,7 +849,7 @@ function stkOpen(e){document.getElementById("stkTitle").textContent=e.name+" の
  var cur=EV.stock[e.id]||[];document.getElementById("stkItems").innerHTML="";document.getElementById("stkTop").innerHTML="";
  var L=cur.length?cur:STK_DEF.map(function(x){return {name:x[0],unit:x[1]};});
  L.filter(function(x){return x.kind!=="topping";}).forEach(function(x){stkRow(x,false);});
- var T=L.filter(function(x){return x.kind==="topping";});(T.length?T:[{}]).forEach(function(x){stkRow(x,true);});
+ var T=L.filter(function(x){return x.kind==="topping";});(T.length?T:STK_TOP.map(function(n){return {name:n,unit:""};})).forEach(function(x){stkRow(x,true);});
  document.getElementById("stkMsg").textContent="";
  ["evForm","mnForm","finForm"].forEach(function(id){document.getElementById(id).classList.add("hide");});
  document.getElementById("stkForm").classList.remove("hide");document.getElementById("evNew").classList.add("hide");window.scrollTo(0,0);}
