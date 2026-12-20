@@ -105,7 +105,7 @@ button.draftbtn:active{transform:translateY(1px);box-shadow:0 2px 4px rgba(31,36
 .shtable.auto .shrow input,.shtable.auto .shrow select{color:#98a2b3;border-style:dashed;background:#fbfcfd}
 .shh{text-align:right;font-weight:700;font-size:12px}.shh.bad{color:#d9534f}
 .shdel{border:0;background:none;color:#98a2b3;font-size:16px;padding:0;cursor:pointer;width:16px;height:28px}
-.shohead,.shorow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) 45px 45px 28px 16px;gap:3px;align-items:center}
+.shohead,.shorow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 72px 16px;gap:3px;align-items:center}
 .shohead{font-size:11px;color:#667085;padding:0 0 4px}
 .shorow{padding:5px 0;border-top:1px solid #eef0f3}
 .shorow input,.shorow select{margin:0;padding:6px 3px;font-size:12px;min-width:0;width:100%;border-radius:6px;-webkit-appearance:none;appearance:none;background:#f5f6f8;border:1px solid #e3e6eb}
@@ -361,10 +361,10 @@ function shParse(text){
  var rows=[],memo=[];
  var other=[];
  (text||"").split(/\n/).map(function(x){return x.trim();}).filter(Boolean).forEach(function(L){
-  if(/^【他】/.test(L)){var q=L.slice(3).split("｜"),tm=(q[2]||"").split("-");other.push({name:q[0]||"",work:q[1]||"",from:tm[0]||"",to:tm[1]||""});return;}
+  if(/^【他】/.test(L)){var q=L.slice(3).split("｜"),t3=q[2]||"",hm=t3.match(/^([\d.]+)h$/),hrs=0;if(hm)hrs=Number(hm[1]);else{var tm=t3.split("-");if(tm.length===2){var hh=shHours({from:tm[0],to:tm[1],brk:0});if(hh!=null)hrs=hh;}}other.push({name:q[0]||"",work:q[1]||"",hrs:hrs});return;}
   var z=L.replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248);}).replace(/[：]/g,":");
   var m=z.match(/(?<!\d)(\d{1,2})(?::?(\d{2}))?\s*[-〜~～ー－]\s*(\d{1,2})(?::?(\d{2}))?(?!\d)/);
-  if(!m){other.push({name:"",work:L,from:"",to:""});return;}
+  if(!m){other.push({name:"",work:L,hrs:0});return;}
   var brk=0,bm=z.match(/休憩\s*(\d+(?:\.\d+)?)\s*(分|h|H|時間)?/);
   if(bm){brk=Number(bm[1]);if(bm[2]&&bm[2]!=="分")brk*=60;else if(!bm[2]&&brk<=3)brk*=60;}
   var name=z.slice(0,m.index).replace(/休憩.*$/,"").trim(),rest=z.slice(m.index+m[0].length).replace(/休憩\s*(\d+(?:\.\d+)?)\s*(分|h|H|時間)?|休憩なし|休憩無し/g,"").trim();
@@ -374,11 +374,12 @@ function shParse(text){
 }
 function shOpts(v,ph){var o='<option value="">'+ph+'</option>',has=false;for(var m=0;m<1440;m+=15){var t=shFmt(m);if(t===v)has=true;o+='<option'+(t===v?" selected":"")+'>'+t+'</option>';}if(v&&!has)o=o.replace('</option>','</option><option selected>'+v+'</option>');return o;}
 function shBrkOpts(v){v=Number(v)||0;var L=[0,15,30,45,60,75,90,105,120,150,180],o="";if(L.indexOf(v)<0)L.push(v);L.sort(function(a,b){return a-b;}).forEach(function(x){o+='<option value="'+x+'"'+(x===v?" selected":"")+'>'+(x?x:"0")+'</option>';});return o;}
+function shHrsOpts(v){v=Number(v)||0;var o='<option value="0">--</option>',has=false;for(var x=0.5;x<=12;x+=0.5){if(x===v)has=true;o+='<option value="'+x+'"'+(x===v?" selected":"")+'>'+x+'時間</option>';}if(v&&!has)o+='<option value="'+v+'" selected>'+v+'時間</option>';return o;}
 function shNorm(v){var z=String(v||"").replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248);}).replace(/[：.]/g,":").replace(/\s/g,"");var m=z.match(/^(\d{1,2})(?::?(\d{2}))?$/);if(!m)return z;var h=+m[1],mi=+(m[2]||0);if(h>29||mi>59)return z;return shFmt(h*60+mi);}
 function shHours(r){if(!/^\d{2}:\d{2}$/.test(r.from||"")||!/^\d{2}:\d{2}$/.test(r.to||""))return null;var a=shTm(r.from.slice(0,2),r.from.slice(3)),b=shTm(r.to.slice(0,2),r.to.slice(3)),span=(b-a+1440)%1440;if(!span)return null;return Math.max(0,span-(Number(r.brk)||0))/60;}
 function shSync(){
  var lines=SH.rows.filter(function(r){return (r.name||"").trim()||r.from||r.to;}).map(function(r){return ((r.name||"").trim()+" "+(r.from||"")+"-"+(r.to||"")+(Number(r.brk)?" 休憩"+Number(r.brk)+"分":" 休憩なし")).trim();});
- SH.other.forEach(function(o){if(!(o.name||o.work||o.from||o.to))return;lines.push("【他】"+(o.name||"")+"｜"+(o.work||"").replace(/[｜\n]/g," ")+(o.from&&o.to?"｜"+o.from+"-"+o.to:""));});var memo=SH.other.length;
+ SH.other.forEach(function(o){if(!(o.name||o.work||Number(o.hrs)))return;lines.push("【他】"+(o.name||"")+"｜"+(o.work||"").replace(/[｜\n]/g," ")+(Number(o.hrs)?"｜"+Number(o.hrs)+"h":""));});var memo=SH.other.length;
  document.getElementById("message").value=lines.join("\n");
  document.getElementById("svMsg").textContent=SH.rows.length?SH.rows.length+"人"+(memo?"＋"+memo+"件":""):(memo?memo+"件":"");
 }
@@ -391,17 +392,15 @@ function shRender(){
    '<select class="shb" data-f="brk">'+shBrkOpts(r.brk)+'</select>'+
    '<span class="shh'+(h==null?' bad':'')+'">'+(h==null?'?':(Math.round(h*100)/100))+'</span><button type="button" class="shdel" data-del="'+i+'" aria-label="削除">×</button></div>';}).join("");
  var ob=document.getElementById("shiftOther");
- ob.innerHTML=(SH.other.length?'<div class="shohead"><span>名前</span><span>内容</span><span>開始</span><span>終了</span><span>時間</span><span></span></div>':'')+SH.other.map(function(o,j){var h=shHours({from:o.from,to:o.to,brk:0});
+ ob.innerHTML=(SH.other.length?'<div class="shohead"><span>名前</span><span>内容</span><span>時間</span><span></span></div>':'')+SH.other.map(function(o,j){
   return '<div class="shorow" data-j="'+j+'"><select class="shname" data-f="name">'+shNameOpts(o.name||"")+'</select><input data-f="work" placeholder="配送など" value="'+esc(o.work||"")+'">'+
-   '<select class="shtime" data-f="from">'+shOpts(o.from,"--")+'</select><select class="shtime" data-f="to">'+shOpts(o.to,"--")+'</select>'+
-   '<span class="shh">'+(h==null?'':(Math.round(h*100)/100))+'</span><button type="button" class="shdel" data-delo="'+j+'" aria-label="削除">×</button></div>';}).join("");
+   '<select class="shtime" data-f="hrs">'+shHrsOpts(o.hrs)+'</select><button type="button" class="shdel" data-delo="'+j+'" aria-label="削除">×</button></div>';}).join("");
  shCalc();
 }
 function shCalc(){
  var sum=document.getElementById("shiftSum"),hEl=document.getElementById("laborHours"),tot=0,n=0;
  SH.rows.forEach(function(r){var h=shHours(r);if(h!=null){tot+=h;n++;}});
- var oh=0,on=0;SH.other.forEach(function(o){var h=shHours({from:o.from,to:o.to,brk:0});if(h!=null){oh+=h;on++;}});tot+=oh;
- [].forEach.call(document.querySelectorAll("#shiftOther .shorow"),function(el){var o=SH.other[+el.dataset.j],h=shHours({from:o.from,to:o.to,brk:0});el.querySelector(".shh").textContent=h==null?"":String(Math.round(h*100)/100);});
+ var oh=0,on=0;SH.other.forEach(function(o){var h=Number(o.hrs)||0;if(h>0){oh+=h;on++;}});tot+=oh;
  tot=Math.round(tot*100)/100;
  [].forEach.call(document.querySelectorAll("#shiftTable .shrow"),function(el){var r=SH.rows[+el.dataset.i],h=shHours(r),sp=el.querySelector(".shh");sp.textContent=h==null?"?":String(Math.round(h*100)/100);sp.classList.toggle("bad",h==null);});
  if(!SH.rows.length&&!on){sum.classList.add("hide");}else{sum.innerHTML="合計 <b>"+tot+"時間</b>（"+n+"人・休憩を引いた時間"+(on?"／シフト以外 "+on+"件 "+(Math.round(oh*100)/100)+"時間を含む":"")+"）<div class=\"rp-note\" style=\"margin-top:2px\">人件費はこの合計から自動で計算されます</div>";sum.classList.remove("hide");}
@@ -416,12 +415,12 @@ document.addEventListener("input",function(e){
  var orow=e.target.closest&&e.target.closest("#shiftOther .shorow");if(orow){var o=SH.other[+orow.dataset.j],of=e.target.dataset.f;o[of]=e.target.value;shCalc();}
  if(e.target.id==="laborHours"){e.target.classList.remove("auto");document.getElementById("shiftNote").classList.add("hide");}
 });
-document.addEventListener("change",function(e){var orw=e.target.closest&&e.target.closest("#shiftOther .shorow");if(orw&&e.target.tagName==="SELECT"){SH.other[+orw.dataset.j][e.target.dataset.f]=e.target.value;shCalc();}});
+document.addEventListener("change",function(e){var orw=e.target.closest&&e.target.closest("#shiftOther .shorow");if(orw&&e.target.tagName==="SELECT"){var ff=e.target.dataset.f;SH.other[+orw.dataset.j][ff]=ff==="hrs"?Number(e.target.value)||0:e.target.value;shCalc();}});
 document.addEventListener("change",function(e){var row=e.target.closest&&e.target.closest("#shiftTable .shrow");if(row&&e.target.tagName==="SELECT"){var r=SH.rows[+row.dataset.i],f=e.target.dataset.f;r[f]=f==="brk"?Number(e.target.value)||0:e.target.value;shUnauto();shCalc();}});
 document.addEventListener("focusout",function(e){if(e.target.classList&&e.target.classList.contains("shtime")){var v=shNorm(e.target.value);if(/^\d{2}:\d{2}$/.test(v))e.target.value=v;}});
 document.addEventListener("click",function(e){
  var od=e.target.closest&&e.target.closest("[data-delo]");if(od){SH.other.splice(+od.dataset.delo,1);shRender();return;}
- if(e.target.id==="otherAdd"){SH.other.push({name:"",work:"",from:"",to:""});shRender();return;}
+ if(e.target.id==="otherAdd"){SH.other.push({name:"",work:"",hrs:0});shRender();return;}
  var d=e.target.closest&&e.target.closest("[data-del]");if(d){SH.rows.splice(+d.dataset.del,1);shUnauto();shRender();return;}
  if(e.target.id==="shiftAdd"){SH.rows.push({name:"",from:"",to:"",brk:0});shUnauto();shRender();var ins=document.querySelectorAll("#shiftTable .shname");if(ins.length)ins[ins.length-1].focus();}
 });
@@ -433,7 +432,7 @@ function autoShift(sid,dt){
  .then(function(r){return r.ok?r.json():[];}).then(function(l){
   if(storeEl.value!==sid||dateEl.value!==dt||!l.length||SH.rows.length)return;
   var br=(CONF[sid]&&CONF[sid].break_rules)||[];
-  SH.rows=l.map(function(x){var r=br.filter(function(b){return b.from===x.shift_from&&b.to===x.shift_to;})[0];return {name:x.name,from:x.shift_from,to:x.shift_to,brk:r?r.min:0};});
+  SH.other=[];SH.rows=l.map(function(x){var r=br.filter(function(b){return b.from===x.shift_from&&b.to===x.shift_to;})[0];if(r&&r.extra)SH.other.push({name:x.name,work:r.extra.work||"",hrs:Number(r.extra.hours)||0});return {name:x.name,from:x.shift_from,to:x.shift_to,brk:r?r.min:0};});
   SH.auto=true;document.getElementById("msgNote").classList.remove("hide");shRender();
   var dd=document.getElementById("shiftTable").closest("details");if(dd)dd.open=true;
  }).catch(function(){});
@@ -701,7 +700,7 @@ function loadReport(){
    row("人件費",lab==null?yen(null):yen(lab)+(curS?'<br><small>売上比 '+(lab/curS*100).toFixed(1)+'%</small>':''))+
    row("人時売上",hrs?yen(labS/hrs):yen(null)))
   );
-  h+=sec("シフト",'<p class="rp-text">'+txt(t.message?t.message.replace(/^【他】([^｜\n]*)｜([^｜\n]*)(?:｜([^\n]*))?/gm,function(_,n,w,tm){return "（シフト以外）"+n+" "+w+(tm?" "+tm:"");}):t.message)+'</p>');
+  h+=sec("シフト",'<p class="rp-text">'+txt(t.message?t.message.replace(/^【他】([^｜\n]*)｜([^｜\n]*)(?:｜([^\n]*))?/gm,function(_,n,w,tm){return "（シフト以外）"+n+" "+w+(tm?" "+tm.replace(/^([\d.]+)h$/,"$1時間"):"");}):t.message)+'</p>');
   h+=sec("本日の営業状況",'<p class="rp-text">'+txt(t.note)+'</p>');
   msg.textContent=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+day+"日("+wk+")"+(t.is_draft?"　一時保存中（売上はまだ確定していません）":t.amount==null?"　この日の入力はまだありません":"");
   body.innerHTML=h;
