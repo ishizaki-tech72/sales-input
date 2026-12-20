@@ -141,6 +141,12 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 .authbox form{border:0;padding:0}.authbox h1{margin-bottom:8px}.authmsg{font-size:14px;min-height:20px;margin-top:12px;color:#d9534f}
 .userbar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#667085;margin-bottom:12px}
 .userbar button{font-size:13px;padding:6px 10px;border:1px solid #d5d9e0;border-radius:8px;background:#fff;color:#1f2430;cursor:pointer}
+.ev-h{font-size:15px;margin:18px 0 8px;color:#475467}
+.ev-tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#eef4ff;color:#2563eb;margin-left:6px;font-weight:600}
+.ev-tag.ng{background:#fdecec;color:#d9534f}.ev-tag.ok{background:#e8f6ee;color:#15803d}
+.ev-edit{font-size:12px;padding:4px 10px;border:1px solid #2563eb;color:#2563eb;background:#fff;border-radius:6px;cursor:pointer}
+.ev-mem{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px}.ev-mem label{display:flex;align-items:center;gap:4px;margin:0;font-weight:400}.ev-mem input{width:auto;margin:0}
+#evForm{margin-bottom:12px}#evForm .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}#evForm .row2>label{min-width:0}#evForm input[type=date]{min-width:0;-webkit-appearance:none;appearance:none}
 </style>
 </head>
 <body>
@@ -256,6 +262,22 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 </div>
 <div class="right hide" id="eventPane">
 <div class="titlerow"><h1>イベント詳細</h1><button type="button" id="evRefresh" class="refresh">↻ 更新</button></div>
+<button type="button" id="evNew" class="shadd hide" style="margin:0 0 12px">＋ イベントを登録</button>
+<form id="evForm" class="hide">
+<input type="hidden" id="evId">
+<label>イベント名<input type="text" id="evName" required placeholder="例：青森エルム"></label>
+<div class="row2"><label>開始日<input type="date" id="evStart" required></label><label>終了日<input type="date" id="evEnd" required></label></div>
+<div class="row2"><label>形態<select id="evStyle"><option value="">選択</option><option>キッチンカー</option><option>テント</option><option>その他</option></select></label><label>必要人数<input type="number" id="evNeed" min="0" inputmode="numeric"></label></div>
+<label>行くメンバー</label><div class="ev-mem" id="evMembers"></div>
+<label>ホテル<input type="text" id="evHotel" placeholder="ホテル名"></label>
+<div class="radios"><label><input type="checkbox" id="evBooked"> 予約済み</label></div>
+<label>杯数予測（期間合計）<input type="number" id="evForecast" min="0" inputmode="numeric"></label>
+<label>メモ<textarea id="evNote" rows="2"></textarea></label>
+<button class="submit" type="submit" id="evSave">保存</button>
+<button class="submit draftbtn" type="button" id="evCancel">やめる</button>
+<button type="button" id="evDel" class="shadd hide" style="color:#d9534f;border-color:#f3b4b2;background:#fff">このイベントを削除</button>
+<div class="authmsg" id="evFormMsg"></div>
+</form>
 <p id="evMsg" class="rp-note">読み込み中...</p>
 <div id="evBody"></div>
 </div>
@@ -663,29 +685,92 @@ function loadCompare(){
 document.getElementById("tabSummary").addEventListener("click",function(){showTab("summary");});
 document.getElementById("tabCompare").addEventListener("click",function(){showTab("compare");});
 /* ===== イベント詳細 ===== */
+var EV={list:[],members:[]};
+function evCanEdit(){return !!(ME&&(ME.role==="admin"||(ME.stores||[]).indexOf("6")>=0));}
+function sbSend(method,path,body){return fetch(SB_URL+"/rest/v1/"+path,{method:method,headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json","Prefer":"return=minimal"},body:body?JSON.stringify(body):undefined}).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t);});});}
+function evCups(r){var v=(r.counter_values||{})["17"];return v==null||v===""?null:Number(v);}
+function evTop(r){var t=0,d=(r.sales_detail||{})["2"];if(d)Object.keys(d).forEach(function(k){t+=Number(d[k])||0;});return t;}
 function loadEvents(){
  var m=document.getElementById("evMsg"),body=document.getElementById("evBody");
+ document.getElementById("evNew").classList.toggle("hide",!evCanEdit());
  m.textContent="読み込み中...";body.innerHTML="";
- sbGet("daily_sales?select=sales_date,event_name,amount,amount_ex_tax,guests,purchases_tax_incl,labor_cost,note&store_id=eq.6&is_draft=eq.false&amount=not.is.null&order=sales_date.desc&limit=1000").then(function(rows){
-  if(!rows.length){m.textContent="イベントの売上はまだ入力されていません。";return;}
-  var G=[],idx={};
-  rows.forEach(function(r){var k=(r.event_name||"").trim()||"（イベント名なし）";if(!(k in idx)){idx[k]=G.length;G.push({name:k,rows:[]});}G[idx[k]].rows.push(r);});
+ Promise.all([
+  sbGet("events?select=*&order=start_date"),
+  sbGet("daily_sales?select=sales_date,event_name,amount,guests,counter_values,sales_detail&store_id=eq.6&is_draft=eq.false&amount=not.is.null&order=sales_date&limit=2000"),
+  sbGet("staff?select=name&store_id=eq.6&order=id")
+ ]).then(function(res){
+  var evs=res[0],sales=res[1];EV.list=evs;EV.members=res[2].map(function(x){return x.name;});
   var W=["日","月","火","水","木","金","土"];
   var md=function(x){var d=new Date(x+"T00:00:00");return (d.getMonth()+1)+"/"+d.getDate()+"("+W[d.getDay()]+")";};
-  var h="";
-  G.forEach(function(g){
-   var r=g.rows.slice().sort(function(a,b){return a.sales_date<b.sales_date?-1:1;});
-   var a=sum(r,"amount"),gu=sum(r,"guests"),pu=sum(r,"purchases_tax_incl"),la=sum(r,"labor_cost");
-   var y0=r[0].sales_date.slice(0,4),per=md(r[0].sales_date)+(r.length>1?"〜"+md(r[r.length-1].sales_date):"");
-   h+='<div class="rp-sec"><h3>'+esc(g.name)+'</h3>'+row("期間",y0+"年 "+per)+row("日数",r.length+"日")+row("売上合計",yen(a),true)+row("客数",num(gu,"人"))+row("客単価",gu?yen(Math.round(a/gu)):'<span class="rp-empty">—</span>')+row("1日平均",yen(Math.round(a/r.length)))+row("仕入割合",pct(pu,a))+row("人件費割合",pct(la,a));
-   h+='<table class="sm-table" style="margin-top:8px"><thead><tr><th>日付</th><th>売上</th><th>客数</th><th>人件費</th></tr></thead><tbody>';
-   r.forEach(function(x){h+='<tr><td>'+md(x.sales_date)+'</td><td>'+(x.amount||0).toLocaleString("ja-JP")+'</td><td>'+(x.guests||0)+'人</td><td>'+(x.labor_cost!=null?x.labor_cost.toLocaleString("ja-JP"):"")+'</td></tr>';});
-   h+='</tbody></table></div>';
-  });
+  var today=ymd(new Date());
+  var used={};
+  var agg=function(r){var c=0,hc=false,a=0,t=0,g=0;r.forEach(function(x){var k=evCups(x);if(k!=null){c+=k;hc=true;}a+=x.amount||0;t+=evTop(x);g+=x.guests||0;});return {cups:hc?c:null,amt:a,top:t,g:g,days:r.length};};
+  evs.forEach(function(e){e.rows=sales.filter(function(x){return x.sales_date>=e.start_date&&x.sales_date<=e.end_date;});e.rows.forEach(function(x){used[x.sales_date]=1;});e.res=agg(e.rows);});
+  var loose={};sales.forEach(function(x){if(used[x.sales_date])return;var k=(x.event_name||"").trim()||"（イベント名なし）";(loose[k]=loose[k]||[]).push(x);});
+  var prevOf=function(e){
+   var same=evs.filter(function(o){return o.id!==e.id&&o.name.trim()===e.name.trim()&&o.start_date<e.start_date&&o.res.days;}).pop();
+   var rg=function(a,b){return a.slice(0,4)+"年 "+md(a)+(b>a?"〜"+md(b):"");};
+   if(same)return {label:rg(same.rows[0].sales_date,same.rows[same.rows.length-1].sales_date),r:same.res};
+   var l=loose[e.name.trim()];if(l){l=l.filter(function(x){return x.sales_date<e.start_date;});if(l.length)return {label:rg(l[0].sales_date,l[l.length-1].sales_date),r:agg(l)};}
+   return null;};
+  var card=function(e){
+   var days=Math.round((new Date(e.end_date)-new Date(e.start_date))/86400000)+1;
+   var mem=e.members||[],need=e.required_staff;
+   var h='<div class="rp-sec"><h3 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>'+esc(e.name)+(e.style?'<span class="ev-tag">'+esc(e.style)+'</span>':'')+'</span>'+(evCanEdit()?'<button type="button" class="ev-edit" data-id="'+e.id+'">編集</button>':'')+'</h3>';
+   h+=row("期間",e.start_date.slice(0,4)+"年 "+md(e.start_date)+(days>1?"〜"+md(e.end_date):"")+"（"+days+"日）");
+   h+=row("必要人数",need!=null?need+"人"+(need>mem.length?'<span class="ev-tag ng">あと'+(need-mem.length)+'人</span>':''):'<span class="rp-empty">—</span>');
+   h+=row("メンバー",mem.length?esc(mem.join("、")):'<span class="rp-empty">未定</span>');
+   h+=row("ホテル",e.hotel?esc(e.hotel)+(e.hotel_booked?'<span class="ev-tag ok">予約済み</span>':'<span class="ev-tag ng">未予約</span>'):'<span class="rp-empty">—</span>');
+   h+=row("杯数予測",e.forecast_cups!=null?num(e.forecast_cups,"杯"):'<span class="rp-empty">—</span>');
+   var pv=prevOf(e);
+   if(pv)h+=row("前回",pv.label+"<br>"+(pv.r.cups!=null?num(pv.r.cups,"杯")+"・":"")+yen(pv.r.amt));
+   if(e.note)h+='<p class="rp-text" style="margin:8px 0 0">'+esc(e.note)+'</p>';
+   if(e.rows.length){
+    var R=e.res;
+    h+='<table class="sm-table" style="margin-top:10px"><thead><tr><th>日付</th><th>杯数</th><th>売上</th><th>トッピング</th></tr></thead><tbody>';
+    e.rows.forEach(function(x){var c=evCups(x);h+='<tr><td>'+md(x.sales_date)+'</td><td>'+(c!=null?c.toLocaleString("ja-JP"):"")+'</td><td>'+(x.amount||0).toLocaleString("ja-JP")+'</td><td>'+evTop(x).toLocaleString("ja-JP")+'</td></tr>';});
+    h+='<tr class="total"><td>合計</td><td>'+(R.cups!=null?R.cups.toLocaleString("ja-JP"):"")+'</td><td>'+R.amt.toLocaleString("ja-JP")+'</td><td>'+R.top.toLocaleString("ja-JP")+'</td></tr></tbody></table>';
+    if(e.forecast_cups&&R.cups!=null&&e.end_date<today)h+=row("予測との差",(R.cups>=e.forecast_cups?"+":"")+(R.cups-e.forecast_cups).toLocaleString("ja-JP")+"杯（"+Math.round(R.cups/e.forecast_cups*100)+"%）");
+   }
+   return h+'</div>';};
+  var up=evs.filter(function(e){return e.end_date>=today;}),past=evs.filter(function(e){return e.end_date<today;}).reverse();
+  var h='<h2 class="ev-h">これからのイベント</h2>'+(up.length?up.map(card).join(""):'<p class="rp-note">登録されたイベントはありません。</p>');
+  if(past.length)h+='<h2 class="ev-h">終わったイベント</h2>'+past.map(card).join("");
+  var lk=Object.keys(loose);
+  if(lk.length){h+='<h2 class="ev-h">登録していないイベントの売上</h2>';lk.sort(function(a,b){return loose[a][loose[a].length-1].sales_date<loose[b][loose[b].length-1].sales_date?1:-1;}).forEach(function(k){var r=loose[k],R=agg(r);h+='<div class="rp-sec"><h3>'+esc(k)+'</h3>'+row("期間",r[0].sales_date.slice(0,4)+"年 "+md(r[0].sales_date)+(r.length>1?"〜"+md(r[r.length-1].sales_date):"")+"（"+r.length+"日）")+(R.cups!=null?row("杯数",num(R.cups,"杯")):"")+row("売上合計",yen(R.amt),true)+row("トッピング",yen(R.top))+row("客数",num(R.g,"人"))+'</div>';});}
   body.innerHTML=h;
-  m.textContent=G.length+"件のイベント（税込）";
+  body.querySelectorAll(".ev-edit").forEach(function(b){b.addEventListener("click",function(){evOpen(EV.list.filter(function(x){return String(x.id)===b.dataset.id;})[0]);});});
+  m.textContent="売上・トッピングは税込です。杯数は売上入力の「カウンター」の杯数から出しています。";
  }).catch(function(err){m.textContent="読み込みに失敗しました: "+err.message;});
 }
+function evOpen(e){
+ var f=document.getElementById("evForm");e=e||{};
+ document.getElementById("evId").value=e.id||"";document.getElementById("evName").value=e.name||"";
+ document.getElementById("evStart").value=e.start_date||"";document.getElementById("evEnd").value=e.end_date||"";
+ document.getElementById("evStyle").value=e.style||"";document.getElementById("evNeed").value=e.required_staff!=null?e.required_staff:"";
+ document.getElementById("evHotel").value=e.hotel||"";document.getElementById("evBooked").checked=!!e.hotel_booked;
+ document.getElementById("evForecast").value=e.forecast_cups!=null?e.forecast_cups:"";document.getElementById("evNote").value=e.note||"";
+ var mem=e.members||[],names=EV.members.slice();mem.forEach(function(n){if(names.indexOf(n)<0)names.push(n);});
+ document.getElementById("evMembers").innerHTML=names.map(function(n){return '<label><input type="checkbox" value="'+esc(n)+'"'+(mem.indexOf(n)>=0?" checked":"")+'> '+esc(n)+'</label>';}).join("")||'<span class="rp-note">イベントのスタッフが登録されていません。</span>';
+ document.getElementById("evDel").classList.toggle("hide",!e.id);document.getElementById("evFormMsg").textContent="";
+ f.classList.remove("hide");document.getElementById("evNew").classList.add("hide");window.scrollTo(0,0);
+}
+function evClose(){document.getElementById("evForm").classList.add("hide");document.getElementById("evNew").classList.toggle("hide",!evCanEdit());}
+document.getElementById("evNew").addEventListener("click",function(){evOpen(null);});
+document.getElementById("evCancel").addEventListener("click",evClose);
+document.getElementById("evForm").addEventListener("submit",function(ev){
+ ev.preventDefault();var g=function(id){return document.getElementById(id).value.trim();},msg=document.getElementById("evFormMsg");
+ var b={name:g("evName"),start_date:g("evStart"),end_date:g("evEnd"),style:g("evStyle")||null,required_staff:g("evNeed")===""?null:Number(g("evNeed")),
+  members:[].map.call(document.querySelectorAll("#evMembers input:checked"),function(x){return x.value;}),hotel:g("evHotel")||null,hotel_booked:document.getElementById("evBooked").checked,
+  forecast_cups:g("evForecast")===""?null:Number(g("evForecast")),note:g("evNote")||null,updated_at:new Date().toISOString()};
+ if(b.end_date<b.start_date){msg.textContent="終了日が開始日より前になっています。";return;}
+ var id=g("evId");msg.textContent="保存中...";
+ (id?sbSend("PATCH","events?id=eq."+id,b):sbSend("POST","events",b)).then(function(){evClose();loadEvents();}).catch(function(e){msg.textContent="保存できませんでした: "+e.message;});
+});
+document.getElementById("evDel").addEventListener("click",function(){
+ var id=document.getElementById("evId").value;if(!id||!confirm("このイベントを削除しますか？（売上の入力は消えません）"))return;
+ sbSend("DELETE","events?id=eq."+id).then(function(){evClose();loadEvents();}).catch(function(e){document.getElementById("evFormMsg").textContent="削除できませんでした: "+e.message;});
+});
 document.getElementById("tabEvent").addEventListener("click",function(){showTab("event");});
 document.getElementById("evRefresh").addEventListener("click",loadEvents);
 
