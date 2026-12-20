@@ -770,7 +770,7 @@ function loadEvents(){
   var agg=function(r){var c=0,hc=false,a=0,ha=false,t=0,g=0;r.forEach(function(x){var k=evCups(x);if(k!=null){c+=k;hc=true;}if(x.amount!=null){a+=x.amount;ha=true;}t+=evTop(x);g+=x.guests||0;});return {cups:hc?c:null,amt:ha?a:null,top:t,g:g,days:r.length};};
   evs.forEach(function(e){
    var byD={};sales.filter(function(x){return x.sales_date>=e.start_date&&x.sales_date<=e.end_date;}).forEach(function(x){used[x.sales_date]=1;byD[x.sales_date]=Object.assign({wx:x.weather_lunch||x.weather_dinner||null},x);});
-   acts.filter(function(a){return a.event_id===e.id;}).forEach(function(a){var d=byD[a.day]||(byD[a.day]={sales_date:a.day,amount:null,counter_values:{},sales_detail:{}});if(a.cups!=null)d.counter_values=Object.assign({},d.counter_values,{"17":a.cups});if(a.weather)d.wx=a.weather;d.tmax=a.temp_max;d.tmin=a.temp_min;d.act=a;});
+   acts.filter(function(a){return a.event_id===e.id;}).forEach(function(a){var d=byD[a.day]||(byD[a.day]={sales_date:a.day,amount:null,counter_values:{},sales_detail:{}});if(a.cups!=null)d.counter_values=Object.assign({},d.counter_values,{"17":a.cups});if(a.weather)d.wx=a.weather;d.tmax=a.temp_max;d.tmin=a.temp_min;d.prcp=a.precipitation;d.act=a;});
    e.rows=Object.keys(byD).sort().map(function(k){return byD[k];});e.res=agg(e.rows);});
   var loose={};sales.forEach(function(x){if(used[x.sales_date])return;var k=(x.event_name||"").trim()||"（イベント名なし）";(loose[k]=loose[k]||[]).push(x);});
   var prevOf=function(e){
@@ -801,7 +801,7 @@ function loadEvents(){
     if(evCanEdit())h+='<button type="button" class="shadd mn-add" data-ev="'+e.id+'" style="margin-top:6px">＋ ラーメンを追加（写真・原価）</button>';}
    if(e.note)h+='<p class="rp-text" style="margin:8px 0 0">'+esc(e.note)+'</p>';
    var f=function(n){return n==null?"":Number(n).toLocaleString("ja-JP");};
-   var wi=function(x){if(!x.wx)return "";var m=WX.filter(function(w){return w[0]===x.wx;})[0];return '<span title="'+esc(x.wx)+'">'+(m?m[1]:esc(x.wx))+'</span>'+(x.tmax!=null?'<div class="wx" style="font-size:10px;color:#98a2b3">'+Math.round(x.tmax)+'/'+Math.round(x.tmin)+'℃</div>':'');};
+   var wi=function(x){if(!x.wx)return "";var m=WX.filter(function(w){return w[0]===x.wx;})[0];return '<span title="'+esc(x.wx)+'">'+(m?m[1]:esc(x.wx))+'</span>'+(x.prcp!=null&&Number(x.prcp)>0?'<div style="font-size:10px;color:#2563eb">'+(Number(x.prcp)<1?'小雨 ':'')+Number(x.prcp)+'mm</div>':'')+(x.tmax!=null?'<div class="wx" style="font-size:10px;color:#98a2b3">'+Math.round(x.tmax)+'/'+Math.round(x.tmin)+'℃</div>':'');};
    var tbl=function(rows,R){var ha=R.amt!=null&&evShowAmt(e.name),t='<table class="sm-table" style="margin-top:6px"><thead><tr><th>日付</th><th style="text-align:center">天気</th><th>杯数</th>'+(ha?'<th>売上</th><th>トッピング</th>':'')+'</tr></thead><tbody>';
     rows.forEach(function(x){t+='<tr><td>'+md(x.sales_date)+'</td><td style="text-align:center">'+wi(x)+'</td><td>'+f(evCups(x))+'</td>'+(ha?'<td>'+f(x.amount)+'</td><td>'+(x.amount!=null?f(evTop(x)):"")+'</td>':'')+'</tr>';});
     return t+'<tr class="total"><td>合計</td><td></td><td>'+f(R.cups)+'</td>'+(ha?'<td>'+f(R.amt)+'</td><td>'+f(R.top)+'</td>':'')+'</tr></tbody></table>';};
