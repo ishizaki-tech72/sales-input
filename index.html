@@ -273,12 +273,12 @@ var WK=["日","月","火","水","木","金","土"];
 function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 (function(){
  var t=new Date();
- for(var i=0;i<31;i++){
+ for(var i=-7;i<31;i++){
   var d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-i);
-  var label=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日("+WK[d.getDay()]+")"+(i===0?" 今日":"");
+  var label=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日("+WK[d.getDay()]+")"+(i===0?" 今日":i<0?" 予定":"");
   dateEl.add(new Option(label,ymd(d)));
  }
- dateEl.selectedIndex=0;
+ dateEl.value=ymd(t);
 })();
 function optTxt(id){var v=document.getElementById(id).value.trim();return v===""?null:v;}
 var CONF={};
@@ -738,6 +738,7 @@ document.getElementById("f").addEventListener("submit",function(e){
  var btn=document.getElementById("btn"),draft=!!window._draft;window._draft=false;
  btn.disabled=true;document.getElementById("draftBtn").disabled=true;msgEl.style.color="#667085";msgEl.textContent=draft?"一時保存中...":"送信中...";
  var o=recalc();
+ if(!draft&&dateEl.value>ymd(new Date())){btn.disabled=false;document.getElementById("draftBtn").disabled=false;msgEl.style.color="#d9534f";msgEl.textContent="先の日は売上を送信できません。シフトを直したら「一時保存」を押してください。";return;}
  if(!draft&&!o.tot.sales){btn.disabled=false;msgEl.style.color="#d9534f";msgEl.textContent="売上を入力してください（あとで入れるなら「一時保存」を押してください）";document.getElementById("draftBtn").disabled=false;return;}
  if(!draft&&o.tot.lunch>o.tot.sales){btn.disabled=false;msgEl.style.color="#d9534f";msgEl.textContent="15時までの売上が全体の売上より多くなっています";return;}
  var hrs=document.getElementById("laborHours").value,cost=document.getElementById("laborCost").value;
