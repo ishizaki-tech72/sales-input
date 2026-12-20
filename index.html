@@ -1238,6 +1238,7 @@ document.getElementById("f").addEventListener("submit",function(e){
   sales_detail:o.sales,sales_lunch_detail:o.lunch,purchases_detail:o.pur,guests_detail:o.ppl,counter_values:o.cnt,
   note:optTxt("note"),message:optTxt("message"),event_name:isSimple(storeEl.value)?optTxt("eventName"):null,is_draft:draft};
  if(PHOTO_STORES.indexOf(String(storeEl.value))>=0){body.photos=Object.assign({},PH);var nv=function(id){var v=document.getElementById(id).value;return v===""?null:Number(v);};body.cash_sales=nv("cashSales");body.cash_count=nv("cashCount");body.deposit_amount=nv("depositAmt");
+  if(!draft&&!Object.keys(PH).some(function(k){return PH[k];})){btn.disabled=false;document.getElementById("draftBtn").disabled=false;msgEl.style.color="#d9534f";msgEl.textContent="日計レポートと入金レシートの写真を入れてから送信してください。";var sw=document.getElementById("secPhotoWrap");if(sw){var dd=sw.closest("details")||sw.querySelector("details");if(dd)dd.open=true;sw.scrollIntoView({behavior:"smooth",block:"center"});}return;}
   if(!draft&&!cashCheck()&&!confirm("入金額が現金売上と合っていません。このまま送信しますか？")){btn.disabled=false;document.getElementById("draftBtn").disabled=false;msgEl.textContent="";return;}}
  if(co){body.amount=null;body.amount_ex_tax=null;body.sales_before6=null;body.sales_after6=null;}
  if(draft){body.amount=null;body.amount_ex_tax=null;body.sales_before6=null;body.sales_after6=null;body.guests=null;body.guests_lunch=null;body.guests_dinner=null;}
