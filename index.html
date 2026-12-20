@@ -7,7 +7,9 @@
 <style>
 body{margin:0;background:#f6f7f9;color:#1f2430;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
 main{max-width:720px;margin:0 auto;padding:24px 16px}
-.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:16px}
+.tabs>*{grid-column:span 2;min-width:0}
+.tabs>#tabCost,.tabs>#tabEvent{grid-column:span 1;padding:8px 0;font-size:12px;line-height:1.25;letter-spacing:-.05em;white-space:nowrap}
 .tabs button{padding:14px;font-size:16px;font-weight:600;border:1px solid #d5d9e0;border-radius:10px;background:#fff;color:#1f2430;cursor:pointer}
 .tabs a.tablink{display:flex;align-items:center;justify-content:center;padding:14px;font-size:16px;font-weight:600;border:1px solid #d5d9e0;border-radius:10px;background:#fff;color:#1f2430;text-decoration:none}
 .tabs button.on{background:#2563eb;border-color:#2563eb;color:#fff}
@@ -174,6 +176,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <button type="button" id="tabCompare">日別比較</button>
 <button type="button" id="tabList">入力一覧</button>
 <a href="cost.html" class="tablink" id="tabCost">原価</a>
+<button type="button" id="tabEvent">イベント<br>詳細</button>
 </div>
 <div class="layout">
 <div class="left" id="inputPane">
@@ -250,6 +253,11 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <div class="rp-ctrl"><input type="month" id="cpMonth"><div class="rp-stores" id="cpStores"></div></div>
 <p id="cpMsg" class="rp-note">店舗を選んでください。</p>
 <div class="cp-wrap" id="cpBody"></div>
+</div>
+<div class="right hide" id="eventPane">
+<div class="titlerow"><h1>イベント詳細</h1><button type="button" id="evRefresh" class="refresh">↻ 更新</button></div>
+<p id="evMsg" class="rp-note">読み込み中...</p>
+<div id="evBody"></div>
 </div>
 <div class="right hide" id="listPane">
 <div class="panel">
@@ -568,7 +576,7 @@ document.getElementById("reload").addEventListener("click",loadList);
 function hardReload(hash){location.replace(location.pathname+"?v="+Date.now()+(hash||""));}
 document.getElementById("refreshPage").addEventListener("click",function(){hardReload();});
 function showTab(name){
- ["input","report","summary","compare","list"].forEach(function(t){
+ ["input","report","summary","compare","list","event"].forEach(function(t){
   document.getElementById(t+"Pane").classList.toggle("hide",t!==name);
   document.getElementById("tab"+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle("on",t===name);
  });
@@ -576,6 +584,7 @@ function showTab(name){
  if(name==="report")loadReport();
  if(name==="summary")loadSummary();
  if(name==="compare")loadCompare();
+ if(name==="event")loadEvents();
  window.scrollTo(0,0);
 }
 document.getElementById("tabReport").addEventListener("click",function(){showTab("report");});
@@ -653,6 +662,32 @@ function loadCompare(){
 }
 document.getElementById("tabSummary").addEventListener("click",function(){showTab("summary");});
 document.getElementById("tabCompare").addEventListener("click",function(){showTab("compare");});
+/* ===== イベント詳細 ===== */
+function loadEvents(){
+ var m=document.getElementById("evMsg"),body=document.getElementById("evBody");
+ m.textContent="読み込み中...";body.innerHTML="";
+ sbGet("daily_sales?select=sales_date,event_name,amount,amount_ex_tax,guests,purchases_tax_incl,labor_cost,note&store_id=eq.6&is_draft=eq.false&amount=not.is.null&order=sales_date.desc&limit=1000").then(function(rows){
+  if(!rows.length){m.textContent="イベントの売上はまだ入力されていません。";return;}
+  var G=[],idx={};
+  rows.forEach(function(r){var k=(r.event_name||"").trim()||"（イベント名なし）";if(!(k in idx)){idx[k]=G.length;G.push({name:k,rows:[]});}G[idx[k]].rows.push(r);});
+  var W=["日","月","火","水","木","金","土"];
+  var md=function(x){var d=new Date(x+"T00:00:00");return (d.getMonth()+1)+"/"+d.getDate()+"("+W[d.getDay()]+")";};
+  var h="";
+  G.forEach(function(g){
+   var r=g.rows.slice().sort(function(a,b){return a.sales_date<b.sales_date?-1:1;});
+   var a=sum(r,"amount"),gu=sum(r,"guests"),pu=sum(r,"purchases_tax_incl"),la=sum(r,"labor_cost");
+   var y0=r[0].sales_date.slice(0,4),per=md(r[0].sales_date)+(r.length>1?"〜"+md(r[r.length-1].sales_date):"");
+   h+='<div class="rp-sec"><h3>'+esc(g.name)+'</h3>'+row("期間",y0+"年 "+per)+row("日数",r.length+"日")+row("売上合計",yen(a),true)+row("客数",num(gu,"人"))+row("客単価",gu?yen(Math.round(a/gu)):'<span class="rp-empty">—</span>')+row("1日平均",yen(Math.round(a/r.length)))+row("仕入割合",pct(pu,a))+row("人件費割合",pct(la,a));
+   h+='<table class="sm-table" style="margin-top:8px"><thead><tr><th>日付</th><th>売上</th><th>客数</th><th>人件費</th></tr></thead><tbody>';
+   r.forEach(function(x){h+='<tr><td>'+md(x.sales_date)+'</td><td>'+(x.amount||0).toLocaleString("ja-JP")+'</td><td>'+(x.guests||0)+'人</td><td>'+(x.labor_cost!=null?x.labor_cost.toLocaleString("ja-JP"):"")+'</td></tr>';});
+   h+='</tbody></table></div>';
+  });
+  body.innerHTML=h;
+  m.textContent=G.length+"件のイベント（税込）";
+ }).catch(function(err){m.textContent="読み込みに失敗しました: "+err.message;});
+}
+document.getElementById("tabEvent").addEventListener("click",function(){showTab("event");});
+document.getElementById("evRefresh").addEventListener("click",loadEvents);
 
 /* ===== 日報 ===== */
 var rpStore="",rpDateEl=document.getElementById("rpDate");
