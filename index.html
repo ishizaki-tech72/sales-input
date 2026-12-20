@@ -146,7 +146,9 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 .ev-tag.ng{background:#fdecec;color:#d9534f}.ev-tag.ok{background:#e8f6ee;color:#15803d}
 .ev-edit{font-size:12px;padding:4px 10px;border:1px solid #2563eb;color:#2563eb;background:#fff;border-radius:6px;cursor:pointer}
 .ev-mem{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px}.ev-mem label{display:flex;align-items:center;gap:4px;margin:0;font-weight:400}.ev-mem input{width:auto;margin:0}
-#evForm{margin-bottom:12px}#evForm .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}#evForm .row2>label{min-width:0}#evForm input[type=date]{min-width:0;-webkit-appearance:none;appearance:none}
+#evForm{margin-bottom:12px}.mn-card{display:flex;gap:10px;padding:8px 0;border-top:1px solid #eef0f4;font-size:13px}.mn-card img,.mn-noph{width:96px;height:96px;object-fit:cover;border-radius:8px;flex-shrink:0;background:#f2f4f7}.mn-noph{display:flex;align-items:center;justify-content:center;color:#98a2b3;font-size:11px}.mn-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.mn-it{display:flex;justify-content:space-between;font-size:12px;color:#475467;padding:2px 0}
+.mnrow{display:grid;grid-template-columns:minmax(0,1fr) 54px 70px 20px;gap:4px;align-items:center;margin-top:6px}.mnrow input,.mnrow select{margin:0;padding:7px 4px;font-size:13px;min-width:0}.mnrow button{border:0;background:none;color:#98a2b3;font-size:16px;cursor:pointer;padding:0}
+.ev-ph{display:flex;gap:6px;overflow-x:auto;margin:8px 0}.ev-ph img{height:110px;border-radius:8px;flex-shrink:0}.ev-phed{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ev-phed div{position:relative}.ev-phed img{height:72px;border-radius:6px;display:block}.ev-phed button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#d9534f;color:#fff;font-size:13px;cursor:pointer}#evForm .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}#evForm .row2>label{min-width:0}#evForm input[type=date]{min-width:0;-webkit-appearance:none;appearance:none}
 </style>
 </head>
 <body>
@@ -278,6 +280,38 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <button type="button" id="evDel" class="shadd hide" style="color:#d9534f;border-color:#f3b4b2;background:#fff">このイベントを削除</button>
 <div class="authmsg" id="evFormMsg"></div>
 </form>
+<form id="mnForm" class="hide">
+<input type="hidden" id="mnId"><input type="hidden" id="mnEv">
+<h3 style="margin:0 0 4px" id="mnTitle">ラーメン</h3>
+<label>ラーメンの名前<input type="text" id="mnName" required placeholder="例：濃厚味噌ラーメン"></label>
+<label>写真<input type="file" id="mnPhotoIn" accept="image/*"></label><div class="ev-phed" id="mnPhoto"></div>
+<label>売価（円）<input type="number" id="mnPrice" min="0" inputmode="numeric"></label>
+<label>原価の項目</label>
+<div class="mnrow" style="font-size:11px;color:#667085"><span>項目</span><span>数量</span><span>単価(円)</span><span></span></div>
+<div id="mnItems"></div>
+<button type="button" class="shadd" id="mnItemAdd">＋ 項目を追加</button>
+<div class="rp-row big" style="margin-top:10px"><span>原価合計</span><span id="mnTotal">¥0</span></div>
+<p class="autonote">項目を選ぶと、前に入れた単価が自動で入ります。「＋ 新しい項目」で、麺・スープ・容器などを登録できます。原価ページのメニューも選べます。</p>
+<button class="submit" type="submit">保存</button>
+<button class="submit draftbtn" type="button" id="mnCancel">やめる</button>
+<button type="button" id="mnDel" class="shadd hide" style="color:#d9534f;border-color:#f3b4b2;background:#fff">このラーメンを削除</button>
+<div class="authmsg" id="mnMsg"></div>
+</form>
+<form id="finForm" class="hide"><input type="hidden" id="finEv">
+<h3 style="margin:0 0 4px" id="finTitle">収支</h3><p class="autonote">管理者だけが見られます。空欄の項目は計算に入れません。</p>
+<label>売上（円）<input type="number" data-k="sales_override" inputmode="numeric"></label><p class="autonote" id="finSalesNote"></p>
+<label>出店料（円）<input type="number" data-k="booth_fee" inputmode="numeric"></label>
+<div class="row2" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px"><label style="min-width:0">手数料率（%）<input type="number" step="any" data-k="commission_rate" inputmode="decimal"></label><label style="min-width:0">手数料（円）<input type="number" data-k="commission" inputmode="numeric"></label></div>
+<p class="autonote">手数料（円）が空欄なら、売上×手数料率で計算します。</p>
+<label>原価（円）<input type="number" data-k="food_cost" inputmode="numeric"></label><p class="autonote">空欄なら、杯数×ラーメンの平均原価で計算します。</p>
+<label>人件費（円）<input type="number" data-k="labor_cost" inputmode="numeric"></label>
+<label>出張手当（円）<input type="number" data-k="travel_allowance" inputmode="numeric"></label>
+<label>ホテル代（円）<input type="number" data-k="hotel_cost" inputmode="numeric"></label>
+<label>交通費・ガソリン（円）<input type="number" data-k="transport_cost" inputmode="numeric"></label>
+<label>その他経費（円）<input type="number" data-k="other_cost" inputmode="numeric"></label>
+<label>メモ<textarea rows="2" data-k="note"></textarea></label>
+<button class="submit" type="submit">保存</button><button class="submit draftbtn" type="button" id="finCancel">やめる</button>
+<div class="authmsg" id="finMsg"></div></form>
 <p id="evMsg" class="rp-note">読み込み中...</p>
 <div id="evBody"></div>
 </div>
@@ -697,15 +731,23 @@ function loadEvents(){
  Promise.all([
   sbGet("events?select=*&order=start_date"),
   sbGet("daily_sales?select=sales_date,event_name,amount,guests,counter_values,sales_detail&store_id=eq.6&is_draft=eq.false&amount=not.is.null&order=sales_date&limit=2000"),
-  sbGet("staff?select=name&store_id=eq.6&order=id")
+  sbGet("staff?select=name&store_id=eq.6&order=id"),
+  sbGet("event_actuals?select=*&order=day"),
+  sbGet("event_menus?select=*&order=sort,id"),
+  sbGet("event_cost_items?select=*&order=name"),
+  (ME&&ME.role==="admin")?sbGet("event_finance?select=*"):Promise.resolve([])
  ]).then(function(res){
-  var evs=res[0],sales=res[1];EV.list=evs;EV.members=res[2].map(function(x){return x.name;});
+  EV.fin={};res[6].forEach(function(f){EV.fin[f.event_id]=f;});
+  var evs=res[0],sales=res[1],acts=res[3];EV.menus=res[4];EV.items=res[5];EV.list=evs;EV.members=res[2].map(function(x){return x.name;});
   var W=["日","月","火","水","木","金","土"];
   var md=function(x){var d=new Date(x+"T00:00:00");return (d.getMonth()+1)+"/"+d.getDate()+"("+W[d.getDay()]+")";};
   var today=ymd(new Date());
   var used={};
-  var agg=function(r){var c=0,hc=false,a=0,t=0,g=0;r.forEach(function(x){var k=evCups(x);if(k!=null){c+=k;hc=true;}a+=x.amount||0;t+=evTop(x);g+=x.guests||0;});return {cups:hc?c:null,amt:a,top:t,g:g,days:r.length};};
-  evs.forEach(function(e){e.rows=sales.filter(function(x){return x.sales_date>=e.start_date&&x.sales_date<=e.end_date;});e.rows.forEach(function(x){used[x.sales_date]=1;});e.res=agg(e.rows);});
+  var agg=function(r){var c=0,hc=false,a=0,ha=false,t=0,g=0;r.forEach(function(x){var k=evCups(x);if(k!=null){c+=k;hc=true;}if(x.amount!=null){a+=x.amount;ha=true;}t+=evTop(x);g+=x.guests||0;});return {cups:hc?c:null,amt:ha?a:null,top:t,g:g,days:r.length};};
+  evs.forEach(function(e){
+   var byD={};sales.filter(function(x){return x.sales_date>=e.start_date&&x.sales_date<=e.end_date;}).forEach(function(x){used[x.sales_date]=1;byD[x.sales_date]=Object.assign({wx:x.weather_lunch||x.weather_dinner||null},x);});
+   acts.filter(function(a){return a.event_id===e.id;}).forEach(function(a){var d=byD[a.day]||(byD[a.day]={sales_date:a.day,amount:null,counter_values:{},sales_detail:{}});if(a.cups!=null)d.counter_values=Object.assign({},d.counter_values,{"17":a.cups});if(a.weather)d.wx=a.weather;d.tmax=a.temp_max;d.tmin=a.temp_min;d.act=a;});
+   e.rows=Object.keys(byD).sort().map(function(k){return byD[k];});e.res=agg(e.rows);});
   var loose={};sales.forEach(function(x){if(used[x.sales_date])return;var k=(x.event_name||"").trim()||"（イベント名なし）";(loose[k]=loose[k]||[]).push(x);});
   var prevOf=function(e){
    var same=evs.filter(function(o){return o.id!==e.id&&o.name.trim()===e.name.trim()&&o.start_date<e.start_date&&o.res.days;}).pop();
@@ -723,15 +765,25 @@ function loadEvents(){
    h+=row("ホテル",e.hotel?esc(e.hotel)+(e.hotel_booked?'<span class="ev-tag ok">予約済み</span>':'<span class="ev-tag ng">未予約</span>'):'<span class="rp-empty">—</span>');
    h+=row("杯数予測",e.forecast_cups!=null?num(e.forecast_cups,"杯"):'<span class="rp-empty">—</span>');
    var pv=prevOf(e);
-   if(pv)h+=row("前回",pv.label+"<br>"+(pv.r.cups!=null?num(pv.r.cups,"杯")+"・":"")+yen(pv.r.amt));
+   if(pv)h+=row("前回",pv.label+"<br>"+(pv.r.cups!=null?num(pv.r.cups,"杯"):"")+(pv.r.cups!=null&&pv.r.amt!=null?"・":"")+(pv.r.amt!=null?yen(pv.r.amt):""));
+   var mn=EV.menus.filter(function(x){return x.event_id===e.id;});
+   if(mn.length||evCanEdit()){h+='<h4 style="margin:12px 0 4px;font-size:14px">ラーメン</h4>';
+    mn.forEach(function(x){var c=mnCost(x.items);h+='<div class="mn-card">'+(x.photo_url?'<a href="'+esc(x.photo_url)+'" target="_blank"><img src="'+esc(x.photo_url)+'" loading="lazy" alt=""></a>':'<div class="mn-noph">写真なし</div>')+
+     '<div class="mn-info"><div style="display:flex;justify-content:space-between;gap:6px"><b>'+esc(x.name)+'</b>'+(evCanEdit()?'<button type="button" class="ev-edit mn-ed" data-id="'+x.id+'">編集</button>':'')+'</div>'+
+     '<div>売価 '+(x.price!=null?yen(x.price):'—')+'</div><div>原価 <b>'+yen(c)+'</b>'+(x.price?'（'+(c/x.price*100).toFixed(1)+'%）':'')+'</div>'+
+     ((x.items||[]).length?'<details><summary style="font-size:12px;color:#2563eb;cursor:pointer">原価の内訳</summary>'+(x.items||[]).map(function(it){return '<div class="mn-it"><span>'+esc(it.name)+(it.qty!=null&&it.qty!=1?' ×'+it.qty:'')+'</span><span>'+yen((Number(it.qty)||0)*(Number(it.unit_cost)||0))+'</span></div>';}).join("")+'</details>':'')+'</div></div>';});
+    if(evCanEdit())h+='<button type="button" class="shadd mn-add" data-ev="'+e.id+'" style="margin-top:6px">＋ ラーメンを追加（写真・原価）</button>';}
    if(e.note)h+='<p class="rp-text" style="margin:8px 0 0">'+esc(e.note)+'</p>';
    if(e.rows.length){
     var R=e.res;
-    h+='<table class="sm-table" style="margin-top:10px"><thead><tr><th>日付</th><th>杯数</th><th>売上</th><th>トッピング</th></tr></thead><tbody>';
-    e.rows.forEach(function(x){var c=evCups(x);h+='<tr><td>'+md(x.sales_date)+'</td><td>'+(c!=null?c.toLocaleString("ja-JP"):"")+'</td><td>'+(x.amount||0).toLocaleString("ja-JP")+'</td><td>'+evTop(x).toLocaleString("ja-JP")+'</td></tr>';});
-    h+='<tr class="total"><td>合計</td><td>'+(R.cups!=null?R.cups.toLocaleString("ja-JP"):"")+'</td><td>'+R.amt.toLocaleString("ja-JP")+'</td><td>'+R.top.toLocaleString("ja-JP")+'</td></tr></tbody></table>';
+    var f=function(n){return n==null?"":Number(n).toLocaleString("ja-JP");};
+    var wi=function(x){if(!x.wx)return "";var m=WX.filter(function(w){return w[0]===x.wx;})[0];return '<span title="'+esc(x.wx)+'">'+(m?m[1]:esc(x.wx))+'</span>'+(x.tmax!=null?'<div class="wx" style="font-size:10px;color:#98a2b3">'+Math.round(x.tmax)+'/'+Math.round(x.tmin)+'℃</div>':'');};
+    h+='<table class="sm-table" style="margin-top:10px"><thead><tr><th>日付</th><th style="text-align:center">天気</th><th>杯数</th><th>売上</th><th>トッピング</th></tr></thead><tbody>';
+    e.rows.forEach(function(x){h+='<tr><td>'+md(x.sales_date)+'</td><td style="text-align:center">'+wi(x)+'</td><td>'+f(evCups(x))+'</td><td>'+f(x.amount)+'</td><td>'+(x.amount!=null?f(evTop(x)):"")+'</td></tr>';});
+    h+='<tr class="total"><td>合計</td><td></td><td>'+f(R.cups)+'</td><td>'+f(R.amt)+'</td><td>'+(R.amt!=null?f(R.top):"")+'</td></tr></tbody></table>';
     if(e.forecast_cups&&R.cups!=null&&e.end_date<today)h+=row("予測との差",(R.cups>=e.forecast_cups?"+":"")+(R.cups-e.forecast_cups).toLocaleString("ja-JP")+"杯（"+Math.round(R.cups/e.forecast_cups*100)+"%）");
    }
+   if(ME&&ME.role==="admin")h+=finBlock(e,mn);
    return h+'</div>';};
   var up=evs.filter(function(e){return e.end_date>=today;}),past=evs.filter(function(e){return e.end_date<today;}).reverse();
   var h='<h2 class="ev-h">これからのイベント</h2>'+(up.length?up.map(card).join(""):'<p class="rp-note">登録されたイベントはありません。</p>');
@@ -739,10 +791,103 @@ function loadEvents(){
   var lk=Object.keys(loose);
   if(lk.length){h+='<h2 class="ev-h">登録していないイベントの売上</h2>';lk.sort(function(a,b){return loose[a][loose[a].length-1].sales_date<loose[b][loose[b].length-1].sales_date?1:-1;}).forEach(function(k){var r=loose[k],R=agg(r);h+='<div class="rp-sec"><h3>'+esc(k)+'</h3>'+row("期間",r[0].sales_date.slice(0,4)+"年 "+md(r[0].sales_date)+(r.length>1?"〜"+md(r[r.length-1].sales_date):"")+"（"+r.length+"日）")+(R.cups!=null?row("杯数",num(R.cups,"杯")):"")+row("売上合計",yen(R.amt),true)+row("トッピング",yen(R.top))+row("客数",num(R.g,"人"))+'</div>';});}
   body.innerHTML=h;
-  body.querySelectorAll(".ev-edit").forEach(function(b){b.addEventListener("click",function(){evOpen(EV.list.filter(function(x){return String(x.id)===b.dataset.id;})[0]);});});
+  body.querySelectorAll(".fin-ed").forEach(function(b){b.addEventListener("click",function(){finOpen(EV.list.filter(function(x){return String(x.id)===b.dataset.id;})[0]);});});
+  body.querySelectorAll(".mn-add").forEach(function(b){b.addEventListener("click",function(){mnOpen({event_id:Number(b.dataset.ev),items:[]});});});
+  body.querySelectorAll(".mn-ed").forEach(function(b){b.addEventListener("click",function(){mnOpen(EV.menus.filter(function(x){return String(x.id)===b.dataset.id;})[0]);});});
+  body.querySelectorAll(".ev-edit:not(.mn-ed)").forEach(function(b){b.addEventListener("click",function(){evOpen(EV.list.filter(function(x){return String(x.id)===b.dataset.id;})[0]);});});
   m.textContent="売上・トッピングは税込です。杯数は売上入力の「カウンター」の杯数から出しています。";
+  evFillWeather(evs,acts);
  }).catch(function(err){m.textContent="読み込みに失敗しました: "+err.message;});
 }
+function wmoJa(c){if(c==null)return null;if(c<=1)return "晴れ";if(c===2)return "晴れ時々くもり";if(c===3||c===45||c===48)return "くもり";if(c>=95)return "雷";if((c>=71&&c<=77)||c===85||c===86)return "雪";return "雨";}
+var EV_WX_TRIED=false;
+function evFillWeather(evs,acts){
+ if(EV_WX_TRIED||!evCanEdit())return;EV_WX_TRIED=true;
+ var today=ymd(new Date()),jobs=[];
+ evs.forEach(function(e){if(e.lat==null)return;var need=acts.filter(function(a){return a.event_id===e.id&&!a.weather&&a.day<today;});if(!need.length)return;
+  var s=need[0].day,t=need[need.length-1].day;
+  jobs.push(fetch("https://archive-api.open-meteo.com/v1/archive?latitude="+e.lat+"&longitude="+e.lon+"&start_date="+s+"&end_date="+t+"&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FTokyo").then(function(r){return r.json();}).then(function(j){
+   var d=j.daily||{},ps=[];(d.time||[]).forEach(function(day,i){if(!need.some(function(a){return a.day===day;}))return;
+    ps.push(sbSend("PATCH","event_actuals?event_id=eq."+e.id+"&day=eq."+day,{weather:wmoJa(d.weather_code[i]),temp_max:d.temperature_2m_max[i],temp_min:d.temperature_2m_min[i],precipitation:d.precipitation_sum[i]}));});
+   return Promise.all(ps);}).catch(function(){}));});
+ if(jobs.length)Promise.all(jobs).then(function(){loadEvents();});
+}
+var FINF=[["booth_fee","出店料"],["commission","手数料"],["food_cost","原価"],["labor_cost","人件費"],["travel_allowance","出張手当"],["hotel_cost","ホテル代"],["transport_cost","交通費・ガソリン"],["other_cost","その他経費"]];
+function finCalc(e,mn){var f=EV.fin[e.id]||{},R=e.res||{};
+ var sales=f.sales_override!=null?f.sales_override:R.amt;
+ var avg=null;var cs=(mn||[]).map(function(x){return mnCost(x.items);}).filter(function(c){return c>0;});if(cs.length)avg=cs.reduce(function(a,b){return a+b;},0)/cs.length;
+ var v={};FINF.forEach(function(k){v[k[0]]=f[k[0]];});
+ if(v.commission==null&&f.commission_rate!=null&&sales!=null)v.commission=Math.round(sales*f.commission_rate/100);
+ var foodAuto=false;if(v.food_cost==null&&avg!=null&&R.cups!=null){v.food_cost=Math.round(avg*R.cups);foodAuto=true;}
+ var cost=0;FINF.forEach(function(k){cost+=Number(v[k[0]])||0;});
+ return {f:f,sales:sales,v:v,cost:cost,profit:sales!=null?sales-cost:null,foodAuto:foodAuto,avg:avg};}
+function finBlock(e,mn){var c=finCalc(e,mn),f=c.f,sy=function(n){return n<0?"−"+yen(-n):yen(n);};
+ var h='<details class="sec" style="margin:12px 0 0"><summary>収支（管理者のみ）<span class="sv">'+(c.profit!=null?'<span class="'+(c.profit>=0?'up':'down')+'">'+sy(c.profit)+'</span>':'未入力')+'</span></summary><div class="secbody">';
+ h+=row("売上"+(f.sales_override!=null?"（手入力）":""),yen(c.sales),true);
+ FINF.forEach(function(k){var v=c.v[k[0]];if(v==null)return;h+=row(k[1]+(k[0]==="commission"&&f.commission==null&&f.commission_rate!=null?"（"+f.commission_rate+"%）":"")+(k[0]==="food_cost"&&c.foodAuto?"（杯数×平均原価¥"+Math.round(c.avg)+"）":""),"− "+yen(v));});
+ h+=row("経費合計","− "+yen(c.cost));
+ h+=row("収支",c.profit!=null?'<span class="'+(c.profit>=0?'up':'down')+'">'+sy(c.profit)+'</span>'+(c.sales?'（'+(c.profit/c.sales*100).toFixed(1)+'%）':''):'<span class="rp-empty">—</span>',true);
+ if(f.note)h+='<p class="rp-text" style="margin-top:6px">'+esc(f.note)+'</p>';
+ return h+'<button type="button" class="ev-edit fin-ed" data-id="'+e.id+'" style="margin-top:8px">収支を入力</button></div></details>';}
+function finOpen(e){var f=EV.fin[e.id]||{},F=document.getElementById("finForm");
+ document.getElementById("finTitle").textContent=e.name+" の収支";document.getElementById("finEv").value=e.id;
+ F.querySelectorAll("input[data-k],textarea[data-k]").forEach(function(x){var v=f[x.dataset.k];x.value=v==null?"":v;});
+ document.getElementById("finMsg").textContent="";document.getElementById("finSalesNote").textContent="売上入力からの売上："+(e.res&&e.res.amt!=null?"¥"+e.res.amt.toLocaleString("ja-JP"):"なし")+"（空欄ならこの金額を使います）";
+ F.classList.remove("hide");document.getElementById("evForm").classList.add("hide");document.getElementById("mnForm").classList.add("hide");document.getElementById("evNew").classList.add("hide");window.scrollTo(0,0);}
+function mnCost(items){var t=0;(items||[]).forEach(function(it){t+=(Number(it.qty)||0)*(Number(it.unit_cost)||0);});return Math.round(t*100)/100;}
+var MN={photo:null,recipes:null};
+function mnOpts(v){var o='<option value="">選択</option>';var has=false;
+ EV.items.forEach(function(it){if(it.name===v)has=true;o+='<option'+(it.name===v?" selected":"")+' data-c="'+it.unit_cost+'">'+esc(it.name)+'</option>';});
+ (MN.recipes||[]).forEach(function(r){var n="【原価表】"+r.name+(r.store_name?"("+r.store_name+")":"");if(n===v)has=true;o+='<option'+(n===v?" selected":"")+' data-c="'+(r.cost_ex||0)+'">'+esc(n)+'</option>';});
+ if(v&&!has)o+='<option selected>'+esc(v)+'</option>';
+ return o+'<option value="__new">＋ 新しい項目…</option>';}
+function mnRow(it){var d=document.createElement("div");d.className="mnrow";d.innerHTML='<select class="mi-n">'+mnOpts(it.name||"")+'</select><input class="mi-q" type="number" step="any" min="0" inputmode="decimal" value="'+(it.qty!=null?it.qty:1)+'"><input class="mi-c" type="number" step="any" min="0" inputmode="decimal" value="'+(it.unit_cost!=null?it.unit_cost:"")+'"><button type="button">×</button>';
+ var sel=d.querySelector(".mi-n");
+ sel.addEventListener("change",function(){
+  if(sel.value==="__new"){var n=(prompt("新しい項目の名前（例：麺、スープ、チャーシュー、容器）")||"").trim();if(!n){sel.value="";return;}
+   var c=Number(prompt(n+" の単価（円）","")||0)||0;
+   sbSend("POST","event_cost_items",{name:n,unit_cost:c}).catch(function(){}).then(function(){EV.items.push({name:n,unit_cost:c});EV.items.sort(function(a,b){return a.name<b.name?-1:1;});sel.innerHTML=mnOpts(n);d.querySelector(".mi-c").value=c;mnSum();});return;}
+  var o=sel.options[sel.selectedIndex];if(o&&o.dataset.c!=null)d.querySelector(".mi-c").value=Math.round(Number(o.dataset.c)*100)/100;mnSum();});
+ d.querySelectorAll("input").forEach(function(x){x.addEventListener("input",mnSum);});
+ d.querySelector("button").addEventListener("click",function(){d.remove();mnSum();});
+ document.getElementById("mnItems").appendChild(d);}
+function mnItemsRead(){return [].map.call(document.querySelectorAll("#mnItems .mnrow"),function(d){return {name:d.querySelector(".mi-n").value,qty:d.querySelector(".mi-q").value===""?1:Number(d.querySelector(".mi-q").value),unit_cost:d.querySelector(".mi-c").value===""?0:Number(d.querySelector(".mi-c").value)};}).filter(function(x){return x.name&&x.name!=="__new";});}
+function mnSum(){document.getElementById("mnTotal").textContent="¥"+mnCost(mnItemsRead()).toLocaleString("ja-JP");}
+function mnPhRender(){document.getElementById("mnPhoto").innerHTML=MN.photo?'<div><img src="'+esc(MN.photo)+'" alt=""><button type="button">×</button></div>':"";var b=document.querySelector("#mnPhoto button");if(b)b.addEventListener("click",function(){MN.photo=null;mnPhRender();});}
+function mnOpen(x){
+ var go=function(){
+  var ev=EV.list.filter(function(e){return e.id===x.event_id;})[0];
+  document.getElementById("mnTitle").textContent=(ev?ev.name+" ":"")+"のラーメン";
+  document.getElementById("mnId").value=x.id||"";document.getElementById("mnEv").value=x.event_id;
+  document.getElementById("mnName").value=x.name||"";document.getElementById("mnPrice").value=x.price!=null?x.price:"";
+  MN.photo=x.photo_url||null;mnPhRender();
+  document.getElementById("mnItems").innerHTML="";(x.items&&x.items.length?x.items:[{}]).forEach(mnRow);mnSum();
+  document.getElementById("mnDel").classList.toggle("hide",!x.id);document.getElementById("mnMsg").textContent="";
+  document.getElementById("mnForm").classList.remove("hide");document.getElementById("evForm").classList.add("hide");document.getElementById("finForm").classList.add("hide");document.getElementById("evNew").classList.add("hide");window.scrollTo(0,0);};
+ if(MN.recipes===null){sb.rpc("menu_cost_list").then(function(r){MN.recipes=(r&&r.data||[]).filter(function(z){return !z.is_prep;});go();},function(){MN.recipes=[];go();});}else go();
+}
+function mnClose(){document.getElementById("mnForm").classList.add("hide");document.getElementById("evNew").classList.toggle("hide",!evCanEdit());}
+document.getElementById("mnItemAdd").addEventListener("click",function(){mnRow({});});
+document.getElementById("mnCancel").addEventListener("click",mnClose);
+document.getElementById("mnPhotoIn").addEventListener("change",function(){
+ var f=(this.files||[])[0],msg=document.getElementById("mnMsg"),inp=this;if(!f)return;msg.style.color="#667085";msg.textContent="写真をアップロード中...";
+ var ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg",path="e"+document.getElementById("mnEv").value+"/"+Date.now()+"_"+Math.random().toString(36).slice(2,8)+"."+ext;
+ sb.storage.from("event-photos").upload(path,f,{contentType:f.type||"image/jpeg"}).then(function(r){if(r.error)throw r.error;MN.photo=sb.storage.from("event-photos").getPublicUrl(path).data.publicUrl;mnPhRender();msg.textContent="";inp.value="";})
+ .catch(function(e){msg.style.color="";msg.textContent="写真をアップロードできませんでした: "+(e.message||e);});});
+document.getElementById("mnForm").addEventListener("submit",function(ev){ev.preventDefault();var msg=document.getElementById("mnMsg");
+ var items=mnItemsRead(),id=document.getElementById("mnId").value;
+ var b={event_id:Number(document.getElementById("mnEv").value),name:document.getElementById("mnName").value.trim(),photo_url:MN.photo,price:document.getElementById("mnPrice").value===""?null:Number(document.getElementById("mnPrice").value),items:items};
+ items.forEach(function(it){var m=EV.items.filter(function(z){return z.name===it.name;})[0];if(m&&Number(m.unit_cost)!==it.unit_cost)sbSend("PATCH","event_cost_items?id=eq."+m.id,{unit_cost:it.unit_cost,updated_at:new Date().toISOString()}).catch(function(){});});
+ msg.style.color="#667085";msg.textContent="保存中...";
+ (id?sbSend("PATCH","event_menus?id=eq."+id,b):sbSend("POST","event_menus",b)).then(function(){msg.textContent="";mnClose();loadEvents();}).catch(function(e){msg.style.color="";msg.textContent="保存できませんでした: "+e.message;});});
+document.getElementById("mnDel").addEventListener("click",function(){var id=document.getElementById("mnId").value;if(!id||!confirm("このラーメンを削除しますか？"))return;
+ sbSend("DELETE","event_menus?id=eq."+id).then(function(){mnClose();loadEvents();}).catch(function(e){document.getElementById("mnMsg").textContent="削除できませんでした: "+e.message;});});
+document.getElementById("finCancel").addEventListener("click",function(){document.getElementById("finForm").classList.add("hide");document.getElementById("evNew").classList.toggle("hide",!evCanEdit());});
+document.getElementById("finForm").addEventListener("submit",function(ev){ev.preventDefault();var b={event_id:Number(document.getElementById("finEv").value),updated_at:new Date().toISOString()},msg=document.getElementById("finMsg");
+ this.querySelectorAll("[data-k]").forEach(function(x){var k=x.dataset.k,v=x.value.trim();b[k]=v===""?null:(k==="note"?v:Number(v));});
+ msg.textContent="保存中...";
+ fetch(SB_URL+"/rest/v1/event_finance?on_conflict=event_id",{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(b)})
+ .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t);});msg.textContent="";document.getElementById("finForm").classList.add("hide");document.getElementById("evNew").classList.toggle("hide",!evCanEdit());loadEvents();}).catch(function(e){msg.textContent="保存できませんでした: "+e.message;});});
 function evOpen(e){
  var f=document.getElementById("evForm");e=e||{};
  document.getElementById("evId").value=e.id||"";document.getElementById("evName").value=e.name||"";
@@ -753,7 +898,7 @@ function evOpen(e){
  var mem=e.members||[],names=EV.members.slice();mem.forEach(function(n){if(names.indexOf(n)<0)names.push(n);});
  document.getElementById("evMembers").innerHTML=names.map(function(n){return '<label><input type="checkbox" value="'+esc(n)+'"'+(mem.indexOf(n)>=0?" checked":"")+'> '+esc(n)+'</label>';}).join("")||'<span class="rp-note">イベントのスタッフが登録されていません。</span>';
  document.getElementById("evDel").classList.toggle("hide",!e.id);document.getElementById("evFormMsg").textContent="";
- f.classList.remove("hide");document.getElementById("evNew").classList.add("hide");window.scrollTo(0,0);
+ f.classList.remove("hide");document.getElementById("mnForm").classList.add("hide");document.getElementById("finForm").classList.add("hide");document.getElementById("evNew").classList.add("hide");window.scrollTo(0,0);
 }
 function evClose(){document.getElementById("evForm").classList.add("hide");document.getElementById("evNew").classList.toggle("hide",!evCanEdit());}
 document.getElementById("evNew").addEventListener("click",function(){evOpen(null);});
