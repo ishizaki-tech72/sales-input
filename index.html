@@ -146,7 +146,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 .ev-year{font-size:14px;color:#475467;margin:14px 0 6px;padding-left:2px;border-left:3px solid #2563eb;padding-left:8px}
 .ev-card>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:16px}.ev-card>summary::-webkit-details-marker{display:none}.ev-card>summary::after{content:"開く ▼";flex-shrink:0;font-size:12px;font-weight:700;color:#2563eb;background:#eef4ff;border:1px solid #c7d7fe;border-radius:999px;padding:4px 10px;margin-left:4px}.ev-card[open]>summary::after{content:"閉じる ▲";color:#475467;background:#f2f4f7;border-color:#e4e7ec}.ev-card>summary:active{opacity:.7}.ev-card .ev-nm{flex:1;min-width:0}.ev-card .ev-per{font-size:12px;color:#667085;font-weight:400;white-space:nowrap}.ev-card[open]>summary{margin-bottom:8px}
 .ev-card .rp-row>span:first-child{white-space:nowrap;margin-right:12px;flex-shrink:0}.ev-card .rp-row>span:last-child{text-align:right;min-width:0;overflow-wrap:anywhere}
-.ph-row{display:flex;align-items:center;gap:10px;margin:8px 0}.ph-lab{width:92px;font-size:14px;font-weight:600}.ph-box{flex:1;min-height:56px;display:flex;align-items:center}.ph-box img{max-height:90px;max-width:100%;border-radius:8px;border:1px solid #e4e7ec}.ph-btn{font-size:13px;padding:8px 10px;border-radius:10px;background:#eef4ff;color:#2563eb;font-weight:700;cursor:pointer;white-space:nowrap}.rp-ph{display:flex;gap:10px;flex-wrap:wrap}.rp-ph a{flex:1;min-width:120px;text-align:center;font-size:12px;color:#667085}.rp-ph img{width:100%;max-height:260px;object-fit:contain;border-radius:8px;border:1px solid #e4e7ec;background:#f9fafb}
+.ph-row{display:flex;align-items:center;gap:10px;margin:8px 0}.ph-lab{width:110px;font-size:14px;font-weight:600}.ph-box{flex:1;min-height:56px;display:flex;align-items:center}.ph-box img{max-height:90px;max-width:100%;border-radius:8px;border:1px solid #e4e7ec}.ph-btn{font-size:13px;padding:8px 10px;border-radius:10px;background:#eef4ff;color:#2563eb;font-weight:700;cursor:pointer;white-space:nowrap}.rp-ph{display:flex;gap:10px;flex-wrap:wrap}.rp-ph a{flex:1;min-width:120px;text-align:center;font-size:12px;color:#667085}.rp-ph img{width:100%;max-height:260px;object-fit:contain;border-radius:8px;border:1px solid #e4e7ec;background:#f9fafb}
 .kio{background:#f2f4f7!important;color:#667085!important}
 .co-hide{display:none!important}
 .ev-tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#eef4ff;color:#2563eb;margin-left:6px;font-weight:600}
@@ -245,12 +245,12 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <details class="sec" id="secCntWrap"><summary>カウンター<span class="sv" id="svCnt"></span></summary><div class="secbody" id="secCnt"></div></details>
 <details class="sec"><summary>シフト<span class="sv" id="svMsg"></span></summary><div class="secbody"><p class="autonote hide" id="msgNote">oplusのシフトを仮で入れています。実際と違う場合は直してください。</p><div id="shiftTable" class="shtable"></div><button type="button" id="shiftAdd" class="shadd">＋ 1人追加</button><textarea id="message" class="hide"></textarea><h4 class="shoh">シフト以外の勤務</h4><div id="shiftOther" class="shtable"></div><button type="button" id="otherAdd" class="shadd">＋ シフト以外の勤務を追加</button><div id="shiftSum" class="shiftsum hide" style="margin-top:10px"></div></div></details>
 <details class="sec hide" id="secPhotoWrap" open><summary>写真（日計レポート・入金レシート）<span class="sv" id="svPhoto"></span></summary><div class="secbody">
-<div class="ph-row"><div class="ph-lab">日計レポート</div><div class="ph-box" id="phBox_nikkei"></div><label class="ph-btn">📷 撮る・選ぶ<input type="file" accept="image/*" class="ph-in" data-k="nikkei" hidden></label></div>
-<div class="ph-row"><div class="ph-lab">入金レシート</div><div class="ph-box" id="phBox_deposit"></div><label class="ph-btn">📷 撮る・選ぶ<input type="file" accept="image/*" class="ph-in" data-k="deposit" hidden></label></div>
+<div class="ph-row"><div class="ph-lab">日計レポート＋入金レシート</div><div class="ph-box" id="phBox_nikkei"></div><label class="ph-btn">📷 撮る・選ぶ<input type="file" accept="image/*" class="ph-in" data-k="nikkei" hidden></label></div>
+<div class="ph-row"><div class="ph-lab" style="color:#98a2b3">追加の写真（必要なら）</div><div class="ph-box" id="phBox_deposit"></div><label class="ph-btn">📷 撮る・選ぶ<input type="file" accept="image/*" class="ph-in" data-k="deposit" hidden></label></div>
 <div class="row2" style="margin-top:6px"><label>現金売上（円）<input type="number" id="cashSales" min="0" inputmode="numeric" placeholder="日計レポートの現金"></label><label>現金件数<input type="number" id="cashCount" min="0" inputmode="numeric"></label></div>
 <label>入金額（円）<input type="number" id="depositAmt" min="0" inputmode="numeric" placeholder="空欄なら写真から自動で読み取ります"></label>
 <div id="cashChk" class="autonote"></div>
-<p class="autonote" id="phMsg">写真は送信（または一時保存）で保存されます。</p></div></details>
+<p class="autonote" id="phMsg">日計レポートと入金レシートを並べて1枚で撮ってください。送信すると、O:derの売上と一緒に売上報告のグループLINEに送られます。</p></div></details>
 <details class="sec"><summary>本日の営業状況<span class="sv" id="svNote"></span></summary><div class="secbody"><textarea id="note" rows="3"></textarea></div></details>
 </div>
 <button class="submit" type="submit" id="btn">送信</button>
@@ -1244,6 +1244,11 @@ document.getElementById("f").addEventListener("submit",function(e){
   var sm=document.getElementById("summary");sm.innerHTML="";
   rows.forEach(function(r){var dt=document.createElement("dt");dt.textContent=r[0];var dd=document.createElement("dd");dd.textContent=r[1];sm.appendChild(dt);sm.appendChild(dd);});
   msgEl.textContent="";document.getElementById("doneTitle").textContent=draft?"一時保存しました":"入力完了です";
+  if(!draft&&PHOTO_STORES.indexOf(String(body.store_id))>=0&&body.photos&&Object.keys(body.photos).some(function(k){return body.photos[k];})){
+   var old=document.getElementById("lineMsg");if(old)old.remove();var lm=document.createElement("p");lm.id="lineMsg";lm.className="autonote";lm.textContent="グループLINEへの送信を確認中…";document.getElementById("done").appendChild(lm);
+   fetch(SB_URL+"/functions/v1/post-sales-report",{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json"},body:JSON.stringify({store_id:body.store_id,date:body.sales_date})})
+   .then(function(r){return r.json();}).then(function(j){lm.textContent=j.ok&&!j.skipped?"✓ 売上報告のグループLINEに送りました。":j.skipped==="already"?"グループLINEにはもう送ってあります。":j.skipped==="waiting_kiosk"?"O:derの売上の取り込みが終わったら、自動でグループLINEに送ります。":"グループLINEには、写真が上がってから送ります。";})
+   .catch(function(){lm.textContent="グループLINEに送れませんでした。管理者に連絡してください。";});}
   buildDetail();
   document.getElementById("formArea").style.display="none";
   document.getElementById("done").style.display="block";
