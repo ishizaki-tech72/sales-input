@@ -767,8 +767,8 @@ function loadEvents(){
   var prevOf=function(e){
    var same=evs.filter(function(o){return o.id!==e.id&&o.name.trim()===e.name.trim()&&o.start_date<e.start_date&&o.res.days;}).pop();
    var rg=function(a,b){return a.slice(0,4)+"年 "+md(a)+(b>a?"〜"+md(b):"");};
-   if(same)return {label:rg(same.rows[0].sales_date,same.rows[same.rows.length-1].sales_date),r:same.res};
-   var l=loose[e.name.trim()];if(l){l=l.filter(function(x){return x.sales_date<e.start_date;});if(l.length)return {label:rg(l[0].sales_date,l[l.length-1].sales_date),r:agg(l)};}
+   if(same)return {label:rg(same.rows[0].sales_date,same.rows[same.rows.length-1].sales_date),r:same.res,rows:same.rows};
+   var l=loose[e.name.trim()];if(l){l=l.filter(function(x){return x.sales_date<e.start_date;});if(l.length)return {label:rg(l[0].sales_date,l[l.length-1].sales_date),r:agg(l),rows:l.map(function(x){return Object.assign({wx:x.weather_lunch||x.weather_dinner||null},x);})};}
    return null;};
   var card=function(e){
    var days=Math.round((new Date(e.end_date)-new Date(e.start_date))/86400000)+1;
@@ -789,13 +789,15 @@ function loadEvents(){
      ((x.items||[]).length?'<details><summary style="font-size:12px;color:#2563eb;cursor:pointer">原価の内訳</summary>'+(x.items||[]).map(function(it){return '<div class="mn-it"><span>'+esc(it.name)+(it.qty!=null&&it.qty!=1?' ×'+it.qty:'')+'</span><span>'+yen((Number(it.qty)||0)*(Number(it.unit_cost)||0))+'</span></div>';}).join("")+'</details>':'')+'</div></div>';});
     if(evCanEdit())h+='<button type="button" class="shadd mn-add" data-ev="'+e.id+'" style="margin-top:6px">＋ ラーメンを追加（写真・原価）</button>';}
    if(e.note)h+='<p class="rp-text" style="margin:8px 0 0">'+esc(e.note)+'</p>';
+   var f=function(n){return n==null?"":Number(n).toLocaleString("ja-JP");};
+   var wi=function(x){if(!x.wx)return "";var m=WX.filter(function(w){return w[0]===x.wx;})[0];return '<span title="'+esc(x.wx)+'">'+(m?m[1]:esc(x.wx))+'</span>'+(x.tmax!=null?'<div class="wx" style="font-size:10px;color:#98a2b3">'+Math.round(x.tmax)+'/'+Math.round(x.tmin)+'℃</div>':'');};
+   var tbl=function(rows,R){var t='<table class="sm-table" style="margin-top:6px"><thead><tr><th>日付</th><th style="text-align:center">天気</th><th>杯数</th><th>売上</th><th>トッピング</th></tr></thead><tbody>';
+    rows.forEach(function(x){t+='<tr><td>'+md(x.sales_date)+'</td><td style="text-align:center">'+wi(x)+'</td><td>'+f(evCups(x))+'</td><td>'+f(x.amount)+'</td><td>'+(x.amount!=null?f(evTop(x)):"")+'</td></tr>';});
+    return t+'<tr class="total"><td>合計</td><td></td><td>'+f(R.cups)+'</td><td>'+f(R.amt)+'</td><td>'+(R.amt!=null?f(R.top):"")+'</td></tr></tbody></table>';};
+   if(pv&&pv.rows&&pv.rows.length&&!e.rows.length)h+='<h4 style="margin:12px 0 0;font-size:14px">前回の日別（'+pv.label+'）</h4>'+tbl(pv.rows,pv.r);
    if(e.rows.length){
     var R=e.res;
-    var f=function(n){return n==null?"":Number(n).toLocaleString("ja-JP");};
-    var wi=function(x){if(!x.wx)return "";var m=WX.filter(function(w){return w[0]===x.wx;})[0];return '<span title="'+esc(x.wx)+'">'+(m?m[1]:esc(x.wx))+'</span>'+(x.tmax!=null?'<div class="wx" style="font-size:10px;color:#98a2b3">'+Math.round(x.tmax)+'/'+Math.round(x.tmin)+'℃</div>':'');};
-    h+='<table class="sm-table" style="margin-top:10px"><thead><tr><th>日付</th><th style="text-align:center">天気</th><th>杯数</th><th>売上</th><th>トッピング</th></tr></thead><tbody>';
-    e.rows.forEach(function(x){h+='<tr><td>'+md(x.sales_date)+'</td><td style="text-align:center">'+wi(x)+'</td><td>'+f(evCups(x))+'</td><td>'+f(x.amount)+'</td><td>'+(x.amount!=null?f(evTop(x)):"")+'</td></tr>';});
-    h+='<tr class="total"><td>合計</td><td></td><td>'+f(R.cups)+'</td><td>'+f(R.amt)+'</td><td>'+(R.amt!=null?f(R.top):"")+'</td></tr></tbody></table>';
+    h+='<div style="margin-top:10px"></div>'+tbl(e.rows,R);
     if(e.forecast_cups&&R.cups!=null&&e.end_date<today)h+=row("予測との差",(R.cups>=e.forecast_cups?"+":"")+(R.cups-e.forecast_cups).toLocaleString("ja-JP")+"杯（"+Math.round(R.cups/e.forecast_cups*100)+"%）");
    }
    h+=stkBlock(e);
