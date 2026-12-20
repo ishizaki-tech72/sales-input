@@ -248,7 +248,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <div class="ph-row"><div class="ph-lab">日計レポート</div><div class="ph-box" id="phBox_nikkei"></div><label class="ph-btn">📷 撮る・選ぶ<input type="file" accept="image/*" class="ph-in" data-k="nikkei" hidden></label></div>
 <div class="ph-row"><div class="ph-lab">入金レシート</div><div class="ph-box" id="phBox_deposit"></div><label class="ph-btn">📷 撮る・選ぶ<input type="file" accept="image/*" class="ph-in" data-k="deposit" hidden></label></div>
 <div class="row2" style="margin-top:6px"><label>現金売上（円）<input type="number" id="cashSales" min="0" inputmode="numeric" placeholder="日計レポートの現金"></label><label>現金件数<input type="number" id="cashCount" min="0" inputmode="numeric"></label></div>
-<label>入金額（円）<input type="number" id="depositAmt" min="0" inputmode="numeric" placeholder="入金レシートの金額"></label>
+<label>入金額（円）<input type="number" id="depositAmt" min="0" inputmode="numeric" placeholder="空欄なら写真から自動で読み取ります"></label>
 <div id="cashChk" class="autonote"></div>
 <p class="autonote" id="phMsg">写真は送信（または一時保存）で保存されます。</p></div></details>
 <details class="sec"><summary>本日の営業状況<span class="sv" id="svNote"></span></summary><div class="secbody"><textarea id="note" rows="3"></textarea></div></details>
