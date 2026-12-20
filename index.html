@@ -77,6 +77,8 @@ button.draftbtn:active{transform:translateY(1px);box-shadow:0 2px 4px rgba(31,36
 .cp-table .wx{font-size:11px;color:#98a2b3;font-weight:400}
 .cp-wrap{overflow-x:auto}
 .cp-table th.grp{text-align:center;color:#1f2430}
+.cp-table td:first-child,.cp-table th:first-child{text-align:left;padding-left:8px}
+.cp-table td:first-child .wx{font-size:13px;letter-spacing:1px}
 .sec{border:1px solid #d5d9e0;border-radius:12px;margin:12px 0;background:#fff}
 .sec>summary{list-style:none;cursor:pointer;padding:14px 14px;font-weight:700;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .sec>summary::-webkit-details-marker{display:none}
@@ -625,7 +627,7 @@ function loadCompare(){
   var h='<table class="cp-table"><thead><tr><th class="grp" colspan="3">'+y+'年</th><th class="grp" colspan="2">'+(y-1)+'年（同じ曜日）</th></tr><tr><th>日付</th><th>売上</th><th>客数</th><th>売上</th><th>客数</th></tr></thead><tbody>';
   for(var d=new Date(s);d<=e;d=addDays(d,1)){
    var l=addDays(d,-364),a=A[ymd(d)],b=B[ymd(l)];
-   var wx=function(r){return r&&(r.weather_lunch||r.weather_dinner)?(r.weather_lunch||"—")+"/"+(r.weather_dinner||"—"):"";};
+   var ic=function(w){if(!w)return "";var f=WX.filter(function(x){return x[0]===w;})[0];return f?f[1]:w;};var wx=function(r){return r&&(r.weather_lunch||r.weather_dinner)?(ic(r.weather_lunch)||"—")+(ic(r.weather_dinner)||"—"):"";};
    var cls=function(x){return x.getDay()===0?"sun":x.getDay()===6?"sat":"";};
    if(a){ta+=a.amount;ga+=a.guests;if(b){tbm+=b.amount;}}if(b){tb+=b.amount;gb+=b.guests;}
    var wa=wx(a),wb=wx(b);
