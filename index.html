@@ -277,6 +277,12 @@ function optTxt(id){var v=document.getElementById(id).value.trim();return v===""
 var CONF={};
 var WX=[["晴れ","☀️"],["晴れ時々くもり","🌤️"],["雨","☔"],["強風","🌬️"],["くもり","☁️"],["雪","⛄"],["雷","⚡"],["","✕"]];
 var wxSel={lunch:"",dinner:""};
+var OPSTAFF=[],OPMAP={"1":"花道庵東京駅","2":"百庵","3":"MISO HANAMICHI 本店","4":"MISO HANAMICHI 三田","5":"川崎平間店","6":"イベント"};
+function loadOplusStaff(){fetch(SB_URL+"/rest/v1/oplus_staff?select=name,store_name&order=name",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}}).then(function(r){return r.ok?r.json():[];}).then(function(l){OPSTAFF=l||[];if(SH.rows.length)shRender();}).catch(function(){});}
+function shNameOpts(v){var here=OPMAP[storeEl.value],a=[],b=[];OPSTAFF.forEach(function(x){(x.store_name===here?a:b).push(x.name);});
+ var all=a.concat(b),o='<option value="">選択</option>';if(v&&all.indexOf(v)<0)o+='<option selected>'+esc(v)+'</option>';
+ var g=function(lab,L){if(!L.length)return "";return '<optgroup label="'+lab+'">'+L.map(function(n){return '<option'+(n===v?" selected":"")+'>'+esc(n)+'</option>';}).join("")+'</optgroup>';};
+ return o+g("この店",a)+g("ほかの店",b);}
 function loadStores(){
 fetch(SB_URL+"/rest/v1/stores?select=id,sales_channels,sales_taxes,vendors,counters,wage_per_hour,lat,lon,break_rules",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
  .then(function(r){return r.json();}).then(function(l){l.forEach(function(x){CONF[x.id]=x;});if(storeEl.value)buildDetail();}).catch(function(){});
@@ -372,7 +378,7 @@ function shRender(){
  var box=document.getElementById("shiftTable");
  box.classList.toggle("auto",SH.auto);
  box.innerHTML=(SH.rows.length?'<div class="shhead"><span>名前</span><span>開始</span><span>終了</span><span>休憩分</span><span>時間</span><span></span></div>':'')+SH.rows.map(function(r,i){var h=shHours(r);
-  return '<div class="shrow" data-i="'+i+'"><input class="shname" data-f="name" placeholder="名前" value="'+esc(r.name||"")+'">'+
+  return '<div class="shrow" data-i="'+i+'"><select class="shname" data-f="name">'+shNameOpts(r.name||"")+'</select>'+
    '<select class="shtime" data-f="from">'+shOpts(r.from,"--")+'</select><select class="shtime" data-f="to">'+shOpts(r.to,"--")+'</select>'+
    '<select class="shb" data-f="brk">'+shBrkOpts(r.brk)+'</select>'+
    '<span class="shh'+(h==null?' bad':'')+'">'+(h==null?'?':(Math.round(h*100)/100))+'</span><button type="button" class="shdel" data-del="'+i+'" aria-label="削除">×</button></div>';}).join("");
@@ -759,7 +765,7 @@ function showApp(){
  var mine=document.querySelectorAll(".storebtn");
  mine.forEach(function(b){b.classList.toggle("hide",ME.role!=="admin"&&ME.stores.indexOf(b.dataset.id)<0);});
  screen("app");
- if(!STARTED){STARTED=true;loadStaff();loadStores();loadList();
+ if(!STARTED){STARTED=true;loadStaff();loadStores();loadList();loadOplusStaff();
   var vis=Array.prototype.filter.call(mine,function(b){return !b.classList.contains("hide");});
   if(vis.length===1)vis[0].click();
   var hm=/^#report:(\d*):([\d-]*)$/.exec(location.hash);
