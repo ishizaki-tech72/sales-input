@@ -221,6 +221,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <p id="detailHint" class="rp-note">店舗を選ぶと入力欄が出ます。</p>
 <div id="detailArea" class="hide">
 <p id="existNote" class="rp-note"></p>
+<div id="evToday" class="hide" style="background:#eef4ff;border-radius:12px;padding:10px 12px;margin:6px 0 10px;font-size:14px;line-height:1.6"></div>
 <label id="eventWrap" class="hide">イベント名<input type="text" id="eventName" placeholder="例：〇〇ラーメンフェス"></label><p id="coNote" class="autonote hide">イベントは「カウンター」の杯数だけ入力してください（青森エルムは売上も入力）。</p>
 <details class="sec" id="secSalesWrap" open><summary><span id="salesTitle">売上（税込）</span><span class="sv" id="svSales">¥0</span></summary><div class="secbody" id="secSales"></div></details>
 <details class="sec" id="secLunchWrap"><summary>半日売上（15時まで・税込）<span class="sv" id="svHalf">昼 ¥0 / 夜 ¥0</span></summary><div class="secbody" id="secLunch"></div></details>
@@ -577,9 +578,34 @@ function recalc(){
 document.addEventListener("input",function(e){if(e.target.closest("#detailArea"))recalc();});
 document.addEventListener("change",function(e){if(e.target.name==="lmode")recalc();});
 function setAmt(g,k,t,v){var el=document.querySelector('#detailArea .amt[data-g="'+g+'"][data-k="'+k+'"][data-t="'+t+'"]');if(el&&v)el.value=v;return !!el;}
+function evTodayPick(e,dt){
+ var box=document.getElementById("evToday"),W=["日","月","火","水","木","金","土"],en=document.getElementById("eventName");
+ if(!e){box.classList.add("hide");box.innerHTML="";return;}
+ var n=Math.round((new Date(dt)-new Date(e.start_date))/86400000)+1,all=Math.round((new Date(e.end_date)-new Date(e.start_date))/86400000)+1,fc=(e.forecast_daily||{})[dt];
+ if(!en.value.trim()){en.value=e.name;evModeApply();}
+ var h='📅 <b>'+esc(e.name)+'</b>（'+n+'日目／全'+all+'日）';
+ if(fc!=null)h+='<br>この日の予測：<b>'+Number(fc).toLocaleString("ja-JP")+'杯</b>';
+ if(e.place)h+='<br>場所：<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.place.replace(/[（(].*?[）)]/g,"").trim())+'" target="_blank" rel="noopener" style="color:#2563eb">'+esc(e.place)+'</a>';
+ if(e.hotel&&!/^なし/.test(e.hotel))h+='<br>ホテル：<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.hotel.replace(/[（(].*?[）)]/g,"").trim())+'" target="_blank" rel="noopener" style="color:#2563eb">'+esc(e.hotel)+'</a>';
+ if(e.members&&e.members.length)h+='<br>メンバー：'+esc(e.members.join("、"));
+ box.innerHTML=h;box.classList.remove("hide");
+ var c=document.querySelector('#detailArea .cnt[data-k="17"]');if(c&&fc!=null)c.placeholder="予測 "+fc;}
+function evToday(sid,dt){
+ var box=document.getElementById("evToday");box.classList.add("hide");box.innerHTML="";
+ if(!isSimple(sid)||!dt)return;
+ sbGet("events?select=*&start_date=lte."+dt+"&end_date=gte."+dt+"&order=start_date").then(function(l){
+  if(storeEl.value!==sid||dateEl.value!==dt)return;
+  if(l.length<=1){evTodayPick(l[0],dt);return;}
+  var cur=document.getElementById("eventName").value.trim(),hit=l.filter(function(e){return e.name===cur;})[0];
+  if(hit){evTodayPick(hit,dt);return;}
+  box.innerHTML='📅 この日のイベントを選んでください<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+l.map(function(e,i){return '<button type="button" class="shadd" data-i="'+i+'">'+esc(e.name)+'</button>';}).join("")+'</div>';
+  box.classList.remove("hide");
+  box.querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){document.getElementById("eventName").value="";evTodayPick(l[Number(b.dataset.i)],dt);});});
+ }).catch(function(){});}
 function prefill(){
  var sid=storeEl.value,dt=dateEl.value,note=document.getElementById("existNote");note.textContent="";
  if(!sid||!dt)return;
+ evToday(sid,dt);
  fetch(SB_URL+"/rest/v1/daily_sales?select=*&store_id=eq."+sid+"&sales_date=eq."+dt,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
  .then(function(r){return r.json();}).then(function(l){
   if(storeEl.value!==sid||dateEl.value!==dt)return;
