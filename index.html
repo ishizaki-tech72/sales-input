@@ -284,7 +284,7 @@ var CONF={};
 var WX=[["晴れ","☀️"],["晴れ時々くもり","🌤️"],["雨","☔"],["強風","🌬️"],["くもり","☁️"],["雪","⛄"],["雷","⚡"],["","✕"]];
 var wxSel={lunch:"",dinner:""};
 var OPSTAFF=[],OPMAP={"1":"花道庵東京駅","2":"百庵","3":"MISO HANAMICHI 本店","4":"MISO HANAMICHI 三田","5":"川崎平間店","6":"イベント"};
-function loadOplusStaff(){fetch(SB_URL+"/rest/v1/oplus_staff?select=name,store_name&order=name",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}}).then(function(r){return r.ok?r.json():[];}).then(function(l){OPSTAFF=l||[];if(SH.rows.length)shRender();}).catch(function(){});}
+function loadOplusStaff(){fetch(SB_URL+"/rest/v1/oplus_staff?select=name,store_name&order=name",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}}).then(function(r){return r.ok?r.json():[];}).then(function(l){OPSTAFF=l||[];if(SH.rows.length||SH.other.length){SH.rows.forEach(function(r){r.name=shMatchName(r.name);});SH.other.forEach(function(o){if(o.name)o.name=shMatchName(o.name);});shRender();}}).catch(function(){});}
 function shNameOpts(v){var here=OPMAP[storeEl.value],a=[],b=[];OPSTAFF.forEach(function(x){(x.store_name===here?a:b).push(x.name);});
  var all=a.concat(b),o='<option value="">選択</option>';if(v&&all.indexOf(v)<0)o+='<option selected>'+esc(v)+'</option>';
  var g=function(lab,L){if(!L.length)return "";return '<optgroup label="'+lab+'">'+L.map(function(n){return '<option'+(n===v?" selected":"")+'>'+esc(n)+'</option>';}).join("")+'</optgroup>';};
