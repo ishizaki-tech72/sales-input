@@ -143,6 +143,8 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 .userbar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#667085;margin-bottom:12px}
 .userbar button{font-size:13px;padding:6px 10px;border:1px solid #d5d9e0;border-radius:8px;background:#fff;color:#1f2430;cursor:pointer}
 .ev-h{font-size:15px;margin:18px 0 8px;color:#475467}
+.ev-year{font-size:14px;color:#475467;margin:14px 0 6px;padding-left:2px;border-left:3px solid #2563eb;padding-left:8px}
+.ev-card>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:16px}.ev-card>summary::-webkit-details-marker{display:none}.ev-card>summary::after{content:"▼";font-size:11px;color:#98a2b3;margin-left:4px}.ev-card[open]>summary::after{content:"▲"}.ev-card .ev-nm{flex:1;min-width:0}.ev-card .ev-per{font-size:12px;color:#667085;font-weight:400;white-space:nowrap}.ev-card[open]>summary{margin-bottom:8px}
 .co-hide{display:none!important}
 .ev-tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#eef4ff;color:#2563eb;margin-left:6px;font-weight:600}
 .ev-tag.ng{background:#fdecec;color:#d9534f}.ev-tag.ok{background:#e8f6ee;color:#15803d}
@@ -779,7 +781,8 @@ function loadEvents(){
   var card=function(e){
    var days=Math.round((new Date(e.end_date)-new Date(e.start_date))/86400000)+1;
    var mem=e.members||[],need=e.required_staff;
-   var h='<div class="rp-sec"><h3 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>'+esc(e.name)+(e.style?'<span class="ev-tag">'+esc(e.style)+'</span>':'')+'</span>'+(evCanEdit()?'<button type="button" class="ev-edit" data-id="'+e.id+'">編集</button>':'')+'</h3>';
+   EV.open=EV.open||{};
+   var h='<details class="rp-sec ev-card" data-id="'+e.id+'"'+(EV.open[e.id]?' open':'')+'><summary><span class="ev-nm">'+esc(e.name)+(e.style?'<span class="ev-tag">'+esc(e.style)+'</span>':'')+'</span><span class="ev-per">'+md(e.start_date)+(days>1?'〜'+md(e.end_date):'')+'</span></summary>'+(evCanEdit()?'<div style="text-align:right;margin:6px 0"><button type="button" class="ev-edit" data-id="'+e.id+'">編集</button></div>':'');
    h+=row("期間",e.start_date.slice(0,4)+"年 "+md(e.start_date)+(days>1?"〜"+md(e.end_date):"")+"（"+days+"日）");
    h+=row("必要人数",need!=null?need+"人"+(need>mem.length?'<span class="ev-tag ng">'+(need-mem.length)+'人足りません</span>':'<span class="ev-tag ok">OK</span>'):'<span class="rp-empty">—</span>');
    h+=row("メンバー",mem.length?esc(mem.join("、")):'<span class="rp-empty">未定</span>');
@@ -815,13 +818,15 @@ function loadEvents(){
    }
    h+=stkBlock(e);
    if(ME&&ME.role==="admin")h+=finBlock(e,mn);
-   return h+'</div>';};
+   return h+'</details>';};
+  var byYear=function(list){var out="",cy=null;list.forEach(function(e){var y=e.start_date.slice(0,4);if(y!==cy){cy=y;out+='<h3 class="ev-year">'+y+'年</h3>';}out+=card(e);});return out;};
   var up=evs.filter(function(e){return e.end_date>=today;}),past=evs.filter(function(e){return e.end_date<today;}).reverse();
-  var h='<h2 class="ev-h">これからのイベント</h2>'+(up.length?up.map(card).join(""):'<p class="rp-note">登録されたイベントはありません。</p>');
-  if(past.length)h+='<h2 class="ev-h">終わったイベント</h2>'+past.map(card).join("");
+  var h='<h2 class="ev-h">これからのイベント</h2>'+(up.length?byYear(up):'<p class="rp-note">登録されたイベントはありません。</p>');
+  if(past.length)h+='<h2 class="ev-h">終わったイベント</h2>'+byYear(past);
   var lk=Object.keys(loose);
   if(lk.length){h+='<h2 class="ev-h">登録していないイベントの売上</h2>';lk.sort(function(a,b){return loose[a][loose[a].length-1].sales_date<loose[b][loose[b].length-1].sales_date?1:-1;}).forEach(function(k){var r=loose[k],R=agg(r);h+='<div class="rp-sec"><h3>'+esc(k)+'</h3>'+row("期間",r[0].sales_date.slice(0,4)+"年 "+md(r[0].sales_date)+(r.length>1?"〜"+md(r[r.length-1].sales_date):"")+"（"+r.length+"日）")+(R.cups!=null?row("杯数",num(R.cups,"杯")):"")+row("売上合計",yen(R.amt),true)+row("トッピング",yen(R.top))+row("客数",num(R.g,"人"))+'</div>';});}
   body.innerHTML=h;
+  body.querySelectorAll("details.ev-card").forEach(function(d){d.addEventListener("toggle",function(){EV.open[d.dataset.id]=d.open;});});
   body.querySelectorAll(".stk-ed").forEach(function(b){b.addEventListener("click",function(){stkOpen(EV.list.filter(function(x){return String(x.id)===b.dataset.id;})[0]);});});
   body.querySelectorAll(".fin-ed").forEach(function(b){b.addEventListener("click",function(){finOpen(EV.list.filter(function(x){return String(x.id)===b.dataset.id;})[0]);});});
   body.querySelectorAll(".mn-add").forEach(function(b){b.addEventListener("click",function(){mnOpen({event_id:Number(b.dataset.ev),items:[]});});});
