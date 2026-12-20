@@ -837,7 +837,7 @@ function loadEvents(){
     if(Object.keys(fd).length||pr.length){
      var t='<h4 style="margin:12px 0 0;font-size:14px">日ごとの杯数予測'+(pr.length?'と前回（'+pv.label+'）':'')+'</h4><table class="sm-table" style="margin-top:6px"><thead><tr><th>日</th><th>日付</th><th>予測</th><th>仕込み<br>完了日</th>'+(pr.length?'<th>前回</th><th style="text-align:center">天気</th><th>前回杯数</th>':'')+'</tr></thead><tbody>';
      for(var i=0;i<n;i++){var d=dl[i],p=pr[i],v=d&&fd[d]!=null?fd[d]:null,c=p?evCups(p):null;if(v!=null)fs+=v;if(c!=null)ps+=c;
-      var pd=d?(e.prep_done||{})[d]:null,pcell=!d?'':evCanEdit()?'<input type="date" class="prep-d" data-ev="'+e.id+'" data-day="'+d+'" value="'+(pd||'')+'" style="width:118px;padding:2px 4px;font-size:12px'+(pd?';background:#e8f6ee':'')+'">':(pd?'<span style="color:#15803d">✓ '+md(pd)+'</span>':'<span class="rp-empty">未</span>');
+      var pd=d?(e.prep_done||{})[d]:null,pcell=!d?'':evCanEdit()?'<button type="button" class="prep-b" data-ev="'+e.id+'" data-day="'+d+'" style="font-size:12px;padding:3px 8px;border-radius:8px;border:1px solid '+(pd?'#15803d;background:#e8f6ee;color:#15803d':'#d0d5dd;background:#fff;color:#475467')+'">'+(pd?'✓ '+md(pd):'＋ 入力')+'</button>':(pd?'<span style="color:#15803d">✓ '+md(pd)+'</span>':'<span class="rp-empty">未</span>');
       t+='<tr><td>'+(i+1)+'日目</td><td>'+(d?md(d):'')+'</td><td>'+f(v)+'</td><td>'+pcell+'</td>'+(pr.length?'<td>'+(p?md(p.sales_date):'')+'</td><td style="text-align:center">'+(p?wi(p):'')+'</td><td>'+f(c)+'</td>':'')+'</tr>';}
      t+='<tr class="total"><td>合計</td><td></td><td>'+(Object.keys(fd).length?f(fs):'')+'</td><td></td>'+(pr.length?'<td></td><td></td><td>'+f(ps)+'</td>':'')+'</tr></tbody></table>';
      h+=t;}}
@@ -856,10 +856,16 @@ function loadEvents(){
   var lk=Object.keys(loose);
   if(lk.length){h+='<h2 class="ev-h">登録していないイベントの実績</h2>';lk.sort(function(a,b){return loose[a][loose[a].length-1].sales_date<loose[b][loose[b].length-1].sales_date?1:-1;}).forEach(function(k){var r=loose[k],R=agg(r);h+='<div class="rp-sec"><h3>'+esc(k)+'</h3>'+row("期間",r[0].sales_date.slice(0,4)+"年 "+md(r[0].sales_date)+(r.length>1?"〜"+md(r[r.length-1].sales_date):"")+"（"+r.length+"日）")+(R.cups!=null?row("杯数",num(R.cups,"杯")):"")+(evShowAmt(k)?row("売上合計",yen(R.amt),true)+row("トッピング",yen(R.top))+row("客数",num(R.g,"人")):"")+'</div>';});}
   body.innerHTML=h;
-  body.querySelectorAll(".prep-d").forEach(function(inp){inp.addEventListener("change",function(){
-   var e=EV.list.filter(function(x){return String(x.id)===inp.dataset.ev;})[0];if(!e)return;
-   var o=Object.assign({},e.prep_done||{});if(inp.value)o[inp.dataset.day]=inp.value;else delete o[inp.dataset.day];
-   inp.disabled=true;sbSend("PATCH","events?id=eq."+e.id,{prep_done:o}).then(function(){e.prep_done=o;inp.disabled=false;inp.style.background=inp.value?"#e8f6ee":"";}).catch(function(err){inp.disabled=false;alert("保存できませんでした: "+err.message);});});});
+  body.querySelectorAll(".prep-b").forEach(function(btn){btn.addEventListener("click",function(){
+   var e=EV.list.filter(function(x){return String(x.id)===btn.dataset.ev;})[0];if(!e)return;
+   var day=btn.dataset.day,cur=(e.prep_done||{})[day]||"",td=btn.parentNode;
+   td.innerHTML='<input type="date" value="'+cur+'" style="width:130px;padding:2px 4px;font-size:12px"><div style="display:flex;gap:4px;margin-top:4px"><button type="button" data-a="ok" style="font-size:12px;padding:2px 8px">保存</button>'+(cur?'<button type="button" data-a="del" style="font-size:12px;padding:2px 8px">消す</button>':'')+'<button type="button" data-a="no" style="font-size:12px;padding:2px 8px">やめる</button></div>';
+   var inp=td.querySelector("input");
+   var save=function(v){var o=Object.assign({},e.prep_done||{});if(v)o[day]=v;else delete o[day];
+    sbSend("PATCH","events?id=eq."+e.id,{prep_done:o}).then(function(){e.prep_done=o;loadEvents();}).catch(function(err){alert("保存できませんでした: "+err.message);});};
+   td.querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){
+    if(b.dataset.a==="ok"){if(!inp.value){alert("日付を選んでください");return;}save(inp.value);}
+    else if(b.dataset.a==="del")save("");else loadEvents();});});});});
   body.querySelectorAll("details.ev-card").forEach(function(d){d.addEventListener("toggle",function(){EV.open[d.dataset.id]=d.open;});});
   body.querySelectorAll(".stk-ed").forEach(function(b){b.addEventListener("click",function(){stkOpen(EV.list.filter(function(x){return String(x.id)===b.dataset.id;})[0]);});});
   body.querySelectorAll(".fin-ed").forEach(function(b){b.addEventListener("click",function(){finOpen(EV.list.filter(function(x){return String(x.id)===b.dataset.id;})[0]);});});
