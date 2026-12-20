@@ -101,6 +101,7 @@ button.draftbtn:active{transform:translateY(1px);box-shadow:0 2px 4px rgba(31,36
 .shhead{font-size:11px;color:#667085;padding:0 0 4px}.shhead span:nth-child(5){text-align:right}
 .shrow{padding:5px 0;border-top:1px solid #eef0f3}
 .shrow input,.shrow select{margin:0;padding:6px 1px;font-size:12px;min-width:0;width:100%;border-radius:6px;-webkit-appearance:none;appearance:none;text-align:center;background:#f5f6f8;border:1px solid #e3e6eb}
+.shrow .shwork{grid-column:span 2;text-align:left;padding:6px 4px}
 .shrow .shname{text-align:left;padding:6px 4px;font-size:12px;letter-spacing:-.02em}
 .shtable.auto .shrow input,.shtable.auto .shrow select{color:#98a2b3;border-style:dashed;background:#fbfcfd}
 .shh{text-align:right;font-weight:700;font-size:12px}.shh.bad{color:#d9534f}
@@ -361,6 +362,7 @@ function shParse(text){
  var rows=[],memo=[];
  var other=[];
  (text||"").split(/\n/).map(function(x){return x.trim();}).filter(Boolean).forEach(function(L){
+  if(/^【時】/.test(L)){var q2=L.slice(3).split("｜"),h2=(q2[2]||"").match(/^([\d.]+)h$/);rows.push({name:q2[0]||"",work:q2[1]||"",hrs:h2?Number(h2[1]):0,from:"",to:"",brk:0});return;}
   if(/^【他】/.test(L)){var q=L.slice(3).split("｜"),t3=q[2]||"",hm=t3.match(/^([\d.]+)h$/),hrs=0;if(hm)hrs=Number(hm[1]);else{var tm=t3.split("-");if(tm.length===2){var hh=shHours({from:tm[0],to:tm[1],brk:0});if(hh!=null)hrs=hh;}}other.push({name:q[0]||"",work:q[1]||"",hrs:hrs});return;}
   var z=L.replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248);}).replace(/[：]/g,":").replace(/　/g," ");
   var re=/(?<!\d)(\d{1,2})(?::?(\d{2}))?\s*[-〜~～ー－→]\s*(\d{1,2})(?::?(\d{2}))?(?!\d)/g,ms=[],mm;
@@ -384,9 +386,9 @@ function shOpts(v,ph){var o='<option value="">'+ph+'</option>',has=false;for(var
 function shBrkOpts(v){v=Number(v)||0;var L=[0,15,30,45,60,75,90,105,120,150,180],o="";if(L.indexOf(v)<0)L.push(v);L.sort(function(a,b){return a-b;}).forEach(function(x){o+='<option value="'+x+'"'+(x===v?" selected":"")+'>'+(x?x:"0")+'</option>';});return o;}
 function shHrsOpts(v){v=Number(v)||0;var o='<option value="0">--</option>',has=false;for(var x=0.5;x<=12;x+=0.5){if(x===v)has=true;o+='<option value="'+x+'"'+(x===v?" selected":"")+'>'+x+'時間</option>';}if(v&&!has)o+='<option value="'+v+'" selected>'+v+'時間</option>';return o;}
 function shNorm(v){var z=String(v||"").replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248);}).replace(/[：.]/g,":").replace(/\s/g,"");var m=z.match(/^(\d{1,2})(?::?(\d{2}))?$/);if(!m)return z;var h=+m[1],mi=+(m[2]||0);if(h>29||mi>59)return z;return shFmt(h*60+mi);}
-function shHours(r){if(!/^\d{2}:\d{2}$/.test(r.from||"")||!/^\d{2}:\d{2}$/.test(r.to||""))return null;var a=shTm(r.from.slice(0,2),r.from.slice(3)),b=shTm(r.to.slice(0,2),r.to.slice(3)),span=(b-a+1440)%1440;if(!span)return null;return Math.max(0,span-(Number(r.brk)||0))/60;}
+function shHours(r){if(r&&r.work)return Number(r.hrs)>0?Number(r.hrs):null;if(!/^\d{2}:\d{2}$/.test(r.from||"")||!/^\d{2}:\d{2}$/.test(r.to||""))return null;var a=shTm(r.from.slice(0,2),r.from.slice(3)),b=shTm(r.to.slice(0,2),r.to.slice(3)),span=(b-a+1440)%1440;if(!span)return null;return Math.max(0,span-(Number(r.brk)||0))/60;}
 function shSync(){
- var lines=SH.rows.filter(function(r){return (r.name||"").trim()||r.from||r.to;}).map(function(r){return ((r.name||"").trim()+" "+(r.from||"")+"-"+(r.to||"")+(Number(r.brk)?" 休憩"+Number(r.brk)+"分":" 休憩なし")).trim();});
+ var lines=SH.rows.filter(function(r){return (r.name||"").trim()||r.from||r.to||r.work;}).map(function(r){if(r.work)return "【時】"+(r.name||"")+"｜"+r.work.replace(/[｜\n]/g," ")+"｜"+(Number(r.hrs)||0)+"h";return ((r.name||"").trim()+" "+(r.from||"")+"-"+(r.to||"")+(Number(r.brk)?" 休憩"+Number(r.brk)+"分":" 休憩なし")).trim();});
  SH.other.forEach(function(o){if(!(o.name||o.work||Number(o.hrs)))return;lines.push("【他】"+(o.name||"")+"｜"+(o.work||"").replace(/[｜\n]/g," ")+(Number(o.hrs)?"｜"+Number(o.hrs)+"h":""));});var memo=SH.other.length;
  document.getElementById("message").value=lines.join("\n");
  document.getElementById("svMsg").textContent=SH.rows.length?SH.rows.length+"人"+(memo?"＋"+memo+"件":""):(memo?memo+"件":"");
@@ -395,6 +397,9 @@ function shRender(){
  var box=document.getElementById("shiftTable");
  box.classList.toggle("auto",SH.auto);
  box.innerHTML=(SH.rows.length?'<div class="shhead"><span>名前</span><span>開始</span><span>終了</span><span>休憩分</span><span>時間</span><span></span></div>':'')+SH.rows.map(function(r,i){var h=shHours(r);
+  if(r.work)return '<div class="shrow" data-i="'+i+'"><select class="shname" data-f="name">'+shNameOpts(r.name||"")+'</select>'+
+   '<input class="shwork" data-f="work" value="'+esc(r.work)+'"><select class="shb" data-f="hrs">'+shHrsOpts(r.hrs)+'</select>'+
+   '<span class="shh'+(h==null?' bad':'')+'">'+(h==null?'?':(Math.round(h*100)/100))+'</span><button type="button" class="shdel" data-del="'+i+'" aria-label="削除">×</button></div>';
   return '<div class="shrow" data-i="'+i+'"><select class="shname" data-f="name">'+shNameOpts(r.name||"")+'</select>'+
    '<select class="shtime" data-f="from">'+shOpts(r.from,"--")+'</select><select class="shtime" data-f="to">'+shOpts(r.to,"--")+'</select>'+
    '<select class="shb" data-f="brk">'+shBrkOpts(r.brk)+'</select>'+
@@ -407,7 +412,7 @@ function shRender(){
 }
 function shCalc(){
  var sum=document.getElementById("shiftSum"),hEl=document.getElementById("laborHours"),tot=0,n=0;
- SH.rows.forEach(function(r){var h=shHours(r);if(h!=null){tot+=h;n++;}});
+ var nm={};SH.rows.forEach(function(r){var h=shHours(r);if(h!=null){tot+=h;nm[r.name||("#"+Math.random())]=1;}});n=Object.keys(nm).length;
  var oh=0,on=0;SH.other.forEach(function(o){var h=Number(o.hrs)||0;if(h>0){oh+=h;on++;}});tot+=oh;
  tot=Math.round(tot*100)/100;
  [].forEach.call(document.querySelectorAll("#shiftTable .shrow"),function(el){var r=SH.rows[+el.dataset.i],h=shHours(r),sp=el.querySelector(".shh");sp.textContent=h==null?"?":String(Math.round(h*100)/100);sp.classList.toggle("bad",h==null);});
@@ -426,7 +431,7 @@ document.addEventListener("input",function(e){
  if(e.target.id==="laborHours"){e.target.classList.remove("auto");document.getElementById("shiftNote").classList.add("hide");}
 });
 document.addEventListener("change",function(e){var orw=e.target.closest&&e.target.closest("#shiftOther .shorow");if(orw&&e.target.tagName==="SELECT"){var ff=e.target.dataset.f;SH.other[+orw.dataset.j][ff]=ff==="hrs"?Number(e.target.value)||0:e.target.value;shCalc();}});
-document.addEventListener("change",function(e){var row=e.target.closest&&e.target.closest("#shiftTable .shrow");if(row&&e.target.tagName==="SELECT"){var r=SH.rows[+row.dataset.i],f=e.target.dataset.f;r[f]=f==="brk"?Number(e.target.value)||0:e.target.value;shUnauto();shCalc();}});
+document.addEventListener("change",function(e){var row=e.target.closest&&e.target.closest("#shiftTable .shrow");if(row&&e.target.tagName==="SELECT"){var r=SH.rows[+row.dataset.i],f=e.target.dataset.f;r[f]=(f==="brk"||f==="hrs")?Number(e.target.value)||0:e.target.value;shUnauto();shCalc();}});
 document.addEventListener("focusout",function(e){if(e.target.classList&&e.target.classList.contains("shtime")){var v=shNorm(e.target.value);if(/^\d{2}:\d{2}$/.test(v))e.target.value=v;}});
 document.addEventListener("click",function(e){
  var od=e.target.closest&&e.target.closest("[data-delo]");if(od){SH.other.splice(+od.dataset.delo,1);shRender();return;}
@@ -443,7 +448,8 @@ function autoShift(sid,dt,force){
   if(storeEl.value!==sid||dateEl.value!==dt||!l.length||(!force&&SH.rows.length))return;
   if(force){var hE=document.getElementById("laborHours");hE.value="";hE.classList.add("auto");}
   var br=(CONF[sid]&&CONF[sid].break_rules)||[];
-  SH.other=[];SH.rows=l.map(function(x){var r=br.filter(function(b){return b.from===x.shift_from&&b.to===x.shift_to;})[0];if(r&&r.extra)SH.other.push({name:x.name,work:r.extra.work||"",hrs:Number(r.extra.hours)||0});return {name:x.name,from:x.shift_from,to:x.shift_to,brk:r?r.min:0};});
+  SH.other=[];SH.rows=l.map(function(x){var r=br.filter(function(b){return b.from===x.shift_from&&b.to===x.shift_to;})[0];var row={name:x.name,from:x.shift_from,to:x.shift_to,brk:r?r.min:0};if(r&&r.extra)row._extra={name:x.name,work:r.extra.work||"",hrs:Number(r.extra.hours)||0,from:"",to:"",brk:0};return row;});
+  var ex=[];SH.rows.forEach(function(r){ex.push(r);if(r._extra){ex.push(r._extra);delete r._extra;}});SH.rows=ex;
   SH.auto=true;document.getElementById("msgNote").classList.remove("hide");shRender();
   var dd=document.getElementById("shiftTable").closest("details");if(dd)dd.open=true;
  }).catch(function(){});
