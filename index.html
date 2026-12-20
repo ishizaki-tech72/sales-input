@@ -786,8 +786,8 @@ function loadEvents(){
    var h='<details class="rp-sec ev-card" data-id="'+e.id+'"'+(EV.open[e.id]?' open':'')+'><summary><span class="ev-nm">'+esc(e.name)+(e.style?'<span class="ev-tag">'+esc(e.style)+'</span>':'')+'</span><span class="ev-per">'+md(e.start_date)+(days>1?'〜'+md(e.end_date):'')+'</span></summary>'+(evCanEdit()?'<div style="text-align:right;margin:6px 0"><button type="button" class="ev-edit" data-id="'+e.id+'">編集</button></div>':'');
    h+=row("期間",e.start_date.slice(0,4)+"年 "+md(e.start_date)+(days>1?"〜"+md(e.end_date):"")+"（"+days+"日）");
    if(e.place)h+=row("場所",'<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.place.replace(/[（(].*?[）)]/g," ").trim()+" "+(e.place.match(/[（(](.*?)[）)]/)||["",""])[1])+'" target="_blank" rel="noopener" style="color:#2563eb">📍 '+esc(e.place)+'</a>');
-   h+=row("必要人数",need!=null?need+"人"+(need>mem.length?'<span class="ev-tag ng">'+(need-mem.length)+'人足りません</span>':'<span class="ev-tag ok">OK</span>'):'<span class="rp-empty">—</span>');
-   h+=row("メンバー",mem.length?esc(mem.join("、")):'<span class="rp-empty">未定</span>');
+   h+=row("必要人数",need!=null?need+"人"+(!mem.length?'<span class="ev-tag" style="background:#f2f4f7;color:#667085">メンバー未決定</span>':need>mem.length?'<span class="ev-tag ng">'+(need-mem.length)+'人足りません</span>':'<span class="ev-tag ok">OK</span>'):'<span class="rp-empty">—</span>');
+   h+=row("メンバー",mem.length?esc(mem.join("、")):'<span class="rp-empty">未決定</span>');
    h+=row("ホテル",e.hotel&&/^なし/.test(e.hotel)?esc(e.hotel):e.hotel?'<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.hotel.replace(/[（(].*?[）)]/g,"").trim())+'" target="_blank" rel="noopener" style="color:#2563eb">🏨 '+esc(e.hotel)+'</a>'+(e.hotel_booked?'<span class="ev-tag ok">予約済み</span>':'<span class="ev-tag ng">未予約</span>'):'<span class="rp-empty">—</span>');
    h+=row("杯数予測",e.forecast_cups!=null?num(e.forecast_cups,"杯")+'（期間合計）':'<span class="rp-empty">—</span>');
    var pv=prevOf(e);e._pv=pv;
