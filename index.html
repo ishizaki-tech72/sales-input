@@ -317,8 +317,10 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <form id="stkForm" class="hide"><input type="hidden" id="stkEv">
 <h3 style="margin:0 0 4px" id="stkTitle">仕込み数</h3><p class="autonote">持っていった数と使った数を入れると、残りが自動で出ます。残りの行き先（店・廃棄）を選んでください。</p>
 <div class="stkrow" style="font-size:10px;color:#667085"><span>品目</span><span>単位</span><span>持参</span><span>使用</span><span style="text-align:center">残</span><span>残の行き先</span><span></span></div>
-<div id="stkItems"></div>
+<h4 class="shoh">ラーメン用</h4><div id="stkItems"></div>
 <button type="button" class="shadd" id="stkAdd">＋ 品目を追加</button>
+<h4 class="shoh">トッピング用</h4><div id="stkTop"></div>
+<button type="button" class="shadd" id="stkAddTop">＋ トッピングを追加</button>
 <button class="submit" type="submit">保存</button><button class="submit draftbtn" type="button" id="stkCancel">やめる</button>
 <div class="authmsg" id="stkMsg"></div></form>
 <p id="evMsg" class="rp-note">読み込み中...</p>
@@ -826,33 +828,36 @@ function evFillWeather(evs,acts){
  if(jobs.length)Promise.all(jobs).then(function(){loadEvents();});
 }
 var STK_DEF=[["麺","玉"],["スープ",""],["ニンニクラード",""],["チャーシュー",""],["バラスラ",""],["メンマ",""],["ニラ",""],["ネギ",""],["もやし",""]];
-var STK_DEST=["","東京駅","西新宿","北参道","三田","平間","セントラル","次のイベント","廃棄"];
+var STK_DEST=["","東京駅","西新宿","北参道","三田","平間","セントラル","冷蔵庫で保管","次のイベント","廃棄"];
 function stkLeft(it){if(it.brought==null||it.brought==="")return null;return Math.round(((Number(it.brought)||0)-(Number(it.used)||0))*100)/100;}
 function stkBlock(e){var L=(EV.stock[e.id]||[]).filter(function(it){return it.brought!=null||it.used!=null;});
  if(!L.length&&!evCanEdit())return "";
  var h='<h4 style="margin:12px 0 4px;font-size:14px;display:flex;justify-content:space-between;align-items:center">仕込み数'+(evCanEdit()?'<button type="button" class="ev-edit stk-ed" data-id="'+e.id+'">入力</button>':'')+'</h4>';
  if(!L.length)return h+'<p class="rp-note" style="margin:0">まだ入力されていません。</p>';
- h+='<table class="stk"><thead><tr><th>品目</th><th>持参</th><th>使用</th><th>残</th><th>残の行き先</th></tr></thead><tbody>';
- L.forEach(function(it){var l=stkLeft(it),u=it.unit?esc(it.unit):"";h+='<tr><td>'+esc(it.name)+'</td><td>'+(it.brought!=null?it.brought+u:"")+'</td><td>'+(it.used!=null?it.used+u:"")+'</td><td'+(l<0?' style="color:#d9534f"':'')+'>'+(l!=null?l+u:"")+'</td><td'+(it.dest==="廃棄"?' style="color:#d9534f"':'')+'>'+(l>0?esc(it.dest||"未選択"):"")+'</td></tr>';});
- return h+'</tbody></table>';}
-function stkRow(it){var d=document.createElement("div");d.className="stkrow";
+ var tb=function(A,lab){if(!A.length)return "";var t='<div style="font-size:12px;font-weight:700;color:#475467;margin-top:6px">'+lab+'</div><table class="stk"><thead><tr><th>品目</th><th>持参</th><th>使用</th><th>残</th><th>残の行き先</th></tr></thead><tbody>';
+  A.forEach(function(it){var l=stkLeft(it),u=it.unit?esc(it.unit):"";t+='<tr><td>'+esc(it.name)+'</td><td>'+(it.brought!=null?it.brought+u:"")+'</td><td>'+(it.used!=null?it.used+u:"")+'</td><td'+(l<0?' style="color:#d9534f"':'')+'>'+(l!=null?l+u:"")+'</td><td'+(it.dest==="廃棄"?' style="color:#d9534f"':'')+'>'+(l>0?esc(it.dest||"未選択"):"")+'</td></tr>';});
+  return t+'</tbody></table>';};
+ return h+tb(L.filter(function(x){return x.kind!=="topping";}),"ラーメン用")+tb(L.filter(function(x){return x.kind==="topping";}),"トッピング用");}
+function stkRow(it,top){var d=document.createElement("div");d.className="stkrow";if(top)d.dataset.kind="topping";
  d.innerHTML='<input class="s-n" value="'+esc(it.name||"")+'" placeholder="品目" style="text-align:left"><input class="s-u" value="'+esc(it.unit||"")+'" placeholder="単位"><input class="s-b" type="number" step="any" min="0" inputmode="decimal" value="'+(it.brought!=null?it.brought:"")+'"><input class="s-x" type="number" step="any" min="0" inputmode="decimal" value="'+(it.used!=null?it.used:"")+'"><span class="sr"></span><select class="s-d">'+STK_DEST.map(function(o){return '<option value="'+o+'"'+(o===(it.dest||"")?" selected":"")+'>'+(o||"選択")+'</option>';}).join("")+'</select><button type="button">×</button>';
  var upd=function(){var l=stkLeft({brought:d.querySelector(".s-b").value,used:d.querySelector(".s-x").value});var sr=d.querySelector(".sr");sr.textContent=l==null?"":l;sr.style.color=l<0?"#d9534f":"";};
  d.querySelectorAll("input").forEach(function(x){x.addEventListener("input",upd);});upd();
  d.querySelector("button").addEventListener("click",function(){d.remove();});
- document.getElementById("stkItems").appendChild(d);}
+ document.getElementById(top?"stkTop":"stkItems").appendChild(d);}
 function stkOpen(e){document.getElementById("stkTitle").textContent=e.name+" の仕込み数";document.getElementById("stkEv").value=e.id;
- var cur=EV.stock[e.id]||[],box=document.getElementById("stkItems");box.innerHTML="";
- var L=cur.length?cur:STK_DEF.map(function(x){return {name:x[0],unit:x[1]};});L.forEach(stkRow);
+ var cur=EV.stock[e.id]||[];document.getElementById("stkItems").innerHTML="";document.getElementById("stkTop").innerHTML="";
+ var L=cur.length?cur:STK_DEF.map(function(x){return {name:x[0],unit:x[1]};});
+ L.filter(function(x){return x.kind!=="topping";}).forEach(function(x){stkRow(x,false);});
+ var T=L.filter(function(x){return x.kind==="topping";});(T.length?T:[{}]).forEach(function(x){stkRow(x,true);});
  document.getElementById("stkMsg").textContent="";
  ["evForm","mnForm","finForm"].forEach(function(id){document.getElementById(id).classList.add("hide");});
  document.getElementById("stkForm").classList.remove("hide");document.getElementById("evNew").classList.add("hide");window.scrollTo(0,0);}
 function stkClose(){document.getElementById("stkForm").classList.add("hide");document.getElementById("evNew").classList.toggle("hide",!evCanEdit());}
-document.getElementById("stkAdd").addEventListener("click",function(){stkRow({});});
+document.getElementById("stkAdd").addEventListener("click",function(){stkRow({},false);});document.getElementById("stkAddTop").addEventListener("click",function(){stkRow({},true);});
 document.getElementById("stkCancel").addEventListener("click",stkClose);
 document.getElementById("stkForm").addEventListener("submit",function(ev){ev.preventDefault();var msg=document.getElementById("stkMsg");
  var nv=function(v){return v===""?null:Number(v);};
- var items=[].map.call(document.querySelectorAll("#stkItems .stkrow"),function(d){return {name:d.querySelector(".s-n").value.trim(),unit:d.querySelector(".s-u").value.trim(),brought:nv(d.querySelector(".s-b").value),used:nv(d.querySelector(".s-x").value),dest:d.querySelector(".s-d").value||null};}).filter(function(x){return x.name;});
+ var items=[].map.call(document.querySelectorAll("#stkItems .stkrow, #stkTop .stkrow"),function(d){return {kind:d.dataset.kind||null,name:d.querySelector(".s-n").value.trim(),unit:d.querySelector(".s-u").value.trim(),brought:nv(d.querySelector(".s-b").value),used:nv(d.querySelector(".s-x").value),dest:d.querySelector(".s-d").value||null};}).filter(function(x){return x.name;});
  msg.textContent="保存中...";
  fetch(SB_URL+"/rest/v1/event_stock?on_conflict=event_id",{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({event_id:Number(document.getElementById("stkEv").value),items:items,updated_at:new Date().toISOString()})})
  .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t);});msg.textContent="";stkClose();loadEvents();}).catch(function(e){msg.textContent="保存できませんでした: "+e.message;});});
