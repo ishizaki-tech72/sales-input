@@ -275,6 +275,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <form id="evForm" class="hide">
 <input type="hidden" id="evId">
 <label>イベント名<input type="text" id="evName" required placeholder="例：青森エルム"></label>
+<label>場所<input type="text" id="evPlace" placeholder="例：Gメッセ群馬 屋外展示場（群馬県高崎市岩押町12-24）"></label>
 <div class="row2"><label>開始日<input type="date" id="evStart" required></label><label>終了日<input type="date" id="evEnd" required></label></div>
 <div class="row2"><label>形態<select id="evStyle"><option value="">選択</option><option>キッチンカー</option><option>テント</option><option>コンテナ</option><option>その他</option></select></label><label>必要人数<input type="number" id="evNeed" min="0" inputmode="numeric"></label></div>
 <label>行くメンバー <span id="evMemStat"></span></label><div class="ev-mem" id="evMembers"></div>
@@ -773,7 +774,7 @@ function loadEvents(){
    e.rows=Object.keys(byD).sort().map(function(k){return byD[k];});e.res=agg(e.rows);});
   var loose={};sales.forEach(function(x){if(used[x.sales_date])return;var k=(x.event_name||"").trim()||"（イベント名なし）";(loose[k]=loose[k]||[]).push(x);});
   var prevOf=function(e){
-   var bn=function(n){return n.trim().replace(/\s*(前半|後半)$/,"");};var same=evs.filter(function(o){return o.id!==e.id&&bn(o.name)===bn(e.name)&&o.start_date<e.start_date&&o.res.days&&!(bn(o.name)!==o.name.trim()&&o.start_date.slice(0,4)===e.start_date.slice(0,4));}).pop();
+   var bn=function(n){return n.trim().replace(/\s*(前半|後半)$/,"").split(/\s+/)[0].replace(/\d{4}/g,"");},hz=function(n){return /(前半|後半)$/.test(n.trim());};var same=evs.filter(function(o){return o.id!==e.id&&bn(o.name)===bn(e.name)&&o.start_date<e.start_date&&o.res.days&&!(hz(o.name)&&o.start_date.slice(0,4)===e.start_date.slice(0,4));}).pop();
    var rg=function(a,b){return a.slice(0,4)+"年 "+md(a)+(b>a?"〜"+md(b):"");};
    if(same)return {label:rg(same.rows[0].sales_date,same.rows[same.rows.length-1].sales_date),r:same.res,rows:same.rows};
    var l=loose[e.name.trim()];if(l){l=l.filter(function(x){return x.sales_date<e.start_date;});if(l.length)return {label:rg(l[0].sales_date,l[l.length-1].sales_date),r:agg(l),rows:l.map(function(x){return Object.assign({wx:x.weather_lunch||x.weather_dinner||null},x);})};}
@@ -784,6 +785,7 @@ function loadEvents(){
    EV.open=EV.open||{};
    var h='<details class="rp-sec ev-card" data-id="'+e.id+'"'+(EV.open[e.id]?' open':'')+'><summary><span class="ev-nm">'+esc(e.name)+(e.style?'<span class="ev-tag">'+esc(e.style)+'</span>':'')+'</span><span class="ev-per">'+md(e.start_date)+(days>1?'〜'+md(e.end_date):'')+'</span></summary>'+(evCanEdit()?'<div style="text-align:right;margin:6px 0"><button type="button" class="ev-edit" data-id="'+e.id+'">編集</button></div>':'');
    h+=row("期間",e.start_date.slice(0,4)+"年 "+md(e.start_date)+(days>1?"〜"+md(e.end_date):"")+"（"+days+"日）");
+   if(e.place)h+=row("場所",'<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.place.replace(/[（(].*?[）)]/g," ").trim()+" "+(e.place.match(/[（(](.*?)[）)]/)||["",""])[1])+'" target="_blank" rel="noopener" style="color:#2563eb">📍 '+esc(e.place)+'</a>');
    h+=row("必要人数",need!=null?need+"人"+(need>mem.length?'<span class="ev-tag ng">'+(need-mem.length)+'人足りません</span>':'<span class="ev-tag ok">OK</span>'):'<span class="rp-empty">—</span>');
    h+=row("メンバー",mem.length?esc(mem.join("、")):'<span class="rp-empty">未定</span>');
    h+=row("ホテル",e.hotel?esc(e.hotel)+(e.hotel_booked?'<span class="ev-tag ok">予約済み</span>':'<span class="ev-tag ng">未予約</span>'):'<span class="rp-empty">—</span>');
@@ -988,7 +990,7 @@ function evOpen(e){
  var f=document.getElementById("evForm");e=e||{};
  document.getElementById("evId").value=e.id||"";document.getElementById("evName").value=e.name||"";
  document.getElementById("evStart").value=e.start_date||"";document.getElementById("evEnd").value=e.end_date||"";
- document.getElementById("evStyle").value=e.style||"";document.getElementById("evNeed").value=e.required_staff!=null?e.required_staff:"";
+ document.getElementById("evStyle").value=e.style||"";document.getElementById("evPlace").value=e.place||"";document.getElementById("evNeed").value=e.required_staff!=null?e.required_staff:"";
  document.getElementById("evHotel").value=e.hotel||"";document.getElementById("evBooked").checked=!!e.hotel_booked;
  EV.cur=e;document.getElementById("evFcDays").innerHTML="";evFcRender();document.getElementById("evNote").value=e.note||"";
  var mem=e.members||[],names=EV.members.slice();mem.forEach(function(n){if(names.indexOf(n)<0)names.push(n);});
@@ -1021,7 +1023,7 @@ document.getElementById("evForm").addEventListener("submit",function(ev){
  ev.preventDefault();var g=function(id){return document.getElementById(id).value.trim();},msg=document.getElementById("evFormMsg");
  var b={name:g("evName"),start_date:g("evStart"),end_date:g("evEnd"),style:g("evStyle")||null,required_staff:g("evNeed")===""?null:Number(g("evNeed")),
   members:[].map.call(document.querySelectorAll("#evMembers input:checked"),function(x){return x.value;}),hotel:g("evHotel")||null,hotel_booked:document.getElementById("evBooked").checked,
-  forecast_daily:evFcRead(),forecast_cups:null,note:g("evNote")||null,updated_at:new Date().toISOString()};
+  place:g("evPlace")||null,forecast_daily:evFcRead(),forecast_cups:null,note:g("evNote")||null,updated_at:new Date().toISOString()};
  if(b.end_date<b.start_date){msg.textContent="終了日が開始日より前になっています。";return;}
  var fk=Object.keys(b.forecast_daily);if(fk.length)b.forecast_cups=fk.reduce(function(a,k){return a+b.forecast_daily[k];},0);
  var id=g("evId");msg.textContent="保存中...";
