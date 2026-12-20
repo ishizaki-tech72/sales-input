@@ -101,7 +101,7 @@ button.draftbtn:active{transform:translateY(1px);box-shadow:0 2px 4px rgba(31,36
 .shhead{font-size:11px;color:#667085;padding:0 0 4px}.shhead span:nth-child(5){text-align:right}
 .shrow{padding:5px 0;border-top:1px solid #eef0f3}
 .shrow input,.shrow select{margin:0;padding:6px 1px;font-size:12px;min-width:0;width:100%;border-radius:6px;-webkit-appearance:none;appearance:none;text-align:center;background:#f5f6f8;border:1px solid #e3e6eb}
-.shrow .shwork{grid-column:span 2;text-align:left;padding:6px 4px}
+.shworkbox{grid-column:span 3;display:flex;gap:3px;min-width:0}.shrow .shworkbox .shwork{flex:1;min-width:0;text-align:left;padding:6px 4px}.shrow .shworkbox .shwhrs{width:72px;flex-shrink:0}
 .shrow .shname{text-align:left;padding:6px 4px;font-size:12px;letter-spacing:-.02em}
 .shtable.auto .shrow input,.shtable.auto .shrow select{color:#98a2b3;border-style:dashed;background:#fbfcfd}
 .shh{text-align:right;font-weight:700;font-size:12px}.shh.bad{color:#d9534f}
@@ -397,7 +397,7 @@ function shRender(){
  box.classList.toggle("auto",SH.auto);
  box.innerHTML=(SH.rows.length?'<div class="shhead"><span>名前</span><span>開始</span><span>終了</span><span>休憩分</span><span>時間</span><span></span></div>':'')+SH.rows.map(function(r,i){var h=shHours(r);
   if(r.work)return '<div class="shrow" data-i="'+i+'"><select class="shname" data-f="name">'+shNameOpts(r.name||"")+'</select>'+
-   '<input class="shwork" data-f="work" value="'+esc(r.work)+'"><select class="shb" data-f="hrs">'+shHrsOpts(r.hrs)+'</select>'+
+   '<div class="shworkbox"><input class="shwork" data-f="work" value="'+esc(r.work)+'"><select class="shwhrs" data-f="hrs">'+shHrsOpts(r.hrs)+'</select></div>'+
    '<span class="shh'+(h==null?' bad':'')+'">'+(h==null?'?':(Math.round(h*100)/100))+'</span><button type="button" class="shdel" data-del="'+i+'" aria-label="削除">×</button></div>';
   return '<div class="shrow" data-i="'+i+'"><select class="shname" data-f="name">'+shNameOpts(r.name||"")+'</select>'+
    '<select class="shtime" data-f="from">'+shOpts(r.from,"--")+'</select><select class="shtime" data-f="to">'+shOpts(r.to,"--")+'</select>'+
