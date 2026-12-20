@@ -827,7 +827,7 @@ function evFillWeather(evs,acts){
    return Promise.all(ps);}).catch(function(){}));});
  if(jobs.length)Promise.all(jobs).then(function(){loadEvents();});
 }
-var STK_DEF=[["麺","玉"],["スープ",""],["ニンニクラード",""],["チャーシュー",""],["バラスラ",""],["メンマ",""],["ニラ",""],["ネギ",""],["もやし",""]];
+var STK_DEF=[["麺","玉"],["花道庵スープ",""],["ニンニクラード",""],["チャーシュー",""],["バラスラ",""],["メンマ",""],["ニラ",""],["ネギ",""],["もやし",""]];
 var STK_DEST=["","東京駅","西新宿","北参道","三田","平間","セントラル","冷蔵庫で保管","次のイベント","廃棄"];
 function stkLeft(it){if(it.brought==null||it.brought==="")return null;return Math.round(((Number(it.brought)||0)-(Number(it.used)||0))*100)/100;}
 function stkBlock(e){var L=(EV.stock[e.id]||[]).filter(function(it){return it.brought!=null||it.used!=null;});
