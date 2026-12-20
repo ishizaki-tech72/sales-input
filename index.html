@@ -144,7 +144,8 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 .userbar button{font-size:13px;padding:6px 10px;border:1px solid #d5d9e0;border-radius:8px;background:#fff;color:#1f2430;cursor:pointer}
 .ev-h{font-size:15px;margin:18px 0 8px;color:#475467}
 .ev-year{font-size:14px;color:#475467;margin:14px 0 6px;padding-left:2px;border-left:3px solid #2563eb;padding-left:8px}
-.ev-card>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:16px}.ev-card>summary::-webkit-details-marker{display:none}.ev-card>summary::after{content:"▼";font-size:11px;color:#98a2b3;margin-left:4px}.ev-card[open]>summary::after{content:"▲"}.ev-card .ev-nm{flex:1;min-width:0}.ev-card .ev-per{font-size:12px;color:#667085;font-weight:400;white-space:nowrap}.ev-card[open]>summary{margin-bottom:8px}
+.ev-card>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:16px}.ev-card>summary::-webkit-details-marker{display:none}.ev-card>summary::after{content:"開く ▼";flex-shrink:0;font-size:12px;font-weight:700;color:#2563eb;background:#eef4ff;border:1px solid #c7d7fe;border-radius:999px;padding:4px 10px;margin-left:4px}.ev-card[open]>summary::after{content:"閉じる ▲";color:#475467;background:#f2f4f7;border-color:#e4e7ec}.ev-card>summary:active{opacity:.7}.ev-card .ev-nm{flex:1;min-width:0}.ev-card .ev-per{font-size:12px;color:#667085;font-weight:400;white-space:nowrap}.ev-card[open]>summary{margin-bottom:8px}
+.ev-card .rp-row>span:first-child{white-space:nowrap;margin-right:12px;flex-shrink:0}.ev-card .rp-row>span:last-child{text-align:right;min-width:0;overflow-wrap:anywhere}
 .co-hide{display:none!important}
 .ev-tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#eef4ff;color:#2563eb;margin-left:6px;font-weight:600}
 .ev-tag.ng{background:#fdecec;color:#d9534f}.ev-tag.ok{background:#e8f6ee;color:#15803d}
@@ -809,7 +810,7 @@ function loadEvents(){
    var days=Math.round((new Date(e.end_date)-new Date(e.start_date))/86400000)+1;
    var mem=e.members||[],need=e.required_staff;
    EV.open=EV.open||{};
-   var h='<details class="rp-sec ev-card" data-id="'+e.id+'"'+(EV.open[e.id]?' open':'')+'><summary><span class="ev-nm">'+esc(e.name)+(e.style?'<span class="ev-tag">'+esc(e.style)+'</span>':'')+'</span><span class="ev-per">'+md(e.start_date)+(days>1?'〜'+md(e.end_date):'')+'</span></summary>'+(evCanEdit()?'<div style="text-align:right;margin:6px 0"><button type="button" class="ev-edit" data-id="'+e.id+'">編集</button></div>':'');
+   var h='<details class="rp-sec ev-card" data-id="'+e.id+'"'+(EV.open[e.id]?' open':'')+'><summary><span class="ev-nm">'+esc(e.name)+(e.style?'<span class="ev-tag">'+esc(e.style)+'</span>':'')+'<span class="ev-per" style="display:block;margin-top:2px">'+md(e.start_date)+(days>1?'〜'+md(e.end_date):'')+'</span></span></summary>'+(evCanEdit()?'<div style="text-align:right;margin:6px 0"><button type="button" class="ev-edit" data-id="'+e.id+'">編集</button></div>':'');
    h+=row("期間",e.start_date.slice(0,4)+"年 "+md(e.start_date)+(days>1?"〜"+md(e.end_date):"")+"（"+days+"日）");
    if(e.place)h+=row("場所",'<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.place.replace(/[（(].*?[）)]/g," ").trim()+" "+(e.place.match(/[（(](.*?)[）)]/)||["",""])[1])+'" target="_blank" rel="noopener" style="color:#2563eb">📍 '+esc(e.place)+'</a>');
    h+=row("必要人数",need!=null?need+"人"+(!mem.length?'<span class="ev-tag" style="background:#f2f4f7;color:#667085">メンバー未決定</span>':need>mem.length?'<span class="ev-tag ng">'+(need-mem.length)+'人足りません</span>':'<span class="ev-tag ok">OK</span>'):'<span class="rp-empty">—</span>');
@@ -835,11 +836,12 @@ function loadEvents(){
    if(!e.rows.length){
     var fd=e.forecast_daily||{},dl=evDays(e),pr=(pv&&pv.rows)||[],n=Math.max(dl.length,pr.length),fs=0,ps=0;
     if(Object.keys(fd).length||pr.length){
-     var t='<h4 style="margin:12px 0 0;font-size:14px">日ごとの杯数予測'+(pr.length?'と前回（'+pv.label+'）':'')+'</h4><table class="sm-table" style="margin-top:6px"><thead><tr><th>日</th><th>日付</th><th>予測</th><th>仕込み<br>完了日</th>'+(pr.length?'<th>前回</th><th style="text-align:center">天気</th><th>前回杯数</th>':'')+'</tr></thead><tbody>';
+     var sd=function(x){var d=new Date(x+"T00:00:00");return (d.getMonth()+1)+"/"+d.getDate()+'<span style="font-size:10px">('+W[d.getDay()]+')</span>';};
+     var t='<h4 style="margin:12px 0 0;font-size:14px">日ごとの杯数予測</h4>'+(pr.length?'<div class="rp-note" style="margin:2px 0 0;font-size:11px">前回：'+esc(pv.label)+'</div>':'')+'<table class="sm-table evfc" style="margin-top:6px;width:100%;table-layout:fixed"><thead><tr><th style="width:24%">日付</th><th style="width:18%">予測</th><th style="width:'+(pr.length?'24':'58')+'%">仕込み完了</th>'+(pr.length?'<th style="width:34%">前回</th>':'')+'</tr></thead><tbody>';
      for(var i=0;i<n;i++){var d=dl[i],p=pr[i],v=d&&fd[d]!=null?fd[d]:null,c=p?evCups(p):null;if(v!=null)fs+=v;if(c!=null)ps+=c;
-      var pd=d?(e.prep_done||{})[d]:null,pcell=!d?'':evCanEdit()?'<button type="button" class="prep-b" data-ev="'+e.id+'" data-day="'+d+'" style="font-size:12px;padding:3px 8px;border-radius:8px;border:1px solid '+(pd?'#15803d;background:#e8f6ee;color:#15803d':'#d0d5dd;background:#fff;color:#475467')+'">'+(pd?'✓ '+md(pd):'＋ 入力')+'</button>':(pd?'<span style="color:#15803d">✓ '+md(pd)+'</span>':'<span class="rp-empty">未</span>');
-      t+='<tr><td>'+(i+1)+'日目</td><td>'+(d?md(d):'')+'</td><td>'+f(v)+'</td><td>'+pcell+'</td>'+(pr.length?'<td>'+(p?md(p.sales_date):'')+'</td><td style="text-align:center">'+(p?wi(p):'')+'</td><td>'+f(c)+'</td>':'')+'</tr>';}
-     t+='<tr class="total"><td>合計</td><td></td><td>'+(Object.keys(fd).length?f(fs):'')+'</td><td></td>'+(pr.length?'<td></td><td></td><td>'+f(ps)+'</td>':'')+'</tr></tbody></table>';
+      var pd=d?(e.prep_done||{})[d]:null,pcell=!d?'':evCanEdit()?'<button type="button" class="prep-b" data-ev="'+e.id+'" data-day="'+d+'" style="font-size:12px;padding:3px 6px;border-radius:8px;white-space:nowrap;border:1px solid '+(pd?'#15803d;background:#e8f6ee;color:#15803d':'#d0d5dd;background:#fff;color:#475467')+'">'+(pd?'✓'+sd(pd):'＋入力')+'</button>':(pd?'<span style="color:#15803d">✓'+sd(pd)+'</span>':'<span class="rp-empty">未</span>');
+      t+='<tr><td><span style="font-size:10px;color:#98a2b3">'+(i+1)+'日目</span><br>'+(d?sd(d):'')+'</td><td><b>'+f(v)+'</b></td><td>'+pcell+'</td>'+(pr.length?'<td style="font-size:12px">'+(p?sd(p.sales_date)+' '+(p.wx?((WX.filter(function(w){return w[0]===p.wx;})[0]||[0,esc(p.wx)])[1]):'')+(p.prcp!=null&&Number(p.prcp)>0?'<span style="font-size:10px;color:#2563eb">'+Number(p.prcp)+'mm</span>':'')+'<br><b>'+f(c)+'</b>'+(c!=null?'杯':''):'')+'</td>':'')+'</tr>';}
+     t+='<tr class="total"><td>合計</td><td><b>'+(Object.keys(fd).length?f(fs):'')+'</b></td><td></td>'+(pr.length?'<td><b>'+f(ps)+'</b>杯</td>':'')+'</tr></tbody></table>';
      h+=t;}}
    if(e.rows.length){
     var R=e.res;
@@ -859,8 +861,12 @@ function loadEvents(){
   body.querySelectorAll(".prep-b").forEach(function(btn){btn.addEventListener("click",function(){
    var e=EV.list.filter(function(x){return String(x.id)===btn.dataset.ev;})[0];if(!e)return;
    var day=btn.dataset.day,cur=(e.prep_done||{})[day]||"",td=btn.parentNode;
-   td.innerHTML='<input type="date" value="'+cur+'" style="width:130px;padding:2px 4px;font-size:12px"><div style="display:flex;gap:4px;margin-top:4px"><button type="button" data-a="ok" style="font-size:12px;padding:2px 8px">保存</button>'+(cur?'<button type="button" data-a="del" style="font-size:12px;padding:2px 8px">消す</button>':'')+'<button type="button" data-a="no" style="font-size:12px;padding:2px 8px">やめる</button></div>';
-   var inp=td.querySelector("input");
+   var Wd=["日","月","火","水","木","金","土"],ev0=new Date(day+"T00:00:00"),tdy=ymd(new Date()),opts=[];
+   for(var k=60;k>=0;k--){var dd=new Date(ev0);dd.setDate(dd.getDate()-k);var y=ymd(dd);opts.push(y);}
+   if(cur&&opts.indexOf(cur)<0)opts.unshift(cur);
+   var selv=cur||(opts.indexOf(tdy)>=0?tdy:opts[opts.length-1]);
+   td.innerHTML='<select style="width:100%;font-size:13px;padding:3px">'+opts.map(function(y){var q=new Date(y+"T00:00:00");return '<option value="'+y+'"'+(y===selv?' selected':'')+'>'+(q.getMonth()+1)+'/'+q.getDate()+'('+Wd[q.getDay()]+')</option>';}).join("")+'</select><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px"><button type="button" data-a="ok" style="font-size:12px;padding:2px 6px">保存</button>'+(cur?'<button type="button" data-a="del" style="font-size:12px;padding:2px 6px">消す</button>':'')+'<button type="button" data-a="no" style="font-size:12px;padding:2px 6px">やめる</button></div>';
+   var inp=td.querySelector("select");
    var save=function(v){var o=Object.assign({},e.prep_done||{});if(v)o[day]=v;else delete o[day];
     sbSend("PATCH","events?id=eq."+e.id,{prep_done:o}).then(function(){e.prep_done=o;loadEvents();}).catch(function(err){alert("保存できませんでした: "+err.message);});};
    td.querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){
