@@ -504,7 +504,8 @@ function prefill(){
   if(x.staff_id&&!staffEl.disabled){staffEl.value=String(x.staff_id);}
   note.textContent=x.is_draft?"この日は一時保存中です。続きを入れて「送信」を押すと確定します。":"この日はすでに入力があります。内容を直して送信すると上書きされます。";
   recalc();
-  autoShift(sid,dt,!!x.is_draft);
+  var tblFmt=(x.message||"").split(/\n/).filter(Boolean).every(function(L){return /^【他】/.test(L)||/ \d{2}:\d{2}-\d{2}:\d{2} (休憩\d+分|休憩なし)$/.test(L);});
+  autoShift(sid,dt,!!x.is_draft&&!(x.message&&tblFmt));
   if(!x.weather_lunch||!x.weather_dinner)autoWeather(sid,dt);
  }).catch(function(){autoShift(sid,dt);autoWeather(sid,dt);});
 }
