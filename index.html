@@ -205,7 +205,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <div class="radios"><label><input type="radio" name="lmode" value="auto" checked> 自動計算</label><label><input type="radio" name="lmode" value="manual"> 手動入力</label></div>
 <label>人件費(円)<input type="number" id="laborCost" min="0" inputmode="numeric"></label>
 </div></details>
-<details class="sec"><summary>天気・客数<span class="sv" id="svGuests">0人</span></summary><div class="secbody">
+<details class="sec"><summary><span id="wxTitle">天気・客数</span><span class="sv" id="svGuests">0人</span></summary><div class="secbody">
 <p class="autonote hide" id="wxNote">点線の天気は、お店の場所の気象データから自動で入れたものです。違っていたら押して直してください。</p>
 <h4>昼（15時まで）</h4><div class="wx-btns" data-w="lunch"></div><div id="ppLunch"></div>
 <h4>夜（15時から）</h4><div class="wx-btns" data-w="dinner"></div><div id="ppDinner"></div>
@@ -312,7 +312,7 @@ function buildDetail(){
  document.getElementById("ppDinner").innerHTML=pplGrid("dinner",kc);
  document.getElementById("secCntWrap").classList.toggle("hide",!c.counters.length);
  var exN=c.sales_channels.filter(function(x){return x.exclude;}).map(function(x){return x.name;});document.getElementById("salesTitle").textContent=exN.length?"売上（税込・"+exN.join("・")+"含まず）":"売上（税込）";
- var simple=isSimple(storeEl.value);document.getElementById("secPurWrap").classList.toggle("hide",simple);var staffView=!(ME&&ME.role==="admin");document.getElementById("secLaborWrap").classList.toggle("hide",simple||staffView);if(staffView){var am=document.querySelector('input[name=lmode][value=auto]');if(am)am.checked=true;}document.getElementById("secLunchWrap").classList.toggle("hide",simple);
+ var simple=isSimple(storeEl.value);document.getElementById("secPurWrap").classList.toggle("hide",simple);var staffView=!(ME&&ME.role==="admin");document.querySelectorAll(".wx-btns").forEach(function(b){b.classList.toggle("hide",staffView);});document.getElementById("wxTitle").textContent=staffView?"客数":"天気・客数";if(staffView)document.getElementById("wxNote").classList.add("hide");document.getElementById("secLaborWrap").classList.toggle("hide",simple||staffView);if(staffView){var am=document.querySelector('input[name=lmode][value=auto]');if(am)am.checked=true;}document.getElementById("secLunchWrap").classList.toggle("hide",simple);
  document.getElementById("secCnt").innerHTML='<div class="grid2">'+c.counters.map(function(it){return '<span>'+esc(it.name)+'</span><input type="number" min="0" inputmode="numeric" class="cnt" data-k="'+it.id+'">';}).join("")+'</div>';
  document.getElementById("laborRate").value=c.wage_per_hour;
  document.getElementById("wageNote").textContent="この店の時給は"+c.wage_per_hour.toLocaleString("ja-JP")+"円です。変えたい日はここで直せます。自動計算のときは 時間×時給 で人件費が出ます。";
@@ -327,7 +327,7 @@ function buildDetail(){
 var wxAuto={lunch:false,dinner:false};
 var SIMPLE_STORES=["6"];function isSimple(id){return SIMPLE_STORES.indexOf(String(id))>=0;}/* イベント: 仕入・人件費は見ない */
 function markWx(){document.querySelectorAll(".wx-btns").forEach(function(box){var k=box.dataset.w;box.querySelectorAll("button").forEach(function(b){var on=b.dataset.v===wxSel[k];b.classList.toggle("on",on);b.classList.toggle("auto",on&&wxAuto[k]);});});
- document.getElementById("wxNote").classList.toggle("hide",!(wxAuto.lunch||wxAuto.dinner));}
+ document.getElementById("wxNote").classList.toggle("hide",!(wxAuto.lunch||wxAuto.dinner)||!(ME&&ME.role==="admin"));}
 document.addEventListener("click",function(e){var b=e.target.closest(".wx-btns button");if(!b)return;var k=b.parentNode.dataset.w;wxSel[k]=b.dataset.v;wxAuto[k]=false;markWx();});
 /* 天気の自動入力（Open-Meteo・お店の場所） */
 function wxCat(c){if(c>=95)return"雷";if((c>=71&&c<=77)||c===85||c===86)return"雪";if((c>=51&&c<=67)||(c>=80&&c<=82))return"雨";if(c===3||c===45||c===48)return"くもり";if(c===2)return"晴れ時々くもり";return"晴れ";}
