@@ -303,7 +303,14 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <div>今月の支出<b id="pcOut">—</b></div>
 </div>
 <div class="tablewrap"><table class="pc-tbl"><thead><tr><th>日付</th><th>内容</th><th>支出</th><th>収入</th><th>残高</th><th>購入者</th><th>確認</th><th>社長承認</th><th></th></tr></thead><tbody id="pcRows"></tbody></table></div>
-<details class="sec" id="pcFormWrap" open style="margin-top:14px"><summary id="pcFormTitle">＋ 1行追加</summary><div class="secbody">
+<div id="pcRcptWrap" style="margin-top:14px;background:#eef4ff;border-radius:12px;padding:12px">
+<b style="font-size:15px">📷 レシートで入れる</b>
+<p class="rp-note" style="margin:4px 0 8px">買い物のレシートを撮ると、日付・品名・金額を自動で読み取って表に入れます（1時間以内）。</p>
+<div class="row2"><label>購入者<select id="pcRcBuyer"></select></label><label>残高確認者<select id="pcRcChecker"></select></label></div>
+<label class="ph-btn" style="display:block;text-align:center;margin-top:6px">📷 レシートを撮る・選ぶ<input type="file" accept="image/*" id="pcRcIn" hidden></label>
+<div id="pcRcMsg" class="autonote"></div>
+</div>
+<details class="sec" id="pcFormWrap" style="margin-top:14px"><summary id="pcFormTitle">＋ 手で1行追加</summary><div class="secbody">
 <form id="pcForm">
 <input type="hidden" id="pcId">
 <div class="row2"><label>日付<input type="date" id="pcDate" required></label><label>種類<select id="pcKind"><option value="out">支出（買い物）</option><option value="in">収入（補充）</option></select></label></div>
@@ -312,6 +319,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <p class="autonote hide" id="pcBig">1万円以上は社長承認が必要です。保存すると「要承認」になります。</p>
 <div class="row2"><label>購入者<select id="pcBuyer"></select></label><label>残高確認者<select id="pcChecker"></select></label></div>
 <label>メモ<input type="text" id="pcNote"></label>
+<label class="ph-btn" style="display:inline-block;margin:4px 0">📎 レシート写真を付ける<input type="file" accept="image/*" id="pcPhIn" hidden></label> <span id="pcPhName" class="rp-note"></span>
 <button class="submit" type="submit" id="pcSave">保存</button>
 <button class="submit draftbtn hide" type="button" id="pcCancel">やめる</button>
 <div id="pcFormMsg" class="autonote"></div>
@@ -791,7 +799,8 @@ function pcInit(){
   var bs=box.querySelectorAll("button");if(bs.length===1)bs[0].click();
  } else if(PC.store) pcLoad();
 }
-function pcReset(){document.getElementById("pcId").value="";document.getElementById("pcForm").reset();document.getElementById("pcDate").value=ymd(new Date());document.getElementById("pcFormTitle").textContent="＋ 1行追加";document.getElementById("pcCancel").classList.add("hide");document.getElementById("pcBig").classList.add("hide");document.getElementById("pcFormMsg").textContent="";pcStaffOpts(document.getElementById("pcBuyer"),"");pcStaffOpts(document.getElementById("pcChecker"),"");}
+function pcUpload(f){return phShrink(f).then(function(b){var path=PC.store+"/"+ymd(new Date())+"/r_"+Date.now()+".jpg";return sb.storage.from("petty-receipts").upload(path,b,{contentType:"image/jpeg"}).then(function(r){if(r.error)throw r.error;return path;});});}
+function pcReset(){PC.photo=null;document.getElementById("pcPhName").textContent="";document.getElementById("pcId").value="";document.getElementById("pcForm").reset();document.getElementById("pcDate").value=ymd(new Date());document.getElementById("pcFormTitle").textContent="＋ 1行追加";document.getElementById("pcCancel").classList.add("hide");document.getElementById("pcBig").classList.add("hide");document.getElementById("pcFormMsg").textContent="";pcStaffOpts(document.getElementById("pcBuyer"),"");pcStaffOpts(document.getElementById("pcChecker"),"");pcStaffOpts(document.getElementById("pcRcBuyer"),"");pcStaffOpts(document.getElementById("pcRcChecker"),"");}
 function pcLoad(){
  if(!PC.store)return;
  var mon=document.getElementById("pcMonth").value;if(!mon)return;
@@ -817,7 +826,11 @@ function pcLoad(){
   tb.innerHTML=rows.length?rows.map(function(o,i){var x=o.x,big=x.kind==="out"&&x.amount>=10000;
    var ap=big?(x.approved_at?'<span class="pc-ok">承認 '+esc(x.approved_by||"")+'</span>':(adm?'<button type="button" data-ap="'+x.id+'">承認する</button>':'<span class="pc-need">要承認</span>')):"";
    var act=canEdit&&x.kind!=="carry"&&(adm||!x.approved_at)?'<button type="button" data-ed="'+i+'">直す</button>':"";
-   return '<tr class="'+(x.kind==="carry"?"carry":"")+'"><td>'+x.entry_date.slice(5).replace("-","/")+'</td><td class="l">'+esc(x.item)+(x.note?'<div class="rp-note" style="margin:2px 0 0">'+esc(x.note)+'</div>':"")+'</td><td>'+(x.kind==="out"?pcYen(x.amount):"")+'</td><td>'+(x.kind!=="out"?pcYen(x.amount):"")+'</td><td><b>'+pcYen(o.bal)+'</b></td><td class="l" style="min-width:0">'+esc(x.purchaser||"")+'</td><td class="l" style="min-width:0">'+esc(x.checker||"")+'</td><td>'+ap+'</td><td>'+act+'</td></tr>';}).join(""):'<tr><td colspan="9" class="rp-note" style="text-align:left">この月の記録はまだありません。</td></tr>';
+   var st=x.status==="reading"?' <span class="pc-need" style="background:#eef4ff;color:#2563eb;border-color:#b2ccff">読み取り中</span>':x.status==="unreadable"?' <span class="pc-need">読めませんでした</span>':"";
+   var ph=x.receipt_photo?' <a href="#" data-ph="'+esc(x.receipt_photo)+'" style="font-size:12px">📷</a>':"";
+   return '<tr class="'+(x.kind==="carry"?"carry":"")+'"><td>'+x.entry_date.slice(5).replace("-","/")+'</td><td class="l">'+esc(x.item)+st+ph+(x.read_note?'<div class="rp-note" style="margin:2px 0 0">'+esc(x.read_note)+'</div>':"")+(x.note?'<div class="rp-note" style="margin:2px 0 0">'+esc(x.note)+'</div>':"")+'</td><td>'+(x.kind==="out"?pcYen(x.amount):"")+'</td><td>'+(x.kind!=="out"?pcYen(x.amount):"")+'</td><td><b>'+pcYen(o.bal)+'</b></td><td class="l" style="min-width:0">'+esc(x.purchaser||"")+'</td><td class="l" style="min-width:0">'+esc(x.checker||"")+'</td><td>'+ap+'</td><td>'+act+'</td></tr>';}).join(""):'<tr><td colspan="9" class="rp-note" style="text-align:left">この月の記録はまだありません。</td></tr>';
+  tb.querySelectorAll("[data-ph]").forEach(function(a){a.addEventListener("click",function(e){e.preventDefault();var w=window.open("","_blank");sb.storage.from("petty-receipts").createSignedUrl(a.dataset.ph,600).then(function(r){if(r.data){if(w)w.location=r.data.signedUrl;else location.href=r.data.signedUrl;}else{if(w)w.close();alert("写真を開けませんでした");}});});});
+  document.getElementById("pcRcptWrap").classList.toggle("hide",!canEdit);
   tb.querySelectorAll("[data-ap]").forEach(function(b){b.addEventListener("click",function(){if(!confirm("この購入を社長承認しますか？"))return;sb.from("petty_cash").update({approved_by:ME.display_name,approved_at:new Date().toISOString()}).eq("id",b.dataset.ap).then(function(r){if(r.error)alert(r.error.message);pcLoad();});});});
   tb.querySelectorAll("[data-ed]").forEach(function(b){b.addEventListener("click",function(){var x=PC.rows[Number(b.dataset.ed)].x;
    document.getElementById("pcId").value=x.id;document.getElementById("pcDate").value=x.entry_date;document.getElementById("pcKind").value=x.kind;document.getElementById("pcItem").value=x.item;document.getElementById("pcAmt").value=x.amount;document.getElementById("pcNote").value=x.note||"";
@@ -844,11 +857,19 @@ document.getElementById("pcForm").addEventListener("submit",function(e){e.preven
  var id=document.getElementById("pcId").value,msg=document.getElementById("pcFormMsg");
  var b={store_id:Number(PC.store),entry_date:document.getElementById("pcDate").value,kind:document.getElementById("pcKind").value,item:document.getElementById("pcItem").value.trim(),amount:Number(document.getElementById("pcAmt").value),purchaser:document.getElementById("pcBuyer").value||null,checker:document.getElementById("pcChecker").value||null,note:document.getElementById("pcNote").value.trim()||null};
  if(!b.item||!(b.amount>=0)){msg.textContent="内容と金額を入れてください。";return;}
+ if(PC.photo)b.receipt_photo=PC.photo;
+ if(id){b.status="ok";}
  msg.textContent="保存中…";
  (id?sb.from("petty_cash").update(b).eq("id",id):sb.from("petty_cash").insert(b)).then(function(r){if(r.error){msg.style.color="#d9534f";msg.textContent="保存できませんでした："+r.error.message;return;}
   var mon=b.entry_date.slice(0,7);if(mon!==document.getElementById("pcMonth").value)document.getElementById("pcMonth").value=mon;
   pcReset();msg.style.color="#15803d";msg.textContent="保存しました。";pcLoad();});
 });
+document.getElementById("pcPhIn").addEventListener("change",function(){var f=this.files[0],n=document.getElementById("pcPhName");if(!f)return;n.textContent="アップロード中…";pcUpload(f).then(function(p){PC.photo=p;n.textContent="✓ 写真を付けました";}).catch(function(e){n.textContent="写真を送れませんでした："+(e.message||e);});this.value="";});
+document.getElementById("pcRcIn").addEventListener("change",function(){var f=this.files[0],m=document.getElementById("pcRcMsg");if(!f)return;this.value="";
+ m.style.color="#667085";m.textContent="レシートを送っています…";
+ pcUpload(f).then(function(p){return sb.from("petty_cash").insert({store_id:Number(PC.store),entry_date:ymd(new Date()),kind:"out",item:"（レシート読み取り中）",amount:0,purchaser:document.getElementById("pcRcBuyer").value||null,checker:document.getElementById("pcRcChecker").value||null,receipt_photo:p,status:"reading"});})
+  .then(function(r){if(r.error)throw r.error;m.style.color="#15803d";m.textContent="✓ レシートを受け付けました。1時間以内に日付・品名・金額が自動で入ります。";var mon=ymd(new Date()).slice(0,7);if(mon!==document.getElementById("pcMonth").value)document.getElementById("pcMonth").value=mon;pcLoad();})
+  .catch(function(e){m.style.color="#d9534f";m.textContent="送れませんでした："+(e.message||e);});});
 document.getElementById("pcCntSave").addEventListener("click",function(){var v=document.getElementById("pcCounted").value,m=document.getElementById("pcCntMsg");if(v===""){m.textContent="金額を入れてください。";return;}
  sb.from("petty_cash_counts").upsert({store_id:Number(PC.store),month:document.getElementById("pcMonth").value+"-01",counted:Number(v),counted_by:document.getElementById("pcCounter").value||null,counted_at:new Date().toISOString()}).then(function(r){if(r.error){m.textContent="保存できませんでした："+r.error.message;return;}pcCntChk();m.textContent="保存しました。"+m.textContent;});});
 document.getElementById("tabReport").addEventListener("click",function(){showTab("report");});
