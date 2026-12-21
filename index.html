@@ -340,8 +340,10 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <div id="pcFormMsg" class="autonote"></div>
 </form></div></details>
 <details class="sec" open><summary>月末の現金チェック<span class="sv" id="pcCntSv"></span></summary><div class="secbody">
-<p class="rp-note">月末にお店の小口現金を数えて入れてください。帳簿の残高と合っていれば、領収書と出納帳を本社に送ります。</p>
-<div class="row2"><label>実際の現金（円）<input type="number" id="pcCounted" min="0" inputmode="numeric"></label><label>数えた人<select id="pcCounter"></select></label></div>
+<p class="rp-note">月末に、お店にある小口のお金を数えて入れてください。上の表の残高と合っていれば、レシートと出納帳を本社に送ります。</p>
+<div style="background:#f2f4f7;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px">表の残高（あるはずのお金）<b id="pcCntBook" style="float:right;font-size:17px">—</b></div>
+<label>① 数えたお金（円）<input type="number" id="pcCounted" min="0" inputmode="numeric" placeholder="お店の小口のお金を数えた金額"></label>
+<label>② 数えた人の名前<select id="pcCounter"></select></label>
 <button class="submit" type="button" id="pcCntSave">保存</button>
 <div id="pcCntMsg" class="autonote"></div>
 </div></details>
@@ -835,7 +837,7 @@ function pcLoad(){
   if(!rows.length)open=bal;
   PC.rows=rows;PC.close=bal;
   var adm=ME.role==="admin",canEdit=adm||ME.stores.indexOf(String(PC.store))>=0;
-  document.getElementById("pcOpen").textContent=pcYen(open);document.getElementById("pcClose").textContent=pcYen(bal);
+  document.getElementById("pcCntBook").textContent=pcYen(bal);document.getElementById("pcOpen").textContent=pcYen(open);document.getElementById("pcClose").textContent=pcYen(bal);
   document.getElementById("pcIn").textContent=pcYen(inS);document.getElementById("pcOut").textContent=pcYen(outS);
   var tb=document.getElementById("pcRows");
   var N=function(n){return Math.round(n||0).toLocaleString("ja-JP");},MD=function(s){return Number(s.slice(5,7))+"/"+Number(s.slice(8,10));};
