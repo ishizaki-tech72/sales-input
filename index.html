@@ -30,6 +30,7 @@ main{max-width:720px;margin:0 auto;padding:24px 16px}
 .pc-tbl tfoot td{border-top:2px solid #475467;font-weight:700;background:#f2f4f7}
 .pc-need{display:inline-block;font-size:11px;padding:2px 6px;border-radius:6px;background:#fff1f0;color:#d9534f;border:1px solid #f3b4b2}
 .pc-ok{display:inline-block;font-size:11px;padding:2px 6px;border-radius:6px;background:#ecfdf3;color:#15803d;border:1px solid #abefc6}
+#pcRcptWrap input.auto{color:#98a2b3}
 .pc-tbl button{font-size:12px;padding:4px 8px;border:1px solid #d5d9e0;border-radius:6px;background:#fff;cursor:pointer}
 .tabs button{padding:14px;font-size:16px;font-weight:600;border:1px solid #d5d9e0;border-radius:10px;background:#fff;color:#1f2430;cursor:pointer}
 .tabs a.tablink{display:flex;align-items:center;justify-content:center;padding:14px;font-size:16px;font-weight:600;border:1px solid #d5d9e0;border-radius:10px;background:#fff;color:#1f2430;text-decoration:none}
@@ -315,11 +316,13 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <div class="tablewrap"><table class="pc-tbl"><colgroup><col class="c-d"><col><col class="c-a"><col class="c-a"><col class="c-b"></colgroup><thead><tr><th>月/日</th><th>購入品内容</th><th>金額</th><th>収入</th><th>残高</th></tr></thead><tbody id="pcRows"></tbody><tfoot id="pcFoot"></tfoot></table></div>
 <div id="pcRcptWrap" style="margin-top:14px;background:#eef4ff;border-radius:12px;padding:12px">
 <b style="font-size:15px">📷 レシートで入れる</b>
-<p class="rp-note" style="margin:4px 0 8px">何を買ったかを入れてからレシートを撮ってください。金額と日付はレシートから自動で入ります（1時間以内）。</p>
+<p class="rp-note" style="margin:4px 0 8px">レシートを撮ると、金額と日付がその場で薄いグレーで入ります。合っているか確認して、何を買ったかを入れて登録してください。</p>
 <div class="row2"><label>購入者<select id="pcRcBuyer"></select></label><label>残高確認者<select id="pcRcChecker"></select></label></div>
-<label>何を買ったか（必ず入れる）<input id="pcRcItem" placeholder="例：チャッカマン、ゴミ袋"></label>
-<label>金額（分かれば）<input id="pcRcAmt" type="number" inputmode="numeric" placeholder="空ならレシートから自動で入ります"></label>
 <label class="ph-btn" style="display:block;text-align:center;margin-top:6px">📷 レシートを撮る・選ぶ<input type="file" accept="image/*" id="pcRcIn" hidden></label>
+<img id="pcRcImg" class="hide" style="max-width:100%;max-height:160px;margin-top:6px;border-radius:8px;border:1px solid #d5d9e0">
+<div class="row2"><label>金額<input id="pcRcAmt" type="number" inputmode="numeric" placeholder="レシートから入ります"></label><label>日付<input id="pcRcDate" type="date"></label></div>
+<label>何を買ったか（必ず入れる）<input id="pcRcItem" placeholder="例：マーカー、ゴミ袋"></label>
+<button type="button" id="pcRcSave" class="submit" style="margin-top:8px">登録する</button>
 <div id="pcRcMsg" class="autonote"></div>
 </div>
 <details class="sec" id="pcFormWrap" style="margin-top:14px"><summary id="pcFormTitle">＋ 手で1行追加</summary><div class="secbody">
@@ -840,7 +843,7 @@ function pcLoad(){
   tb.innerHTML=head+(rows.length?rows.map(function(o,i){var x=o.x,big=x.kind==="out"&&x.amount>=10000;
    var ap="";
    var act=canEdit&&x.kind!=="carry"&&(adm||!x.approved_at)?'<button type="button" data-ed="'+i+'">直す</button>':"";
-   var st=x.status==="reading"?' <span class="pc-need" style="background:#eef4ff;color:#2563eb;border-color:#b2ccff">読み取り中</span>':x.status==="unreadable"?' <span class="pc-need">読めませんでした</span>':"";
+   var st=x.status==="reading"&&!x.amount?' <span class="pc-need" style="background:#eef4ff;color:#2563eb;border-color:#b2ccff">読み取り中</span>':x.status==="unreadable"?' <span class="pc-need">読めませんでした</span>':"";
    var ph=x.receipt_photo?' <a href="#" data-ph="'+esc(x.receipt_photo)+'" style="font-size:12px">📷</a>':"";
    var who=x.kind==="out"&&(x.purchaser||x.checker)?'<div class="who">購入 '+esc(x.purchaser||"—")+'／確認 '+esc(x.checker||"—")+'</div>':"";
    var ops=(ap||act)?'<div class="ops">'+ap+act+'</div>':"";
@@ -885,13 +888,41 @@ document.getElementById("pcForm").addEventListener("submit",function(e){e.preven
   pcReset();msg.style.color="#15803d";msg.textContent="保存しました。";pcLoad();});
 });
 document.getElementById("pcPhIn").addEventListener("change",function(){var f=this.files[0],n=document.getElementById("pcPhName");if(!f)return;n.textContent="アップロード中…";pcUpload(f).then(function(p){PC.photo=p;n.textContent="✓ 写真を付けました";}).catch(function(e){n.textContent="写真を送れませんでした："+(e.message||e);});this.value="";});
+PC.rc=null;
+function pcRcSet(id,v){var e=document.getElementById(id);if(e.dataset.touched)return;e.value=v;e.classList.toggle("auto",v!=="");}
+["pcRcAmt","pcRcDate"].forEach(function(id){document.getElementById(id).addEventListener("input",function(){this.dataset.touched="1";this.classList.remove("auto");});});
+function pcOcrLib(){if(window.Tesseract)return Promise.resolve();return new Promise(function(ok,ng){var t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";t.onload=ok;t.onerror=function(){ng(new Error("読み取り機能を読み込めませんでした"));};document.head.appendChild(t);});}
+function pcParseReceipt(txt){
+ var z=txt.replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248);}).replace(/[，、]/g,",").replace(/(\d)\s+(?=[\d,])/g,"$1");
+ var L=z.split(/\n/),amt=0,dt="",num=function(l){var m=l.match(/[¥￥\\]?\s*(\d{1,3}(?:,\d{3})+|\d+)(?!.*\d)/);return m?Number(m[1].replace(/,/g,"")):0;};
+ for(var i=0;i<L.length&&!amt;i++){var l=L[i].replace(/\s/g,"");if(/(合計|合言十|お買上|ご請求|お支払|総額)/.test(l)&&!/(小計|預|釣|対象|内税|消費税|点数)/.test(l)){amt=num(l);if(!amt&&L[i+1])amt=num(L[i+1]);}}
+ if(!amt){L.forEach(function(l){if(/[¥￥\\]/.test(l)&&!/(預|釣|税)/.test(l)){var v=num(l);if(v>amt&&v<1000000)amt=v;}});}
+ var d=z.match(/(20\d{2})\s*[年\/\.\-]\s*(\d{1,2})\s*[月\/\.\-]\s*(\d{1,2})/);
+ if(d){var mm=("0"+d[2]).slice(-2),dd=("0"+d[3]).slice(-2);if(Number(mm)>=1&&Number(mm)<=12&&Number(dd)>=1&&Number(dd)<=31)dt=d[1]+"-"+mm+"-"+dd;}
+ return {amt:amt,date:dt};}
 document.getElementById("pcRcIn").addEventListener("change",function(){var f=this.files[0],m=document.getElementById("pcRcMsg");if(!f)return;this.value="";
- var rcItem=document.getElementById("pcRcItem").value.trim(),rcAmt=Math.round(Number(document.getElementById("pcRcAmt").value)||0);
- if(!rcItem){m.style.color="#d9534f";m.textContent="先に「何を買ったか」を入れてから、レシートを撮ってください。";document.getElementById("pcRcItem").focus();return;}
- m.style.color="#667085";m.textContent="レシートを送っています…";
- pcUpload(f).then(function(p){return sb.from("petty_cash").insert({store_id:Number(PC.store),entry_date:ymd(new Date()),kind:"out",item:rcItem,amount:rcAmt,purchaser:document.getElementById("pcRcBuyer").value||null,checker:document.getElementById("pcRcChecker").value||null,receipt_photo:p,status:"reading"});})
-  .then(function(r){if(r.error)throw r.error;m.style.color="#15803d";m.textContent="✓ 受け付けました。"+(rcAmt?"":"金額は1時間以内にレシートから自動で入ります。");document.getElementById("pcRcItem").value="";document.getElementById("pcRcAmt").value="";var mon=ymd(new Date()).slice(0,7);if(mon!==document.getElementById("pcMonth").value)document.getElementById("pcMonth").value=mon;pcLoad();})
-  .catch(function(e){m.style.color="#d9534f";m.textContent="送れませんでした："+(e.message||e);});});
+ ["pcRcAmt","pcRcDate"].forEach(function(id){delete document.getElementById(id).dataset.touched;});pcRcSet("pcRcAmt","");pcRcSet("pcRcDate","");
+ m.style.color="#667085";m.textContent="レシートを読み取っています…（10秒ほど）";
+ phShrink(f).then(function(b){PC.rc=b;var im=document.getElementById("pcRcImg");im.src=URL.createObjectURL(b);im.classList.remove("hide");
+  return pcOcrLib().then(function(){return Tesseract.recognize(b,"jpn");});})
+ .then(function(r){var o=pcParseReceipt(r.data.text||"");if(o.amt)pcRcSet("pcRcAmt",String(o.amt));pcRcSet("pcRcDate",o.date||ymd(new Date()));
+  m.style.color=o.amt?"#15803d":"#b54708";m.textContent=o.amt?"金額を読み取りました。合っているか確認して、違っていたら直してください。":"金額を読み取れませんでした。レシートを見て金額を入れてください。";document.getElementById("pcRcItem").focus();})
+ .catch(function(e){if(!document.getElementById("pcRcDate").value)pcRcSet("pcRcDate",ymd(new Date()));m.style.color="#b54708";m.textContent="自動で読み取れませんでした。金額を手で入れてください。";});});
+document.getElementById("pcRcSave").addEventListener("click",function(){var m=document.getElementById("pcRcMsg"),btn=this;
+ var item=document.getElementById("pcRcItem").value.trim(),amt=Math.round(Number(document.getElementById("pcRcAmt").value)||0),dt=document.getElementById("pcRcDate").value||ymd(new Date());
+ m.style.color="#d9534f";
+ if(!PC.rc){m.textContent="先にレシートを撮ってください。";return;}
+ if(!amt){m.textContent="金額を入れてください。";document.getElementById("pcRcAmt").focus();return;}
+ if(!item){m.textContent="何を買ったかを入れてください。";document.getElementById("pcRcItem").focus();return;}
+ if(!document.getElementById("pcRcBuyer").value){m.textContent="購入者を選んでください。";return;}
+ btn.disabled=true;m.style.color="#667085";m.textContent="登録しています…";
+ var path=PC.store+"/"+ymd(new Date())+"/r_"+Date.now()+".jpg";
+ sb.storage.from("petty-receipts").upload(path,PC.rc,{contentType:"image/jpeg"}).then(function(r){if(r.error)throw r.error;
+  return sb.from("petty_cash").insert({store_id:Number(PC.store),entry_date:dt,kind:"out",item:item,amount:amt,purchaser:document.getElementById("pcRcBuyer").value||null,checker:document.getElementById("pcRcChecker").value||null,receipt_photo:path,status:"reading"});})
+ .then(function(r){if(r.error)throw r.error;m.style.color="#15803d";m.textContent="✓ 登録しました。";PC.rc=null;
+  ["pcRcItem","pcRcAmt","pcRcDate"].forEach(function(id){var e=document.getElementById(id);e.value="";e.classList.remove("auto");delete e.dataset.touched;});document.getElementById("pcRcImg").classList.add("hide");
+  var mon=dt.slice(0,7);if(mon!==document.getElementById("pcMonth").value)document.getElementById("pcMonth").value=mon;pcLoad();})
+ .catch(function(e){m.style.color="#d9534f";m.textContent="登録できませんでした："+(e.message||e);}).then(function(){btn.disabled=false;});});
 document.getElementById("pcCntSave").addEventListener("click",function(){var v=document.getElementById("pcCounted").value,m=document.getElementById("pcCntMsg");if(v===""){m.textContent="金額を入れてください。";return;}
  sb.from("petty_cash_counts").upsert({store_id:Number(PC.store),month:document.getElementById("pcMonth").value+"-01",counted:Number(v),counted_by:document.getElementById("pcCounter").value||null,counted_at:new Date().toISOString()}).then(function(r){if(r.error){m.textContent="保存できませんでした："+r.error.message;return;}pcCntChk();m.textContent="保存しました。"+m.textContent;});});
 document.getElementById("tabReport").addEventListener("click",function(){showTab("report");});
