@@ -262,6 +262,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <label>人件費(円)<input type="number" id="laborCost" min="0" inputmode="numeric"></label>
 </div></details>
 <details class="sec"><summary><span id="wxTitle">天気・客数</span><span class="sv" id="svGuests">0人</span></summary><div class="secbody">
+<p class="rp-note" style="margin:0 0 6px">客数は券売機のみ（デリバリーは含まず）</p>
 <p class="autonote hide" id="wxNote">点線の天気は、お店の場所の気象データから自動で入れたものです。違っていたら押して直してください。</p>
 <h4>昼（15時まで）</h4><div class="wx-btns" data-w="lunch"></div><div id="ppLunch"></div>
 <h4>夜（15時から）</h4><div class="wx-btns" data-w="dinner"></div><div id="ppDinner"></div>
@@ -1499,8 +1500,8 @@ function loadReport(){
   var wxIc=function(w){if(!w)return '<span class="rp-empty">—</span>';var f=WX.filter(function(x){return x[0]===w;})[0];return f?'<span class="wxic" title="'+esc(w)+'">'+f[1]+'</span>':txt(w);};
   h+='<div class="rp-tri">'+
    sec("天気",row("昼",wxIc(t.weather_lunch))+row("夜",wxIc(t.weather_dinner)))+
-   sec("客数",row("昼",num(gl,"人"))+row("夜",num(gd,"人"))+row("計",num(t.guests,"人")))+
-   sec("客単価<small style=\"font-weight:400\">（店内のみ・デリバリー除く）</small>",row("本日",yen(t.guests&&inStore(t)!=null?inStore(t)/t.guests:null))+row("当月",yen(cuPair(cur)))+row("前月",yen(cuPair(pm))))+
+   sec("客数<small style=\"font-weight:400\">（券売機のみ・デリバリーは含まず）</small>",row("昼",num(gl,"人"))+row("夜",num(gd,"人"))+row("計",num(t.guests,"人")))+
+   sec("客単価<small style=\"font-weight:400\">（店内飲食のみ・デリバリー含まず）</small>",row("本日",yen(t.guests&&inStore(t)!=null?inStore(t)/t.guests:null))+row("当月",yen(cuPair(cur)))+row("前月",yen(cuPair(pm))))+
    '</div>';
   var cc=(CONF[rpStore]&&CONF[rpStore].counters)||[];
   if(cc.length){
