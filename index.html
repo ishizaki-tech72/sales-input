@@ -1537,7 +1537,7 @@ function showApp(){
  var adm=ME.role==="admin";$id("tabEvent").classList.remove("hide");$id("tabPetty").classList.remove("hide");document.querySelector(".tabs").classList.remove("noev");
  var mine=document.querySelectorAll(".storebtn");
  mine.forEach(function(b){b.classList.toggle("hide",ME.role!=="admin"&&ME.stores.indexOf(b.dataset.id)<0);});
- if(ME.role==="accounting"){["tabInput","tabReport","tabSummary","tabCompare","tabList","tabCost","tabEvent"].forEach(function(id){$id(id).classList.add("hide");});}
+ if(ME.role==="accounting"){$id("tabInput").classList.add("hide");}
  screen("app");
  if(!STARTED){STARTED=true;loadStaff();loadStores();loadList();loadOplusStaff();
   setTimeout(pcDueCheck,800);if(ME.role==="accounting")setTimeout(function(){showTab("petty");},300);
