@@ -1499,6 +1499,9 @@ function loadReport(){
   var topV=0,ex2=((CONF[rpStore]||{}).sales_channels||[]).filter(function(x){return x.exclude;});ex2.forEach(function(x){var d=(t.sales_detail||{})[x.id];if(d)Object.keys(d).forEach(function(k){topV+=Number(d[k])||0;});});
   if(t.event_name||isSimple(rpStore))h+=sec("イベント名",'<p class="rp-text">'+txt(t.event_name)+'</p>');
   h+=sec("売上",row("当日",yen(t.amount),true)+(ex2.length?row(ex2.map(function(x){return esc(x.name);}).join("・")+"（売上に含まない）",yen(t.amount==null?null:topV)):"")+(isSimple(rpStore)?"":row("昼",t.sales_before6||t.sales_after6?yen(t.sales_before6):yen(null))+row("夜",t.sales_before6||t.sales_after6?yen(t.sales_after6):yen(null)))+row("前日",yen(prev&&prev.amount))+row("前年同日",yen(lyDay&&lyDay.amount)+(t.amount&&lyDay&&lyDay.amount?' <span style="color:'+(t.amount>=lyDay.amount?"#2563eb":"#d9534f")+';font-weight:700">（'+Math.round(t.amount/lyDay.amount*100)+'%）</span>':"")));
+  var stName=function(id){if(id==null)return null;for(var k in STAFF){var f=STAFF[k].filter(function(x){return String(x[0])===String(id);})[0];if(f)return f[1];}return "（ID "+id+"）";};
+  var tm=function(v){if(!v)return '<span class="rp-empty">—</span>';var d=new Date(v);return (d.getMonth()+1)+"/"+d.getDate()+" "+d.getHours()+":"+String(d.getMinutes()).padStart(2,"0");};
+  h+=sec("入力者",row("入力者",t.staff_id!=null?esc(stName(t.staff_id)):'<span class="rp-empty">—</span>')+row("最初の入力",tm(t.staff_first_saved_at))+row("最後の更新",tm(t.staff_saved_at))+(t.is_draft?row("状態",'<span style="color:#b54708">一時保存（未送信）</span>'):""));
   var wxIc=function(w){if(!w)return '<span class="rp-empty">—</span>';var f=WX.filter(function(x){return x[0]===w;})[0];return f?'<span class="wxic" title="'+esc(w)+'">'+f[1]+'</span>':txt(w);};
   h+='<div class="rp-tri">'+
    sec("天気",row("昼",wxIc(t.weather_lunch))+row("夜",wxIc(t.weather_dinner)))+
