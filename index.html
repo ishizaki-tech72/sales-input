@@ -326,7 +326,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <div class="row2"><label>日付<input type="date" id="pcDate" required></label><label>種類<select id="pcKind"><option value="out">支出（買い物）</option><option value="in">収入（補充）</option></select></label></div>
 <label>内容<input type="text" id="pcItem" placeholder="例：上白糖、ペン・テープ等" required></label>
 <label>金額（円）<input type="number" id="pcAmt" min="0" inputmode="numeric" required></label>
-<p class="autonote hide" id="pcBig">1万円以上は社長承認が必要です。保存すると「要承認」になります。</p>
+<p class="hide" id="pcBig"></p>
 <div class="row2"><label>購入者<select id="pcBuyer"></select></label><label>残高確認者<select id="pcChecker"></select></label></div>
 <label>メモ<input type="text" id="pcNote"></label>
 <label class="ph-btn" style="display:inline-block;margin:4px 0">📎 レシート写真を付ける<input type="file" accept="image/*" id="pcPhIn" hidden></label> <span id="pcPhName" class="rp-note"></span>
@@ -836,7 +836,7 @@ function pcLoad(){
   var N=function(n){return Math.round(n||0).toLocaleString("ja-JP");},MD=function(s){return Number(s.slice(5,7))+"/"+Number(s.slice(8,10));};
   var head=(rows.length&&rows[0].x.kind==="carry")?"":'<tr class="carry"><td>'+MD(from)+'</td><td class="l">前月繰越</td><td class="amt"></td><td class="amt"></td><td class="amt bal">'+N(open)+'</td></tr>';
   tb.innerHTML=head+(rows.length?rows.map(function(o,i){var x=o.x,big=x.kind==="out"&&x.amount>=10000;
-   var ap=big?(x.approved_at?'<span class="pc-ok">承認 '+esc(x.approved_by||"")+'</span>':(adm?'<button type="button" data-ap="'+x.id+'">承認する</button>':'<span class="pc-need">要承認</span>')):"";
+   var ap="";
    var act=canEdit&&x.kind!=="carry"&&(adm||!x.approved_at)?'<button type="button" data-ed="'+i+'">直す</button>':"";
    var st=x.status==="reading"?' <span class="pc-need" style="background:#eef4ff;color:#2563eb;border-color:#b2ccff">読み取り中</span>':x.status==="unreadable"?' <span class="pc-need">読めませんでした</span>':"";
    var ph=x.receipt_photo?' <a href="#" data-ph="'+esc(x.receipt_photo)+'" style="font-size:12px">📷</a>':"";
@@ -856,7 +856,7 @@ function pcLoad(){
   document.getElementById("pcMsg").textContent="";document.getElementById("pcBody").classList.remove("hide");
  });
 }
-function pcBigChk(){var big=document.getElementById("pcKind").value==="out"&&Number(document.getElementById("pcAmt").value)>=10000;document.getElementById("pcBig").classList.toggle("hide",!big);}
+function pcBigChk(){return;var big=document.getElementById("pcKind").value==="out"&&Number(document.getElementById("pcAmt").value)>=10000;document.getElementById("pcBig").classList.toggle("hide",!big);}
 function pcCntChk(){var v=document.getElementById("pcCounted").value,el=document.getElementById("pcCntSv"),m=document.getElementById("pcCntMsg");
  if(v===""){el.textContent="";m.textContent="";return;}
  var d=Number(v)-PC.close;el.textContent=d===0?"✓ 一致":"差 "+(d>0?"+":"")+d.toLocaleString("ja-JP")+"円";el.style.color=d===0?"#15803d":"#d9534f";
