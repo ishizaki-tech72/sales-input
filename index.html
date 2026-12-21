@@ -972,7 +972,7 @@ document.getElementById("pcCntSave").addEventListener("click",function(){var v=d
  if(v===""){m.textContent="数えた現金を入れてください。";document.getElementById("pcCounted").focus();return;}
  if(!who){m.textContent="現金を数えて確認した人を選んでください。";return;}
  var d=Number(v)-PC.close;if(d!==0&&!confirm("表の残高と "+Math.abs(d).toLocaleString("ja-JP")+"円 ずれています。このまま経理に提出しますか？"))return;
- sb.from("petty_cash_counts").upsert({store_id:Number(PC.store),month:mon+"-01",counted:Number(v),counted_by:who,counted_at:new Date().toISOString(),submitted_at:new Date().toISOString(),submitted_by:who}).then(function(r){if(r.error){m.textContent="提出できませんでした："+r.error.message;return;}m.style.color="#15803d";m.textContent="";pcLoad();pcDueCheck();});});
+ sb.from("petty_cash_counts").upsert({store_id:Number(PC.store),month:mon+"-01",counted:Number(v),counted_by:who,counted_at:new Date().toISOString(),submitted_at:new Date().toISOString(),submitted_by:who}).then(function(r){if(r.error){m.textContent="提出できませんでした："+r.error.message;return;}m.style.color="#15803d";m.textContent="";try{fetch(SB_URL+"/functions/v1/notify-accounting",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+TOKEN},body:JSON.stringify({store_id:Number(PC.store),month:mon+"-01"})});}catch(e){}pcLoad();pcDueCheck();});});
 document.getElementById("tabReport").addEventListener("click",function(){showTab("report");});
 /* ===== サマリー / 日別比較 ===== */
 function ym(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
