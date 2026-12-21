@@ -1463,6 +1463,8 @@ function txt(t){if(!t)return '<span class="rp-empty">—</span>';var d=document.
 function row(l,v,big){return '<div class="rp-row'+(big?' big':'')+'"><span>'+l+'</span><span>'+v+'</span></div>';}
 function sec(t,h){return '<div class="rp-sec"><h3>'+t+'</h3>'+h+'</div>';}
 function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x;}
+var DELIV_CH=["8","12","13"];function inStore(r){if(r.amount==null)return null;var d=0,sd=r.sales_detail||{};DELIV_CH.forEach(function(k){if(sd[k])Object.keys(sd[k]).forEach(function(t){d+=Number(sd[k][t])||0;});});return r.amount-d;}
+function cuPair(a){var s=0,g=0;a.forEach(function(r){var v=inStore(r);if(v!=null&&r.guests){s+=v;g+=Number(r.guests);}});return g?s/g:null;}
 function sum(a,f){var s=0,c=0;a.forEach(function(r){if(r[f]!=null){s+=Number(r[f]);c++;}});return c?s:null;}
 function loadReport(){
  var msg=document.getElementById("rpMsg"),body=document.getElementById("rpBody");
@@ -1498,7 +1500,7 @@ function loadReport(){
   h+='<div class="rp-tri">'+
    sec("天気",row("昼",wxIc(t.weather_lunch))+row("夜",wxIc(t.weather_dinner)))+
    sec("客数",row("昼",num(gl,"人"))+row("夜",num(gd,"人"))+row("計",num(t.guests,"人")))+
-   sec("客単価",row("本日",yen(t.guests?t.amount/t.guests:null))+row("当月",yen(curG?curS/curG:null))+row("前月",yen(pmG?pmSales/pmG:null)))+
+   sec("客単価<small style=\"font-weight:400\">（店内のみ・デリバリー除く）</small>",row("本日",yen(t.guests&&inStore(t)!=null?inStore(t)/t.guests:null))+row("当月",yen(cuPair(cur)))+row("前月",yen(cuPair(pm))))+
    '</div>';
   var cc=(CONF[rpStore]&&CONF[rpStore].counters)||[];
   if(cc.length){
