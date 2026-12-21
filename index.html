@@ -307,6 +307,15 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <div class="right hide" id="pettyPane">
 <div class="titlerow"><h1>小口現金出納帳</h1><button type="button" id="pcRefresh" class="refresh">↻ 更新</button></div>
 <div class="rp-ctrl"><div class="rp-datenav"><button type="button" id="pcPrev">‹ 前月</button><input type="month" id="pcMonth"><button type="button" id="pcNext">翌月 ›</button></div><div class="rp-stores" id="pcStores"></div></div>
+<div id="pcDlWrap" style="background:#f2f4f7;border-radius:12px;padding:10px 12px;margin:8px 0">
+<b style="font-size:14px">⬇ この月をダウンロード（表示できる全店）</b>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+<button type="button" class="refresh" id="pcDlXlsx">Excel</button>
+<button type="button" class="refresh" id="pcDlPdf">PDF（印刷）</button>
+<button type="button" class="refresh" id="pcDlZip">レシート写真（まとめて）</button>
+</div>
+<div id="pcDlMsg" class="rp-note" style="margin:4px 0 0"></div>
+</div>
 <div id="pcDue" class="hide" style="background:#fff1f0;border:1px solid #f3b4b2;color:#b42318;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px"></div>
 <p id="pcMsg" class="rp-note">店舗を選んでください。</p>
 <div id="pcBody" class="hide">
@@ -916,6 +925,50 @@ document.getElementById("pcInSave").addEventListener("click",function(){var m=do
  m.style.color="#d9534f";if(amt<=0){m.textContent="補充した金額を入れてください。";return;}if(!who){m.textContent="入れた人を選んでください。";return;}
  btn.disabled=true;sb.from("petty_cash").insert({store_id:Number(PC.store),entry_date:dt,kind:"in",item:"小口現金の補充",amount:amt,purchaser:who,status:"ok"}).then(function(r){btn.disabled=false;if(r.error){m.textContent="登録できませんでした："+r.error.message;return;}
   m.style.color="#15803d";m.textContent="✓ 補充を登録しました。";document.getElementById("pcInAmt").value="";var mon=dt.slice(0,7);if(mon!==document.getElementById("pcMonth").value)document.getElementById("pcMonth").value=mon;pcLoad();});});
+
+/* ===== 小口現金 ダウンロード ===== */
+function pcLib(src,name){if(window[name])return Promise.resolve();return new Promise(function(ok,ng){var t=document.createElement("script");t.src=src;t.onload=ok;t.onerror=function(){ng(new Error("読み込めませんでした"));};document.head.appendChild(t);});}
+function pcDlStores(){return STORES.filter(function(s){var n=Number(s[0]);return n>=1&&n<=5&&(ME.role==="admin"||ME.role==="viewer"||ME.role==="accounting"||ME.stores.indexOf(s[0])>=0);});}
+function pcDlData(){
+ var mon=document.getElementById("pcMonth").value;if(!mon)return Promise.reject(new Error("月を選んでください"));
+ var from=mon+"-01",nx=new Date(Number(mon.slice(0,4)),Number(mon.slice(5,7)),1),to=ymd(nx),st=pcDlStores(),ids=st.map(function(s){return Number(s[0]);});
+ return Promise.all([sb.from("petty_cash").select("*").in("store_id",ids).lt("entry_date",to).order("entry_date").order("id"),sb.from("petty_cash_counts").select("*").in("store_id",ids).eq("month",from)]).then(function(r){
+  if(r[0].error)throw r[0].error;var all=r[0].data||[],cnt={};(r[1].data||[]).forEach(function(c){cnt[c.store_id]=c;});
+  return {mon:mon,from:from,stores:st.map(function(s){var id=Number(s[0]),bal=0,open=0,rows=[],inS=0,outS=0;
+   all.filter(function(x){return x.store_id===id;}).forEach(function(x){var d=x.kind==="out"?-x.amount:x.amount;
+    if(x.entry_date<from){bal+=d;return;}
+    if(x.kind==="carry"&&!rows.length&&bal===0){bal+=d;open=bal;return;}
+    if(!rows.length)open=bal;bal+=d;if(x.kind==="out")outS+=x.amount;else inS+=x.amount;rows.push({x:x,bal:bal});});
+   if(!rows.length)open=bal;
+   return {id:id,name:s[1],open:open,close:bal,inS:inS,outS:outS,rows:rows,cnt:cnt[id]||null};})};});}
+function pcDlMsg(t,c){var m=document.getElementById("pcDlMsg");m.style.color=c||"#667085";m.textContent=t;}
+document.getElementById("pcDlXlsx").addEventListener("click",function(){pcDlMsg("作っています…");
+ Promise.all([pcDlData(),pcLib("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js","XLSX")]).then(function(r){var D=r[0],wb=XLSX.utils.book_new();
+  D.stores.forEach(function(S){var a=[["小口現金出納帳",D.mon.replace("-","年")+"月度",S.name],[],["月/日","購入品内容","金額","収入","残高","購入者","残高確認"],[D.from.slice(5).replace("-","/"),"前月繰越",null,null,S.open,"",""]];
+   S.rows.forEach(function(o){var x=o.x;a.push([x.entry_date.slice(5).replace("-","/"),x.item,x.kind==="out"?x.amount:null,x.kind!=="out"?x.amount:null,o.bal,x.kind==="out"?(x.purchaser||""):"",x.kind==="out"?(x.checker||""):""]);});
+   a.push(["","合計",S.outS,S.inS,S.close,"",""]);a.push([]);
+   a.push(["月末の確認",S.cnt&&S.cnt.submitted_at?"確認済み":"未提出",S.cnt?S.cnt.counted:null,"",S.cnt&&S.cnt.submitted_by?"確認："+S.cnt.submitted_by:"","",""]);
+   var ws=XLSX.utils.aoa_to_sheet(a);ws["!cols"]=[{wch:7},{wch:28},{wch:10},{wch:10},{wch:10},{wch:10},{wch:10}];XLSX.utils.book_append_sheet(wb,ws,S.name.slice(0,31));});
+  XLSX.writeFile(wb,"小口現金出納帳_"+D.mon+".xlsx");pcDlMsg("✓ Excelを保存しました。","#15803d");}).catch(function(e){pcDlMsg("作れませんでした："+(e.message||e),"#d9534f");});});
+document.getElementById("pcDlPdf").addEventListener("click",function(){var w=window.open("","_blank");pcDlMsg("作っています…");
+ pcDlData().then(function(D){var N=function(n){return n==null||n===""?"":Math.round(n).toLocaleString("ja-JP");},e=function(t){return esc(t==null?"":String(t));};
+  var h='<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>小口現金出納帳 '+D.mon+'</title><style>body{font-family:-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;color:#111;margin:0}.pg{page-break-after:always;padding:14mm 12mm}.pg:last-child{page-break-after:auto}h1{font-size:18px;margin:0}.hd{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6px}.sub{font-size:13px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:#475467;color:#fff;padding:5px;border:1px solid #475467}td{border:1px solid #999;padding:5px 6px}td.r{text-align:right;font-variant-numeric:tabular-nums}td.c{text-align:center}tr.t td{font-weight:700;border-top:2px solid #333;background:#f2f2f2}.ft{margin-top:8px;font-size:12px}@page{size:A4;margin:0}</style></head><body>';
+  D.stores.forEach(function(S){h+='<div class="pg"><div class="hd"><h1>小口現金出納帳</h1><div class="sub">'+D.mon.replace("-","年")+'月度　'+e(S.name)+'</div></div><div class="sub" style="margin-bottom:6px">前月繰越額　'+N(S.open)+' 円</div><table><tr><th>月/日</th><th>購入品内容</th><th>金額</th><th>収入</th><th>残高</th><th>購入者</th><th>残高確認</th></tr>';
+   S.rows.forEach(function(o){var x=o.x;h+='<tr><td class="c">'+Number(x.entry_date.slice(5,7))+'/'+Number(x.entry_date.slice(8,10))+'</td><td>'+e(x.item)+'</td><td class="r">'+(x.kind==="out"?N(x.amount):"")+'</td><td class="r">'+(x.kind!=="out"?N(x.amount):"")+'</td><td class="r">'+N(o.bal)+'</td><td class="c">'+(x.kind==="out"?e(x.purchaser):"")+'</td><td class="c">'+(x.kind==="out"?e(x.checker):"")+'</td></tr>';});
+   h+='<tr class="t"><td></td><td>合計</td><td class="r">'+N(S.outS)+'</td><td class="r">'+N(S.inS)+'</td><td class="r">'+N(S.close)+'</td><td></td><td></td></tr></table>';
+   h+='<div class="ft">月末の確認：'+(S.cnt&&S.cnt.submitted_at?'確認済み（月末の現金 '+N(S.cnt.counted)+' 円'+(S.cnt.submitted_by?'・確認 '+e(S.cnt.submitted_by):'')+'）':'未提出')+'</div></div>';});
+  h+='<script>setTimeout(function(){print();},400);<\/script></body></html>';
+  if(!w){pcDlMsg("新しい画面を開けませんでした。ポップアップを許可してください。","#d9534f");return;}
+  w.document.open();w.document.write(h);w.document.close();pcDlMsg("印刷画面で「PDFに保存」を選んでください。","#15803d");}).catch(function(e){if(w)w.close();pcDlMsg("作れませんでした："+(e.message||e),"#d9534f");});});
+document.getElementById("pcDlZip").addEventListener("click",function(){pcDlMsg("写真を集めています…");
+ Promise.all([pcDlData(),pcLib("https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js","JSZip")]).then(function(r){var D=r[0],zip=new JSZip(),list=[];
+  D.stores.forEach(function(S){S.rows.forEach(function(o){if(o.x.receipt_photo)list.push({S:S,x:o.x});});});
+  if(!list.length){pcDlMsg("この月のレシート写真はまだありません。");return;}
+  var done=0,seq={};
+  return list.reduce(function(p,it){return p.then(function(){return sb.storage.from("petty-receipts").download(it.x.receipt_photo).then(function(res){done++;pcDlMsg("写真を集めています… "+done+"/"+list.length);if(res.error||!res.data)return;
+   var k=it.S.name+it.x.entry_date;seq[k]=(seq[k]||0)+1;var nm=(it.x.entry_date+"_"+seq[k]+"_"+String(it.x.item||"").slice(0,20)+"_"+it.x.amount+"円").replace(/[\\\/:*?"<>|]/g,"");
+   zip.folder(it.S.name).file(nm+".jpg",res.data);});});},Promise.resolve()).then(function(){return zip.generateAsync({type:"blob"});}).then(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="小口現金レシート_"+D.mon+".zip";document.body.appendChild(a);a.click();a.remove();pcDlMsg("✓ "+list.length+"枚をまとめて保存しました。","#15803d");});
+ }).catch(function(e){pcDlMsg("作れませんでした："+(e.message||e),"#d9534f");});});
 document.getElementById("pcDueIn").addEventListener("click",function(){var m=document.getElementById("pcMonth");if(PC.dueMon)m.value=PC.dueMon;showTab("petty");});
 function pcCntChk(){var v=document.getElementById("pcCounted").value,el=document.getElementById("pcCntSv"),m=document.getElementById("pcCntMsg");
  if(v===""){el.textContent="";m.textContent="";return;}
