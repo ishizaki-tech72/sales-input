@@ -1074,7 +1074,7 @@ function loadSummary(){
  ]).then(function(res){
   var rows=res[0],ly=res[1],T={a:0,g:0,p:0,l:0,y:0,ly:0};
   var h='';
-  var card=function(name,a,lyA,g,pu,la,yA,sid){return '<div class="rp-sec"><h3 style="display:flex;justify-content:space-between;align-items:center">'+name+(sid?'<button class="sm-day" data-s="'+sid+'">日別</button>':'')+'</h3>'+row("売上",yen(a),true)+row("前年同期売上",yen(lyA))+row("前年同月比",pct(a,lyA))+row("客数",num(g,"人"))+(sid&&isSimple(sid)?"":row("原価率",pct(pu,a))+row("人件費率",pct(la,a))+row("FL率",pct(pu==null&&la==null?null:(pu||0)+(la||0),a)))+'</div>';};
+  var card=function(name,a,lyA,g,pu,la,yA,sid){return '<div class="rp-sec"><h3 style="display:flex;justify-content:space-between;align-items:center">'+name+(sid?'<button class="sm-day" data-s="'+sid+'">日別</button>':'')+'</h3>'+row("売上",yen(a),true)+row("前年同期売上",yen(lyA))+row("前年同月比",pct(a,lyA))+row("客数",num(g,"人"))+(sid&&isSimple(sid)?"":row("仕入",yen(pu))+row("原価率",pct(pu,a))+row("人件費率",pct(la,a))+row("FL率",pct(pu==null&&la==null?null:(pu||0)+(la||0),a)))+'</div>';};
   STORES.forEach(function(st){
    var r=rows.filter(function(x){return String(x.store_id)===st[0]&&x.sales_date>=ymd(s);});
    var a=sum(r,"amount"),g=sum(r,"guests"),pu=sum(r,"purchases_tax_incl"),la=sum(r,"labor_cost");
