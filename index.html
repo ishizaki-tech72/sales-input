@@ -749,7 +749,7 @@ function kioLunch(sid,dt,row){
   Object.keys(k.lunch_detail||{}).forEach(function(ch){Object.keys(k.lunch_detail[ch]).forEach(function(t){var el=document.querySelector('#detailArea .amt[data-g="lunch"][data-k="'+ch+'"][data-t="'+t+'"]');if(el){el.value=k.lunch_detail[ch][t];el.classList.add("kio");el.readOnly=true;el.title="15時までの券売機の売上（O:derから自動）";}});});
   var g=document.querySelector('#detailArea .ppl[data-p="lunch"][data-k="1"]');if(g){g.value=k.guests_lunch;g.classList.add("kio");g.readOnly=true;}
   var t=new Date(k.fetched_at),note=document.getElementById("existNote");
-  note.textContent="15時までの券売機の売上・客数は、O:derから自動で入っています（グレーの欄・"+t.getHours()+":"+String(t.getMinutes()).padStart(2,"0")+"取得）。入力はいりません。"+(note.textContent?" "+note.textContent:"");
+  note.textContent="15時までの券売機の売上は、自動で入っています（グレーの欄）。入力はいりません。"+(note.textContent?" "+note.textContent:"");
   recalc();}).catch(function(){});}
 function prefill(){
  var sid=storeEl.value,dt=dateEl.value,note=document.getElementById("existNote");note.textContent="";
