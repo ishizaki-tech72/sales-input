@@ -10,6 +10,7 @@ main{max-width:720px;margin:0 auto;padding:24px 16px}
 .tabs{display:grid;grid-template-columns:repeat(12,1fr);gap:8px;margin-bottom:16px}
 .tabs>*{grid-column:span 4;min-width:0}
 .tabs>#tabCompare,.tabs>#tabList{grid-column:span 3}
+.tabs>#tabSummary,.tabs>#tabSoup{grid-column:span 2;padding:8px 0;font-size:13px;line-height:1.25;letter-spacing:-.05em;white-space:nowrap}
 .tabs.noev>#tabCost{grid-column:span 4;font-size:16px;padding:14px;letter-spacing:0}
 .tabs>#tabCost,.tabs>#tabEvent,.tabs>#tabPetty{grid-column:span 2;padding:8px 0;font-size:12px;line-height:1.25;letter-spacing:-.05em;white-space:nowrap}
 .pc-sum{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
@@ -214,6 +215,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <button type="button" id="tabInput" class="on">売上入力</button>
 <button type="button" id="tabReport">日報</button>
 <button type="button" id="tabSummary">サマリー</button>
+<button type="button" id="tabSoup">スープ<br>在庫</button>
 <button type="button" id="tabCompare">日別比較</button>
 <button type="button" id="tabList">入力一覧</button>
 <a href="cost.html" class="tablink" id="tabCost">原価</a>
@@ -300,6 +302,23 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <div id="plWrap" class="hide" style="margin:8px 0 14px"><p class="rp-note" id="plMsg"></p><div style="overflow-x:auto"><table class="sm-table pl-tbl" id="plTbl"></table></div><p class="rp-note" style="font-size:11px">管理者だけに見えます。金額は税抜。売上は日報、仕入はラクミー、人件費はoplusの打刻と賃金から。空欄（—）の項目は、データを取り込むと入ります。</p></div>
 <p id="smMsg" class="rp-note"></p>
 <div class="cp-wrap" id="smBody"></div>
+</div>
+<div class="right hide" id="soupPane">
+<h1>スープ在庫（両国セントラルキッチン）</h1>
+<div class="pc-sum" style="grid-template-columns:1fr"><div style="font-size:14px">今の在庫<b id="spNow" style="float:right;font-size:22px;color:#101828">—</b></div></div>
+<details class="sec" open><summary>入力する</summary><div class="secbody">
+<label>日付<input type="date" id="spDay"></label>
+<label>作った本数（入庫）<input type="number" id="spMade" min="0" inputmode="numeric" placeholder="0"></label>
+<p class="rp-note" style="margin:6px 0 2px">お店に出した本数（出庫）</p>
+<div class="grid2"><span>東京駅</span><input type="number" id="spOut1" min="0" inputmode="numeric" placeholder="0"><span>北参道（MISO HANAMICHI 本店）</span><input type="number" id="spOut3" min="0" inputmode="numeric" placeholder="0"><span>三田</span><input type="number" id="spOut4" min="0" inputmode="numeric" placeholder="0"></div>
+<label>数えた在庫（数えた日だけ）<input type="number" id="spCount" min="0" inputmode="numeric" placeholder="空欄なら計算どおり"></label>
+<label>メモ<input type="text" id="spNote" placeholder="任意"></label>
+<button class="submit" type="button" id="spSave">保存する</button>
+<div id="spMsg" class="autonote"></div>
+</div></details>
+<div class="rp-ctrl" style="margin-top:12px"><input type="month" id="spMonth"></div>
+<div style="overflow-x:auto"><table class="sm-table pl-tbl" id="spTbl"></table></div>
+<p class="rp-note" style="font-size:11px">在庫 ＝ 前日の在庫 ＋ 作った本数 − お店に出した本数。在庫を数えた日は、その数に合わせ直します（計算との差も出ます）。</p>
 </div>
 <div class="right hide" id="comparePane">
 <h1>日別売上比較</h1>
@@ -833,13 +852,14 @@ document.getElementById("reload").addEventListener("click",loadList);
 function hardReload(hash){location.replace(location.pathname+"?v="+Date.now()+(hash||""));}
 document.getElementById("refreshPage").addEventListener("click",function(){hardReload();});
 function showTab(name){
- ["input","report","summary","compare","list","event","petty"].forEach(function(t){
+ ["input","report","summary","soup","compare","list","event","petty"].forEach(function(t){
   document.getElementById(t+"Pane").classList.toggle("hide",t!==name);
   document.getElementById("tab"+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle("on",t===name);
  });
  if(name==="list")loadList();
  if(name==="report")loadReport();
  if(name==="summary")loadSummary();
+ if(name==="soup")spLoad();
  if(name==="compare")loadCompare();
  if(name==="event")loadEvents();
  if(name==="petty")pcInit();
@@ -1117,6 +1137,34 @@ function loadPL(){var m=document.getElementById("plMsg"),tb=document.getElementB
   var miss=[];if(col.every(function(c){return c.beg==null&&c.end==null;}))miss.push("棚卸");if(col.every(function(c){return c.util==null;}))miss.push("光熱費");if(col.every(function(c){return c.rent==null;}))miss.push("地代家賃");if(col.every(function(c){return c.other==null;}))miss.push("その他経費");
   m.textContent=smMonthEl.value.replace("-","年")+"月の損益"+(miss.length?"（まだ入っていない項目："+miss.join("・")+"）":"");
  });}
+
+/* ===== スープ在庫 ===== */
+var SP={rows:[]};
+(function(){var d=document.getElementById("spDay");d.value=ymd(new Date());document.getElementById("spMonth").value=ym(new Date());})();
+document.getElementById("tabSoup").addEventListener("click",function(){showTab("soup");});
+document.getElementById("spMonth").addEventListener("change",spRender);
+document.getElementById("spDay").addEventListener("change",spFill);
+function spFill(){var d=document.getElementById("spDay").value,r=SP.rows.filter(function(x){return x.day===d;})[0]||{};
+ var f=function(id,v){document.getElementById(id).value=v==null||v===0&&!r.day?"":v;};
+ f("spMade",r.made);f("spOut1",r.out_tokyo);f("spOut3",r.out_kitasando);f("spOut4",r.out_mita);document.getElementById("spCount").value=r.counted==null?"":r.counted;document.getElementById("spNote").value=r.note||"";}
+function spLoad(){sb.from("soup_stock").select("*").order("day").then(function(r){if(r.error){document.getElementById("spMsg").textContent="読み込めませんでした："+r.error.message;return;}SP.rows=r.data||[];spRender();spFill();});}
+function spCalc(){var bal=null,out=[];SP.rows.forEach(function(x){var o=(x.out_tokyo||0)+(x.out_kitasando||0)+(x.out_mita||0),calc=(bal||0)+(x.made||0)-o,diff=null;
+ if(x.counted!=null){diff=bal==null?null:x.counted-calc;bal=x.counted;}else bal=calc;out.push({x:x,o:o,bal:bal,diff:diff});});return out;}
+function spRender(){var all=spCalc(),mon=document.getElementById("spMonth").value,N=function(v){return v==null||v===""?"":Number(v).toLocaleString("ja-JP");};
+ document.getElementById("spNow").textContent=all.length?N(all[all.length-1].bal)+" 本":"—";
+ var rows=all.filter(function(a){return a.x.day.slice(0,7)===mon;});
+ var h='<tr><th>日付</th><th>作った</th><th>東京駅</th><th>北参道</th><th>三田</th><th>出庫計</th><th>在庫</th></tr>';
+ if(!rows.length)h+='<tr><td colspan="7" class="rp-note" style="text-align:left">この月の入力はまだありません。</td></tr>';
+ var t={m:0,a:0,b:0,c:0,o:0};
+ rows.forEach(function(a){var x=a.x;t.m+=x.made||0;t.a+=x.out_tokyo||0;t.b+=x.out_kitasando||0;t.c+=x.out_mita||0;t.o+=a.o;
+  h+='<tr><td>'+Number(x.day.slice(5,7))+'/'+Number(x.day.slice(8,10))+'</td><td>'+N(x.made)+'</td><td>'+N(x.out_tokyo)+'</td><td>'+N(x.out_kitasando)+'</td><td>'+N(x.out_mita)+'</td><td>'+N(a.o)+'</td><td><b>'+N(a.bal)+'</b>'+(x.counted!=null?'<div style="font-size:10px;color:'+(a.diff?'#d9534f':'#15803d')+'">数えた'+(a.diff?'（差 '+(a.diff>0?'+':'')+a.diff+'）':' ✓')+'</div>':'')+(x.note?'<div style="font-size:10px;color:#667085;white-space:normal">'+esc(x.note)+'</div>':'')+'</td></tr>';});
+ if(rows.length)h+='<tr class="tot"><td>合計</td><td>'+N(t.m)+'</td><td>'+N(t.a)+'</td><td>'+N(t.b)+'</td><td>'+N(t.c)+'</td><td>'+N(t.o)+'</td><td></td></tr>';
+ document.getElementById("spTbl").innerHTML=h;}
+document.getElementById("spSave").addEventListener("click",function(){var m=document.getElementById("spMsg"),btn=this,v=function(id){var x=document.getElementById(id).value;return x===""?0:Math.round(Number(x));},d=document.getElementById("spDay").value;
+ if(!d){m.style.color="#d9534f";m.textContent="日付を選んでください。";return;}
+ var c=document.getElementById("spCount").value;
+ btn.disabled=true;sb.from("soup_stock").upsert({day:d,made:v("spMade"),out_tokyo:v("spOut1"),out_kitasando:v("spOut3"),out_mita:v("spOut4"),counted:c===""?null:Math.round(Number(c)),note:document.getElementById("spNote").value.trim()||null,updated_by:ME&&ME.display_name||null,updated_at:new Date().toISOString()}).then(function(r){btn.disabled=false;
+  if(r.error){m.style.color="#d9534f";m.textContent="保存できませんでした："+r.error.message;return;}m.style.color="#15803d";m.textContent="✓ 保存しました。";document.getElementById("spMonth").value=d.slice(0,7);spLoad();});});
 var cpStore="";
 (function(){var box=document.getElementById("cpStores");STORES.forEach(function(st){var x=document.createElement("button");x.type="button";x.textContent=st[1];x.dataset.id=st[0];x.addEventListener("click",function(){cpStore=st[0];markCp();loadCompare();});box.appendChild(x);});})();
 function markCp(){document.querySelectorAll("#cpStores button").forEach(function(b){b.classList.toggle("on",b.dataset.id===cpStore);});}
