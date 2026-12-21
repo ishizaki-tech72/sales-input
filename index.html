@@ -31,6 +31,7 @@ main{max-width:720px;margin:0 auto;padding:24px 16px}
 .pc-need{display:inline-block;font-size:11px;padding:2px 6px;border-radius:6px;background:#fff1f0;color:#d9534f;border:1px solid #f3b4b2}
 .pc-ok{display:inline-block;font-size:11px;padding:2px 6px;border-radius:6px;background:#ecfdf3;color:#15803d;border:1px solid #abefc6}
 #pcRcptWrap input.auto{color:#98a2b3}
+#pcCounted::placeholder{color:#b9c0cb}
 .pc-tbl button{font-size:12px;padding:4px 8px;border:1px solid #d5d9e0;border-radius:6px;background:#fff;cursor:pointer}
 .tabs button{padding:14px;font-size:16px;font-weight:600;border:1px solid #d5d9e0;border-radius:10px;background:#fff;color:#1f2430;cursor:pointer}
 .tabs a.tablink{display:flex;align-items:center;justify-content:center;padding:14px;font-size:16px;font-weight:600;border:1px solid #d5d9e0;border-radius:10px;background:#fff;color:#1f2430;text-decoration:none}
@@ -859,7 +860,7 @@ function pcLoad(){
    pcStaffOpts(document.getElementById("pcBuyer"),x.purchaser||"");pcStaffOpts(document.getElementById("pcChecker"),x.checker||"");
    document.getElementById("pcFormTitle").textContent="この行を直す";document.getElementById("pcCancel").classList.remove("hide");document.getElementById("pcFormWrap").open=true;pcBigChk();document.getElementById("pcFormWrap").scrollIntoView({behavior:"smooth"});});});
   document.getElementById("pcFormWrap").classList.toggle("hide",!canEdit);
-  var c=r[1].data,cnt=document.getElementById("pcCounted");cnt.value=c?c.counted:"";pcStaffOpts(document.getElementById("pcCounter"),c?c.counted_by:"");pcCntChk();
+  var c=r[1].data,cnt=document.getElementById("pcCounted");cnt.value=c?c.counted:"";cnt.placeholder=Math.round(PC.close||0).toLocaleString("ja-JP");pcStaffOpts(document.getElementById("pcCounter"),c?c.counted_by:"");pcCntChk();
   document.getElementById("pcMsg").textContent="";document.getElementById("pcBody").classList.remove("hide");
  });
 }
