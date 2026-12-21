@@ -879,7 +879,7 @@ function pcBigChk(){return;var big=document.getElementById("pcKind").value==="ou
 function pcSubShow(from,canEdit,adm){var c=PC.cnt,st=document.getElementById("pcSubState"),inp=document.getElementById("pcCntInputs"),note=document.getElementById("pcCntNote");
  var done=c&&c.submitted_at;
  st.classList.toggle("hide",!done);
- if(done){var t=new Date(c.submitted_at);st.textContent="✓ 経理に提出済み（"+(t.getMonth()+1)+"/"+t.getDate()+"　確認："+(c.submitted_by||"")+"　数えた現金 "+pcYen(c.counted)+"）";}
+ if(done){var t=new Date(c.submitted_at);st.textContent="✓ 締め完了・経理に提出済み（"+(t.getMonth()+1)+"/"+t.getDate()+(c.submitted_by?"　確認："+c.submitted_by:"")+"　月末の現金 "+pcYen(c.counted)+"）";}
  var acc=ME.role==="accounting";
  inp.classList.toggle("hide",acc||(!!done&&!adm)||!canEdit);
  note.classList.toggle("hide",acc||!!done);
