@@ -328,7 +328,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <button type="button" id="pcRcSave" class="submit" style="margin-top:8px">登録する</button>
 <div id="pcRcMsg" class="autonote"></div>
 </div>
-<details class="sec" id="pcFormWrap" style="margin-top:14px"><summary id="pcFormTitle">＋ 手で1行追加</summary><div class="secbody">
+<details class="sec" id="pcFormWrap" style="margin-top:14px;background:#fffaeb;border:1px solid #fedf89;border-radius:12px"><summary id="pcFormTitle">✍️ レシートなしで入れる（押すと開きます）</summary><div class="secbody">
 <form id="pcForm">
 <input type="hidden" id="pcId">
 <div class="row2"><label>日付<input type="date" id="pcDate" required></label><label>種類<select id="pcKind"><option value="out">支出（買い物）</option><option value="in">収入（補充）</option></select></label></div>
@@ -837,7 +837,7 @@ function pcInit(){
  } else if(PC.store) pcLoad();
 }
 function pcUpload(f){return phShrink(f).then(function(b){var path=PC.store+"/"+ymd(new Date())+"/r_"+Date.now()+".jpg";return sb.storage.from("petty-receipts").upload(path,b,{contentType:"image/jpeg"}).then(function(r){if(r.error)throw r.error;return path;});});}
-function pcReset(){PC.photo=null;document.getElementById("pcPhName").textContent="";document.getElementById("pcId").value="";document.getElementById("pcForm").reset();document.getElementById("pcDate").value=ymd(new Date());document.getElementById("pcFormTitle").textContent="＋ 1行追加";document.getElementById("pcCancel").classList.add("hide");document.getElementById("pcBig").classList.add("hide");document.getElementById("pcFormMsg").textContent="";pcStaffOpts(document.getElementById("pcBuyer"),"");pcStaffOpts(document.getElementById("pcChecker"),"");pcStaffOpts(document.getElementById("pcRcBuyer"),"");pcStaffOpts(document.getElementById("pcRcChecker"),"");}
+function pcReset(){PC.photo=null;document.getElementById("pcPhName").textContent="";document.getElementById("pcId").value="";document.getElementById("pcForm").reset();document.getElementById("pcDate").value=ymd(new Date());document.getElementById("pcFormTitle").textContent="✍️ レシートなしで入れる（押すと開きます）";document.getElementById("pcCancel").classList.add("hide");document.getElementById("pcBig").classList.add("hide");document.getElementById("pcFormMsg").textContent="";pcStaffOpts(document.getElementById("pcBuyer"),"");pcStaffOpts(document.getElementById("pcChecker"),"");pcStaffOpts(document.getElementById("pcRcBuyer"),"");pcStaffOpts(document.getElementById("pcRcChecker"),"");}
 function pcLoad(){
  if(!PC.store)return;
  var mon=document.getElementById("pcMonth").value;if(!mon)return;
