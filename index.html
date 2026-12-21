@@ -92,6 +92,7 @@ button.draftbtn:active{transform:translateY(1px);box-shadow:0 2px 4px rgba(31,36
 #rpMsg,.rp-note{color:#667085;font-size:14px;margin:8px 0}
 .sm-table,.cp-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #d5d9e0;border-radius:12px;overflow:hidden;font-size:13px}
 .sm-table th,.sm-table td,.cp-table th,.cp-table td{padding:8px 4px;border-bottom:1px solid #eef0f4;text-align:right;white-space:nowrap}
+.pl-tbl td:first-child,.pl-tbl th:first-child{text-align:left;position:sticky;left:0;background:#fff}.pl-tbl tr.sub td:first-child{padding-left:16px;color:#667085}.pl-tbl tr.tot td{font-weight:700;background:#f8fafc}.pl-tbl tr.pct td{color:#667085;font-size:12px}
 .sm-table th,.cp-table th{background:#f6f7f9;color:#667085;font-weight:600;font-size:12px}
 .sm-table td:first-child,.sm-table th:first-child{text-align:left;white-space:normal}
 .sm-table tr.total td{font-weight:700;background:#f6f7f9}
@@ -294,8 +295,9 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <div id="rpBody"></div>
 </div>
 <div class="right hide" id="summaryPane">
-<h1>サマリー</h1>
+<div style="display:flex;justify-content:space-between;align-items:center"><h1>サマリー</h1><button type="button" class="refresh hide" id="plBtn" style="font-weight:700">📊 損益</button></div>
 <div class="rp-ctrl"><input type="month" id="smMonth"></div>
+<div id="plWrap" class="hide" style="margin:8px 0 14px"><p class="rp-note" id="plMsg"></p><div style="overflow-x:auto"><table class="sm-table pl-tbl" id="plTbl"></table></div><p class="rp-note" style="font-size:11px">管理者だけに見えます。金額は税抜。売上は日報、仕入はラクミー、人件費はoplusの打刻と賃金から。空欄（—）の項目は、データを取り込むと入ります。</p></div>
 <p id="smMsg" class="rp-note"></p>
 <div class="cp-wrap" id="smBody"></div>
 </div>
@@ -1087,6 +1089,34 @@ function loadSummary(){
   body.querySelectorAll("button.sm-day").forEach(function(b){b.addEventListener("click",function(){cpMonthEl.value=smMonthEl.value;cpStore=b.dataset.s;markCp();showTab("compare");});});
  }).catch(function(err){m.textContent="読み込みに失敗しました: "+err.message;});
 }
+
+/* ===== 損益（管理者のみ） ===== */
+var PL_OPEN=false;
+document.getElementById("plBtn").addEventListener("click",function(){PL_OPEN=!PL_OPEN;document.getElementById("plWrap").classList.toggle("hide",!PL_OPEN);this.classList.toggle("on",PL_OPEN);if(PL_OPEN)loadPL();});
+smMonthEl.addEventListener("change",function(){if(PL_OPEN)loadPL();});
+function loadPL(){var m=document.getElementById("plMsg"),tb=document.getElementById("plTbl");m.textContent="読み込み中...";tb.innerHTML="";
+ sb.rpc("admin_pl_monthly",{p_month:smMonthEl.value+"-01"}).then(function(r){if(r.error){m.textContent="読み込めませんでした："+r.error.message;return;}
+  var L=r.data||[],nm=function(id){var f=STORES.filter(function(x){return Number(x[0])===id;})[0];return f?f[1]:id;};
+  var col=L.map(function(x){var it=x.items||{},g=function(k){return it[k]!=null?Number(it[k]):null;};
+   var o={sales:x.sales_ex!=null?Number(x.sales_ex):null,pur:x.purchases!=null?Number(x.purchases):null,beg:g("期首棚卸")!=null?g("期首棚卸"):(x.prev_end_inv!=null?Number(x.prev_end_inv):null),end:g("期末棚卸"),
+    labor:x.labor!=null?Number(x.labor):null,elec:g("電気"),gas:g("ガス"),water:g("水道"),rent:g("地代家賃"),other:g("その他経費")};
+   o.cogs=o.pur==null?null:o.pur+(o.beg||0)-(o.end||0);
+   o.gross=o.sales!=null&&o.cogs!=null?o.sales-o.cogs:null;
+   var ut=[o.elec,o.gas,o.water].filter(function(v){return v!=null;});o.util=ut.length?ut.reduce(function(a,b){return a+b;},0):null;
+   o.op=o.gross==null?null:o.gross-(o.labor||0)-(o.util||0)-(o.rent||0)-(o.other||0);
+   o.name=nm(x.store_id);return o;});
+  var T={name:"全店"};["sales","pur","beg","end","cogs","gross","labor","elec","gas","water","util","rent","other","op"].forEach(function(k){var v=col.filter(function(c){return c[k]!=null;});T[k]=v.length?v.reduce(function(a,c){return a+c[k];},0):null;});
+  var C=[T].concat(col),Y=function(v){return v==null?'<span class="rp-empty">—</span>':Math.round(v).toLocaleString("ja-JP");},P=function(a,b){return a==null||!b?'<span class="rp-empty">—</span>':(a/b*100).toFixed(1)+"%";};
+  var R=function(lab,k,cls){return '<tr class="'+(cls||"")+'"><td>'+lab+'</td>'+C.map(function(c){return '<td>'+Y(c[k])+'</td>';}).join("")+'</tr>';};
+  var h='<tr><th>（円・税抜）</th>'+C.map(function(c){return '<th>'+esc(c.name)+'</th>';}).join("")+'</tr>';
+  h+=R("売上","sales","tot")+R("期首棚卸","beg","sub")+R("仕入","pur","sub")+R("期末棚卸","end","sub")+R("売上原価","cogs")+R("粗利","gross","tot");
+  h+='<tr class="pct"><td>粗利率</td>'+C.map(function(c){return '<td>'+P(c.gross,c.sales)+'</td>';}).join("")+'</tr>';
+  h+=R("人件費","labor")+R("光熱費","util")+R("電気","elec","sub")+R("ガス","gas","sub")+R("水道","water","sub")+R("地代家賃","rent")+R("その他経費","other")+R("営業利益","op","tot");
+  h+='<tr class="pct"><td>営業利益率</td>'+C.map(function(c){return '<td>'+P(c.op,c.sales)+'</td>';}).join("")+'</tr>';
+  tb.innerHTML=h;
+  var miss=[];if(col.every(function(c){return c.beg==null&&c.end==null;}))miss.push("棚卸");if(col.every(function(c){return c.util==null;}))miss.push("光熱費");if(col.every(function(c){return c.rent==null;}))miss.push("地代家賃");if(col.every(function(c){return c.other==null;}))miss.push("その他経費");
+  m.textContent=smMonthEl.value.replace("-","年")+"月の損益"+(miss.length?"（まだ入っていない項目："+miss.join("・")+"）":"");
+ });}
 var cpStore="";
 (function(){var box=document.getElementById("cpStores");STORES.forEach(function(st){var x=document.createElement("button");x.type="button";x.textContent=st[1];x.dataset.id=st[0];x.addEventListener("click",function(){cpStore=st[0];markCp();loadCompare();});box.appendChild(x);});})();
 function markCp(){document.querySelectorAll("#cpStores button").forEach(function(b){b.classList.toggle("on",b.dataset.id===cpStore);});}
@@ -1616,7 +1646,7 @@ function startApp(session){
 function showApp(){
  var see=ME.role==="viewer"||ME.role==="admin";
  $id("whoami").textContent=ME.display_name+(ME.role==="admin"?"（管理者）":ME.role==="viewer"?"（閲覧）":"");
- $id("tabCost").classList.toggle("hide",!see);
+ $id("tabCost").classList.toggle("hide",!see);$id("plBtn").classList.toggle("hide",!(ME&&ME.role==="admin"));
  var adm=ME.role==="admin";$id("tabEvent").classList.remove("hide");$id("tabPetty").classList.remove("hide");document.querySelector(".tabs").classList.remove("noev");
  var mine=document.querySelectorAll(".storebtn");
  mine.forEach(function(b){b.classList.toggle("hide",ME.role!=="admin"&&ME.stores.indexOf(b.dataset.id)<0);});
