@@ -353,6 +353,12 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 </div>
 <div id="pcCntMsg" class="autonote"></div>
 </div></details>
+<details class="sec hide" id="pcAccWrap" style="margin-top:14px"><summary>経理のログイン（管理者だけに見えます）</summary><div class="secbody">
+<p class="rp-note">経理の方はログイン画面で「クラフトワークス経理」を選んで入ります。ここで仮パスワードを決めて経理の方に伝えてください。最初のログインで、経理の方が自分のパスワードに変えます。</p>
+<label>仮パスワード（8文字以上）<input id="pcAccPw" type="text" autocomplete="off"></label>
+<button class="submit" type="button" id="pcAccSave">仮パスワードを設定する</button>
+<div id="pcAccMsg" class="autonote"></div>
+</div></details>
 </div>
 </div>
 <div class="right hide" id="eventPane">
@@ -864,7 +870,7 @@ function pcLoad(){
    document.getElementById("pcId").value=x.id;document.getElementById("pcDate").value=x.entry_date;document.getElementById("pcKind").value=x.kind;document.getElementById("pcItem").value=x.item;document.getElementById("pcAmt").value=x.amount;document.getElementById("pcNote").value=x.note||"";
    pcStaffOpts(document.getElementById("pcBuyer"),x.purchaser||"");pcStaffOpts(document.getElementById("pcChecker"),x.checker||"");
    document.getElementById("pcFormTitle").textContent="この行を直す";document.getElementById("pcCancel").classList.remove("hide");document.getElementById("pcFormWrap").open=true;pcBigChk();document.getElementById("pcFormWrap").scrollIntoView({behavior:"smooth"});});});
-  document.getElementById("pcFormWrap").classList.toggle("hide",!canEdit);
+  document.getElementById("pcFormWrap").classList.toggle("hide",!canEdit);document.getElementById("pcAccWrap").classList.toggle("hide",!adm);
   var c=r[1].data,cnt=document.getElementById("pcCounted");cnt.value=c?c.counted:"";cnt.placeholder=Math.round(PC.close||0).toLocaleString("ja-JP");pcStaffOpts(document.getElementById("pcCounter"),c?c.counted_by:"");PC.cnt=c;pcCntChk();pcSubShow(from,canEdit,adm);pcMarkStores(from);
   document.getElementById("pcMsg").textContent="";document.getElementById("pcBody").classList.remove("hide");
  });
@@ -895,6 +901,9 @@ function pcDueCheck(){
   ["pcDue","pcDueIn"].forEach(function(id){var e=document.getElementById(id);e.textContent=txt+(id==="pcDueIn"&&txt?" ▶ 小口現金を開く":"");e.classList.toggle("hide",!txt);});
   PC.dueMon=miss.length?prev:null;
  });}
+document.getElementById("pcAccSave").addEventListener("click",function(){var v=document.getElementById("pcAccPw").value,m=document.getElementById("pcAccMsg");
+ if(v.length<8){m.style.color="#d9534f";m.textContent="8文字以上にしてください。";return;}
+ sb.rpc("admin_set_password",{p_login:"k01",p_pw:v}).then(function(r){if(r.error){m.style.color="#d9534f";m.textContent="設定できませんでした："+r.error.message;return;}m.style.color="#15803d";m.textContent="✓ 設定しました。経理の方に伝えてください。";document.getElementById("pcAccPw").value="";});});
 document.getElementById("pcDueIn").addEventListener("click",function(){var m=document.getElementById("pcMonth");if(PC.dueMon)m.value=PC.dueMon;showTab("petty");});
 function pcCntChk(){var v=document.getElementById("pcCounted").value,el=document.getElementById("pcCntSv"),m=document.getElementById("pcCntMsg");
  if(v===""){el.textContent="";m.textContent="";return;}
