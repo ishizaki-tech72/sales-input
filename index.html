@@ -221,6 +221,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 </div>
 <div class="layout">
 <div class="left" id="inputPane">
+<div id="pcDueIn" class="hide" style="background:#fff1f0;border:1px solid #f3b4b2;color:#b42318;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14px;cursor:pointer"></div>
 <div id="done">
 <div class="check">✓</div>
 <h2 id="doneTitle">入力完了です</h2>
@@ -306,6 +307,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <div class="right hide" id="pettyPane">
 <div class="titlerow"><h1>小口現金出納帳</h1><button type="button" id="pcRefresh" class="refresh">↻ 更新</button></div>
 <div class="rp-ctrl"><div class="rp-datenav"><button type="button" id="pcPrev">‹ 前月</button><input type="month" id="pcMonth"><button type="button" id="pcNext">翌月 ›</button></div><div class="rp-stores" id="pcStores"></div></div>
+<div id="pcDue" class="hide" style="background:#fff1f0;border:1px solid #f3b4b2;color:#b42318;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px"></div>
 <p id="pcMsg" class="rp-note">店舗を選んでください。</p>
 <div id="pcBody" class="hide">
 <div class="pc-sum">
@@ -340,12 +342,15 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <button class="submit draftbtn hide" type="button" id="pcCancel">やめる</button>
 <div id="pcFormMsg" class="autonote"></div>
 </form></div></details>
-<details class="sec" open><summary>月末の現金チェック<span class="sv" id="pcCntSv"></span></summary><div class="secbody">
-<p class="rp-note">月末に、お店の小口の現金を数えて、表の月末残高と間違いなく合っているか確認してください。合っていれば、レシートと出納帳を本社に送ります。</p>
+<details class="sec" open><summary>月末の締め（翌月5日までに経理へ提出）<span class="sv" id="pcCntSv"></span></summary><div class="secbody">
+<p class="rp-note" id="pcCntNote">月末に、お店の小口の現金を数えて、表の月末残高と間違いなく合っているか確認してください。確認できたら「経理に提出する」を押してください。翌月5日までにお願いします。</p>
+<div id="pcSubState" class="hide" style="background:#ecfdf3;border:1px solid #abefc6;color:#15803d;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:14px"></div>
+<div id="pcCntInputs">
 <span id="pcCntBook" class="hide"></span>
 <label>数えた現金（円）<input type="number" id="pcCounted" min="0" inputmode="numeric" placeholder="実際に数えた金額"></label>
 <label>現金を数えて確認した人<select id="pcCounter"></select></label>
-<button class="submit" type="button" id="pcCntSave">保存</button>
+<button class="submit" type="button" id="pcCntSave">経理に提出する</button>
+</div>
 <div id="pcCntMsg" class="autonote"></div>
 </div></details>
 </div>
@@ -810,9 +815,9 @@ function pcYen(n){return "¥"+Math.round(n||0).toLocaleString("ja-JP");}
 function pcStaffOpts(sel,val){var l=(STAFF[PC.store]||[]).map(function(s){return s[1];});if(val&&l.indexOf(val)<0)l.unshift(val);sel.innerHTML='<option value="">選択</option>'+l.map(function(n){return '<option'+(n===val?' selected':'')+'>'+esc(n)+'</option>';}).join("");}
 function pcInit(){
  if(!PC.init){PC.init=true;
-  var m=document.getElementById("pcMonth");if(!m.value)m.value=ym(new Date());
+  var m=document.getElementById("pcMonth");if(!m.value){var t0=new Date();m.value=ME.role==="accounting"?ym(new Date(t0.getFullYear(),t0.getMonth()-1,1)):(PC.dueMon||ym(t0));}
   var box=document.getElementById("pcStores");
-  box.innerHTML=STORES.filter(function(s){return s[0]!=="6"&&(ME.role==="admin"||ME.role==="viewer"||ME.stores.indexOf(s[0])>=0);}).map(function(s){return '<button type="button" data-id="'+s[0]+'">'+esc(s[1])+'</button>';}).join("");
+  box.innerHTML=STORES.filter(function(s){return s[0]!=="6"&&(ME.role==="admin"||ME.role==="viewer"||ME.role==="accounting"||ME.stores.indexOf(s[0])>=0);}).map(function(s){return '<button type="button" data-id="'+s[0]+'">'+esc(s[1])+'</button>';}).join("");
   box.querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){box.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b);});PC.store=b.dataset.id;pcReset();pcLoad();});});
   var bs=box.querySelectorAll("button");if(bs.length===1)bs[0].click();
  } else if(PC.store) pcLoad();
@@ -860,11 +865,37 @@ function pcLoad(){
    pcStaffOpts(document.getElementById("pcBuyer"),x.purchaser||"");pcStaffOpts(document.getElementById("pcChecker"),x.checker||"");
    document.getElementById("pcFormTitle").textContent="この行を直す";document.getElementById("pcCancel").classList.remove("hide");document.getElementById("pcFormWrap").open=true;pcBigChk();document.getElementById("pcFormWrap").scrollIntoView({behavior:"smooth"});});});
   document.getElementById("pcFormWrap").classList.toggle("hide",!canEdit);
-  var c=r[1].data,cnt=document.getElementById("pcCounted");cnt.value=c?c.counted:"";cnt.placeholder=Math.round(PC.close||0).toLocaleString("ja-JP");pcStaffOpts(document.getElementById("pcCounter"),c?c.counted_by:"");pcCntChk();
+  var c=r[1].data,cnt=document.getElementById("pcCounted");cnt.value=c?c.counted:"";cnt.placeholder=Math.round(PC.close||0).toLocaleString("ja-JP");pcStaffOpts(document.getElementById("pcCounter"),c?c.counted_by:"");PC.cnt=c;pcCntChk();pcSubShow(from,canEdit,adm);pcMarkStores(from);
   document.getElementById("pcMsg").textContent="";document.getElementById("pcBody").classList.remove("hide");
  });
 }
 function pcBigChk(){return;var big=document.getElementById("pcKind").value==="out"&&Number(document.getElementById("pcAmt").value)>=10000;document.getElementById("pcBig").classList.toggle("hide",!big);}
+function pcSubShow(from,canEdit,adm){var c=PC.cnt,st=document.getElementById("pcSubState"),inp=document.getElementById("pcCntInputs"),note=document.getElementById("pcCntNote");
+ var done=c&&c.submitted_at;
+ st.classList.toggle("hide",!done);
+ if(done){var t=new Date(c.submitted_at);st.textContent="✓ 経理に提出済み（"+(t.getMonth()+1)+"/"+t.getDate()+"　確認："+(c.submitted_by||"")+"　数えた現金 "+pcYen(c.counted)+"）";}
+ var acc=ME.role==="accounting";
+ inp.classList.toggle("hide",acc||(!!done&&!adm)||!canEdit);
+ note.classList.toggle("hide",acc||!!done);
+ if(acc&&!done){st.classList.remove("hide");st.style.cssText="background:#fff1f0;border:1px solid #f3b4b2;color:#b42318;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:14px";st.textContent="まだ提出されていません。";}
+ else st.style.cssText="background:#ecfdf3;border:1px solid #abefc6;color:#15803d;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:14px"+(done?"":";display:none");}
+function pcMarkStores(from){sb.from("petty_cash_counts").select("store_id,submitted_at").eq("month",from).then(function(r){var ok={};(r.data||[]).forEach(function(x){if(x.submitted_at)ok[x.store_id]=1;});
+ document.querySelectorAll("#pcStores button").forEach(function(b){if(!b.dataset.nm)b.dataset.nm=b.textContent;b.textContent=b.dataset.nm+(ok[b.dataset.id]?" ✓":"");});});}
+function pcDueCheck(){
+ if(!ME||ME.role==="accounting"||ME.role==="viewer")return;
+ var t=new Date(),prev=ym(new Date(t.getFullYear(),t.getMonth()-1,1)),day=t.getDate();
+ var ids=ME.role==="admin"?STORES.filter(function(s){return Number(s[0])>=1&&Number(s[0])<=5;}).map(function(s){return s[0];}):ME.stores.filter(function(x){return x!=="6";});
+ if(!ids.length)return;
+ sb.from("petty_cash_counts").select("store_id,submitted_at").eq("month",prev+"-01").in("store_id",ids.map(Number)).then(function(r){
+  var ok={};(r.data||[]).forEach(function(x){if(x.submitted_at)ok[x.store_id]=1;});
+  var miss=ids.filter(function(id){return !ok[id];});
+  var nm=function(id){var s=STORES.filter(function(x){return x[0]===id;})[0];return s?s[1]:id;};
+  var mm=Number(prev.slice(5,7));
+  var txt=!miss.length?"":(day<=5?"⚠ "+mm+"月の小口現金の締めがまだです。"+(t.getMonth()+1)+"月5日までに、現金を数えて経理に提出してください。":"⚠ "+mm+"月の小口現金の締めが提出されていません（期限 "+(t.getMonth()+1)+"月5日）。すぐに提出してください。")+(ME.role==="admin"?"（未提出："+miss.map(nm).join("・")+"）":"");
+  ["pcDue","pcDueIn"].forEach(function(id){var e=document.getElementById(id);e.textContent=txt+(id==="pcDueIn"&&txt?" ▶ 小口現金を開く":"");e.classList.toggle("hide",!txt);});
+  PC.dueMon=miss.length?prev:null;
+ });}
+document.getElementById("pcDueIn").addEventListener("click",function(){var m=document.getElementById("pcMonth");if(PC.dueMon)m.value=PC.dueMon;showTab("petty");});
 function pcCntChk(){var v=document.getElementById("pcCounted").value,el=document.getElementById("pcCntSv"),m=document.getElementById("pcCntMsg");
  if(v===""){el.textContent="";m.textContent="";return;}
  var d=Number(v)-PC.close;el.textContent=d===0?"✓ 一致":"差 "+(d>0?"+":"")+d.toLocaleString("ja-JP")+"円";el.style.color=d===0?"#15803d":"#d9534f";
@@ -926,8 +957,13 @@ document.getElementById("pcRcSave").addEventListener("click",function(){var m=do
   ["pcRcItem","pcRcAmt","pcRcDate"].forEach(function(id){var e=document.getElementById(id);e.value="";e.classList.remove("auto");delete e.dataset.touched;});document.getElementById("pcRcImg").classList.add("hide");
   var mon=dt.slice(0,7);if(mon!==document.getElementById("pcMonth").value)document.getElementById("pcMonth").value=mon;pcLoad();})
  .catch(function(e){m.style.color="#d9534f";m.textContent="登録できませんでした："+(e.message||e);}).then(function(){btn.disabled=false;});});
-document.getElementById("pcCntSave").addEventListener("click",function(){var v=document.getElementById("pcCounted").value,m=document.getElementById("pcCntMsg");if(v===""){m.textContent="金額を入れてください。";return;}
- sb.from("petty_cash_counts").upsert({store_id:Number(PC.store),month:document.getElementById("pcMonth").value+"-01",counted:Number(v),counted_by:document.getElementById("pcCounter").value||null,counted_at:new Date().toISOString()}).then(function(r){if(r.error){m.textContent="保存できませんでした："+r.error.message;return;}pcCntChk();m.textContent="保存しました。"+m.textContent;});});
+document.getElementById("pcCntSave").addEventListener("click",function(){var v=document.getElementById("pcCounted").value,who=document.getElementById("pcCounter").value,m=document.getElementById("pcCntMsg"),mon=document.getElementById("pcMonth").value;
+ m.style.color="#d9534f";
+ if(ym(new Date())<=mon){m.textContent="この月はまだ終わっていません。月が終わってから提出してください。";return;}
+ if(v===""){m.textContent="数えた現金を入れてください。";document.getElementById("pcCounted").focus();return;}
+ if(!who){m.textContent="現金を数えて確認した人を選んでください。";return;}
+ var d=Number(v)-PC.close;if(d!==0&&!confirm("表の残高と "+Math.abs(d).toLocaleString("ja-JP")+"円 ずれています。このまま経理に提出しますか？"))return;
+ sb.from("petty_cash_counts").upsert({store_id:Number(PC.store),month:mon+"-01",counted:Number(v),counted_by:who,counted_at:new Date().toISOString(),submitted_at:new Date().toISOString(),submitted_by:who}).then(function(r){if(r.error){m.textContent="提出できませんでした："+r.error.message;return;}m.style.color="#15803d";m.textContent="";pcLoad();pcDueCheck();});});
 document.getElementById("tabReport").addEventListener("click",function(){showTab("report");});
 /* ===== サマリー / 日別比較 ===== */
 function ym(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
@@ -1492,8 +1528,10 @@ function showApp(){
  var adm=ME.role==="admin";$id("tabEvent").classList.remove("hide");$id("tabPetty").classList.remove("hide");document.querySelector(".tabs").classList.remove("noev");
  var mine=document.querySelectorAll(".storebtn");
  mine.forEach(function(b){b.classList.toggle("hide",ME.role!=="admin"&&ME.stores.indexOf(b.dataset.id)<0);});
+ if(ME.role==="accounting"){["tabInput","tabReport","tabSummary","tabCompare","tabList","tabCost","tabEvent"].forEach(function(id){$id(id).classList.add("hide");});}
  screen("app");
  if(!STARTED){STARTED=true;loadStaff();loadStores();loadList();loadOplusStaff();
+  setTimeout(pcDueCheck,800);if(ME.role==="accounting")setTimeout(function(){showTab("petty");},300);
   var vis=Array.prototype.filter.call(mine,function(b){return !b.classList.contains("hide");});
   if(vis.length===1)vis[0].click();
   var hm=/^#report:(\d*):([\d-]*)$/.exec(location.hash);
