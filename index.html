@@ -538,7 +538,7 @@ function cashCheck(){var c=document.getElementById("cashSales").value,d=document
  el.innerHTML=ok?'<span style="color:#15803d;font-weight:700">✓ 入金額が合っています（現金 '+Number(c).toLocaleString("ja-JP")+'円 → 紙幣 '+exp.toLocaleString("ja-JP")+'円）</span>':'<span style="color:#d9534f;font-weight:700">⚠ 入金額が合いません。現金 '+Number(c).toLocaleString("ja-JP")+'円なら、入金は '+exp.toLocaleString("ja-JP")+'円のはずです（差 '+(Number(d)-exp).toLocaleString("ja-JP")+'円）</span>';
  el.dataset.ng=ok?"":"1";return ok;}
 ["cashSales","depositAmt"].forEach(function(id){document.getElementById(id).addEventListener("input",cashCheck);});
-function phReset(){PH={};var cs=document.getElementById("cashSales");cs.classList.remove("kio");cs.readOnly=false;["cashSales","cashCount","depositAmt"].forEach(function(id){document.getElementById(id).value="";});cashCheck();var on=PHOTO_STORES.indexOf(String(storeEl.value))>=0;document.getElementById("secPhotoWrap").classList.toggle("hide",!on);if(on){phShow("nikkei",null);phShow("deposit",null);}document.getElementById("svPhoto").textContent="";}
+function phReset(){PH={};document.querySelectorAll("#detailArea .kio").forEach(function(el){el.classList.remove("kio");el.readOnly=false;el.title="";});var cs=document.getElementById("cashSales");cs.classList.remove("kio");cs.readOnly=false;["cashSales","cashCount","depositAmt"].forEach(function(id){document.getElementById(id).value="";});cashCheck();var on=PHOTO_STORES.indexOf(String(storeEl.value))>=0;document.getElementById("secPhotoWrap").classList.toggle("hide",!on);if(on){phShow("nikkei",null);phShow("deposit",null);}document.getElementById("svPhoto").textContent="";}
 function phLoad(p){PH=Object.assign({},p||{});["nikkei","deposit"].forEach(function(k){phShow(k,PH[k]||null);});}
 function phShrink(f){return new Promise(function(ok,ng){var img=new Image(),u=URL.createObjectURL(f);img.onload=function(){var m=1600,w=img.width,h=img.height,r=Math.min(1,m/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*r);c.height=Math.round(h*r);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?ok(b):ng(new Error("画像を変換できません"));},"image/jpeg",0.82);};img.onerror=function(){ng(new Error("画像を読めません"));};img.src=u;});}
 document.querySelectorAll(".ph-in").forEach(function(inp){inp.addEventListener("change",function(){
@@ -742,6 +742,15 @@ function evToday(sid,dt){
   box.classList.remove("hide");
   box.querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){document.getElementById("eventName").value="";evTodayPick(l[Number(b.dataset.i)],dt);});});
  }).catch(function(){});}
+function kioLunch(sid,dt,row){
+ if(PHOTO_STORES.indexOf(String(sid))<0||(row&&row.kiosk_at))return;
+ fetch(SB_URL+"/rest/v1/kiosk_lunch?select=*&store_id=eq."+sid+"&sales_date=eq."+dt,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}}).then(function(r){return r.json();}).then(function(l){
+  var k=l&&l[0];if(!k||storeEl.value!==String(sid)||dateEl.value!==dt)return;
+  Object.keys(k.lunch_detail||{}).forEach(function(ch){Object.keys(k.lunch_detail[ch]).forEach(function(t){var el=document.querySelector('#detailArea .amt[data-g="lunch"][data-k="'+ch+'"][data-t="'+t+'"]');if(el){el.value=k.lunch_detail[ch][t];el.classList.add("kio");el.readOnly=true;el.title="15時までの券売機の売上（O:derから自動）";}});});
+  var g=document.querySelector('#detailArea .ppl[data-p="lunch"][data-k="1"]');if(g){g.value=k.guests_lunch;g.classList.add("kio");g.readOnly=true;}
+  var t=new Date(k.fetched_at),note=document.getElementById("existNote");
+  note.textContent="15時までの券売機の売上・客数は、O:derから自動で入っています（グレーの欄・"+t.getHours()+":"+String(t.getMinutes()).padStart(2,"0")+"取得）。入力はいりません。"+(note.textContent?" "+note.textContent:"");
+  recalc();}).catch(function(){});}
 function prefill(){
  var sid=storeEl.value,dt=dateEl.value,note=document.getElementById("existNote");note.textContent="";
  if(!sid||!dt)return;
@@ -749,7 +758,7 @@ function prefill(){
  fetch(SB_URL+"/rest/v1/daily_sales?select=*&store_id=eq."+sid+"&sales_date=eq."+dt,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
  .then(function(r){return r.json();}).then(function(l){
   if(storeEl.value!==sid||dateEl.value!==dt)return;
-  var x=l[0];if(!x){autoShift(sid,dt);autoWeather(sid,dt);return;}
+  var x=l[0];if(!x){autoShift(sid,dt);autoWeather(sid,dt);kioLunch(sid,dt,null);return;}
   var c=CONF[sid],ch0=(c.sales_channels[0]||{id:1}).id;
   function fill(g,det,fallback){if(det){Object.keys(det).forEach(function(k){Object.keys(det[k]).forEach(function(t){if(!setAmt(g,k,t,det[k][t])&&g==="pur")setAmt("pur","other",t,det[k][t]);});});}else if(fallback)setAmt(g,g==="pur"?"other":ch0,g==="pur"?8:10,fallback);}
   fill("sales",x.sales_detail,x.amount);
@@ -770,7 +779,7 @@ function prefill(){
   document.getElementById("message").value=x.message||"";document.getElementById("note").value=x.note||"";document.getElementById("eventName").value=x.event_name||"";evModeApply();shLoad(x.message||"",false);
   if(x.staff_id&&!staffEl.disabled){staffEl.value=String(x.staff_id);}
   note.textContent=x.is_draft?"この日は一時保存中です。続きを入れて「送信」を押すと確定します。":"この日はすでに入力があります。内容を直して送信すると上書きされます。";
-  recalc();
+  recalc();kioLunch(sid,dt,x);
   var tblFmt=(x.message||"").split(/\n/).filter(Boolean).every(function(L){return /^【他】/.test(L)||/ \d{2}:\d{2}-\d{2}:\d{2} (休憩\d+分|休憩なし)$/.test(L);});
   autoShift(sid,dt,!!x.is_draft&&!(x.message&&tblFmt));
   if(!x.weather_lunch||!x.weather_dinner)autoWeather(sid,dt);
