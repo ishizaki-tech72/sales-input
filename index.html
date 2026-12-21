@@ -328,6 +328,14 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <button type="button" id="pcRcSave" class="submit" style="margin-top:8px">登録する</button>
 <div id="pcRcMsg" class="autonote"></div>
 </div>
+<div id="pcInWrap" style="margin-top:14px;background:#ecfdf3;border-radius:12px;padding:12px">
+<b style="font-size:15px">💴 補充を入れる</b>
+<p class="rp-note" style="margin:4px 0 8px">本社から店長の口座に振り込まれた補充のお金を、小口に入れたときに登録してください。</p>
+<div class="row2"><label>補充した金額<input id="pcInAmt" type="number" inputmode="numeric" placeholder="例：20000"></label><label>小口に入れた日<input id="pcInDate" type="date"></label></div>
+<label>入れた人<select id="pcInWho"></select></label>
+<button class="submit" type="button" id="pcInSave" style="margin-top:8px">補充を登録する</button>
+<div id="pcInMsg" class="autonote"></div>
+</div>
 <details class="sec" id="pcFormWrap" style="margin-top:14px"><summary id="pcFormTitle">＋ 手で1行追加</summary><div class="secbody">
 <form id="pcForm">
 <input type="hidden" id="pcId">
@@ -870,7 +878,7 @@ function pcLoad(){
    document.getElementById("pcId").value=x.id;document.getElementById("pcDate").value=x.entry_date;document.getElementById("pcKind").value=x.kind;document.getElementById("pcItem").value=x.item;document.getElementById("pcAmt").value=x.amount;document.getElementById("pcNote").value=x.note||"";
    pcStaffOpts(document.getElementById("pcBuyer"),x.purchaser||"");pcStaffOpts(document.getElementById("pcChecker"),x.checker||"");
    document.getElementById("pcFormTitle").textContent="この行を直す";document.getElementById("pcCancel").classList.remove("hide");document.getElementById("pcFormWrap").open=true;pcBigChk();document.getElementById("pcFormWrap").scrollIntoView({behavior:"smooth"});});});
-  document.getElementById("pcFormWrap").classList.toggle("hide",!canEdit);document.getElementById("pcAccWrap").classList.toggle("hide",!adm);
+  document.getElementById("pcFormWrap").classList.toggle("hide",!canEdit);document.getElementById("pcInWrap").classList.toggle("hide",!canEdit);pcStaffOpts(document.getElementById("pcInWho"),document.getElementById("pcInWho").value||"");if(!document.getElementById("pcInDate").value)document.getElementById("pcInDate").value=ymd(new Date());document.getElementById("pcAccWrap").classList.toggle("hide",!adm);
   var c=r[1].data,cnt=document.getElementById("pcCounted");cnt.value=c?c.counted:"";cnt.placeholder=Math.round(PC.close||0).toLocaleString("ja-JP");pcStaffOpts(document.getElementById("pcCounter"),c?c.counted_by:"");PC.cnt=c;pcCntChk();pcSubShow(from,canEdit,adm);pcMarkStores(from);
   document.getElementById("pcMsg").textContent="";document.getElementById("pcBody").classList.remove("hide");
  });
@@ -904,6 +912,10 @@ function pcDueCheck(){
 document.getElementById("pcAccSave").addEventListener("click",function(){var v=document.getElementById("pcAccPw").value,m=document.getElementById("pcAccMsg");
  if(v.length<8){m.style.color="#d9534f";m.textContent="8文字以上にしてください。";return;}
  sb.rpc("admin_set_password",{p_login:"k01",p_pw:v}).then(function(r){if(r.error){m.style.color="#d9534f";m.textContent="設定できませんでした："+r.error.message;return;}m.style.color="#15803d";m.textContent="✓ 設定しました。経理の方に伝えてください。";document.getElementById("pcAccPw").value="";});});
+document.getElementById("pcInSave").addEventListener("click",function(){var m=document.getElementById("pcInMsg"),amt=Math.round(Number(document.getElementById("pcInAmt").value)||0),dt=document.getElementById("pcInDate").value||ymd(new Date()),who=document.getElementById("pcInWho").value,btn=this;
+ m.style.color="#d9534f";if(amt<=0){m.textContent="補充した金額を入れてください。";return;}if(!who){m.textContent="入れた人を選んでください。";return;}
+ btn.disabled=true;sb.from("petty_cash").insert({store_id:Number(PC.store),entry_date:dt,kind:"in",item:"補充（本社から）",amount:amt,purchaser:who,status:"ok"}).then(function(r){btn.disabled=false;if(r.error){m.textContent="登録できませんでした："+r.error.message;return;}
+  m.style.color="#15803d";m.textContent="✓ 補充を登録しました。";document.getElementById("pcInAmt").value="";var mon=dt.slice(0,7);if(mon!==document.getElementById("pcMonth").value)document.getElementById("pcMonth").value=mon;pcLoad();});});
 document.getElementById("pcDueIn").addEventListener("click",function(){var m=document.getElementById("pcMonth");if(PC.dueMon)m.value=PC.dueMon;showTab("petty");});
 function pcCntChk(){var v=document.getElementById("pcCounted").value,el=document.getElementById("pcCntSv"),m=document.getElementById("pcCntMsg");
  if(v===""){el.textContent="";m.textContent="";return;}
