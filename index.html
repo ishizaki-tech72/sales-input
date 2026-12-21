@@ -293,7 +293,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 </div>
 <div class="right hide" id="pettyPane">
 <div class="titlerow"><h1>小口現金出納帳</h1><button type="button" id="pcRefresh" class="refresh">↻ 更新</button></div>
-<div class="rp-ctrl"><input type="month" id="pcMonth"><div class="rp-stores" id="pcStores"></div></div>
+<div class="rp-ctrl"><div class="rp-datenav"><button type="button" id="pcPrev">‹ 前月</button><input type="month" id="pcMonth"><button type="button" id="pcNext">翌月 ›</button></div><div class="rp-stores" id="pcStores"></div></div>
 <p id="pcMsg" class="rp-note">店舗を選んでください。</p>
 <div id="pcBody" class="hide">
 <div class="pc-sum">
@@ -823,12 +823,13 @@ function pcLoad(){
   document.getElementById("pcOpen").textContent=pcYen(open);document.getElementById("pcClose").textContent=pcYen(bal);
   document.getElementById("pcIn").textContent=pcYen(inS);document.getElementById("pcOut").textContent=pcYen(outS);
   var tb=document.getElementById("pcRows");
-  tb.innerHTML=rows.length?rows.map(function(o,i){var x=o.x,big=x.kind==="out"&&x.amount>=10000;
+  var head=(rows.length&&rows[0].x.kind==="carry")?"":'<tr class="carry"><td>'+from.slice(5).replace("-","/")+'</td><td class="l">前月繰越</td><td></td><td></td><td><b>'+pcYen(open)+'</b></td><td></td><td></td><td></td><td></td></tr>';
+  tb.innerHTML=head+(rows.length?rows.map(function(o,i){var x=o.x,big=x.kind==="out"&&x.amount>=10000;
    var ap=big?(x.approved_at?'<span class="pc-ok">承認 '+esc(x.approved_by||"")+'</span>':(adm?'<button type="button" data-ap="'+x.id+'">承認する</button>':'<span class="pc-need">要承認</span>')):"";
    var act=canEdit&&x.kind!=="carry"&&(adm||!x.approved_at)?'<button type="button" data-ed="'+i+'">直す</button>':"";
    var st=x.status==="reading"?' <span class="pc-need" style="background:#eef4ff;color:#2563eb;border-color:#b2ccff">読み取り中</span>':x.status==="unreadable"?' <span class="pc-need">読めませんでした</span>':"";
    var ph=x.receipt_photo?' <a href="#" data-ph="'+esc(x.receipt_photo)+'" style="font-size:12px">📷</a>':"";
-   return '<tr class="'+(x.kind==="carry"?"carry":"")+'"><td>'+x.entry_date.slice(5).replace("-","/")+'</td><td class="l">'+esc(x.item)+st+ph+(x.read_note?'<div class="rp-note" style="margin:2px 0 0">'+esc(x.read_note)+'</div>':"")+(x.note?'<div class="rp-note" style="margin:2px 0 0">'+esc(x.note)+'</div>':"")+'</td><td>'+(x.kind==="out"?pcYen(x.amount):"")+'</td><td>'+(x.kind!=="out"?pcYen(x.amount):"")+'</td><td><b>'+pcYen(o.bal)+'</b></td><td class="l" style="min-width:0">'+esc(x.purchaser||"")+'</td><td class="l" style="min-width:0">'+esc(x.checker||"")+'</td><td>'+ap+'</td><td>'+act+'</td></tr>';}).join(""):'<tr><td colspan="9" class="rp-note" style="text-align:left">この月の記録はまだありません。</td></tr>';
+   return '<tr class="'+(x.kind==="carry"?"carry":"")+'"><td>'+x.entry_date.slice(5).replace("-","/")+'</td><td class="l">'+esc(x.item)+st+ph+(x.read_note?'<div class="rp-note" style="margin:2px 0 0">'+esc(x.read_note)+'</div>':"")+(x.note?'<div class="rp-note" style="margin:2px 0 0">'+esc(x.note)+'</div>':"")+'</td><td>'+(x.kind==="out"?pcYen(x.amount):"")+'</td><td>'+(x.kind!=="out"?pcYen(x.amount):"")+'</td><td><b>'+pcYen(o.bal)+'</b></td><td class="l" style="min-width:0">'+esc(x.purchaser||"")+'</td><td class="l" style="min-width:0">'+esc(x.checker||"")+'</td><td>'+ap+'</td><td>'+act+'</td></tr>';}).join(""):'<tr><td colspan="9" class="rp-note" style="text-align:left">この月の買い物・補充はまだありません。</td></tr>');
   tb.querySelectorAll("[data-ph]").forEach(function(a){a.addEventListener("click",function(e){e.preventDefault();var w=window.open("","_blank");sb.storage.from("petty-receipts").createSignedUrl(a.dataset.ph,600).then(function(r){if(r.data){if(w)w.location=r.data.signedUrl;else location.href=r.data.signedUrl;}else{if(w)w.close();alert("写真を開けませんでした");}});});});
   document.getElementById("pcRcptWrap").classList.toggle("hide",!canEdit);
   tb.querySelectorAll("[data-ap]").forEach(function(b){b.addEventListener("click",function(){if(!confirm("この購入を社長承認しますか？"))return;sb.from("petty_cash").update({approved_by:ME.display_name,approved_at:new Date().toISOString()}).eq("id",b.dataset.ap).then(function(r){if(r.error)alert(r.error.message);pcLoad();});});});
@@ -849,6 +850,9 @@ function pcCntChk(){var v=document.getElementById("pcCounted").value,el=document
 document.getElementById("tabPetty").addEventListener("click",function(){showTab("petty");});
 document.getElementById("pcRefresh").addEventListener("click",pcLoad);
 document.getElementById("pcMonth").addEventListener("change",pcLoad);
+function pcShift(n){var m=document.getElementById("pcMonth"),d=new Date(Number(m.value.slice(0,4)),Number(m.value.slice(5,7))-1+n,1);m.value=ym(d);pcLoad();}
+document.getElementById("pcPrev").addEventListener("click",function(){pcShift(-1);});
+document.getElementById("pcNext").addEventListener("click",function(){pcShift(1);});
 document.getElementById("pcKind").addEventListener("change",pcBigChk);
 document.getElementById("pcAmt").addEventListener("input",pcBigChk);
 document.getElementById("pcCounted").addEventListener("input",pcCntChk);
