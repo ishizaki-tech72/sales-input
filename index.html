@@ -328,14 +328,6 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <button type="button" id="pcRcSave" class="submit" style="margin-top:8px">登録する</button>
 <div id="pcRcMsg" class="autonote"></div>
 </div>
-<div id="pcInWrap" style="margin-top:14px;background:#ecfdf3;border-radius:12px;padding:12px">
-<b style="font-size:15px">💴 小口現金の補充</b>
-<p class="rp-note" style="margin:4px 0 8px">本社から店長の口座に振り込まれた補充のお金を、小口に入れたときに登録してください。</p>
-<div class="row2"><label>補充した金額<input id="pcInAmt" type="number" inputmode="numeric" placeholder="例：20000"></label><label>小口に入れた日<input id="pcInDate" type="date"></label></div>
-<label>入れた人<select id="pcInWho"></select></label>
-<button class="submit" type="button" id="pcInSave" style="margin-top:8px">小口現金の補充を登録する</button>
-<div id="pcInMsg" class="autonote"></div>
-</div>
 <details class="sec" id="pcFormWrap" style="margin-top:14px"><summary id="pcFormTitle">＋ 手で1行追加</summary><div class="secbody">
 <form id="pcForm">
 <input type="hidden" id="pcId">
@@ -350,6 +342,14 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <button class="submit draftbtn hide" type="button" id="pcCancel">やめる</button>
 <div id="pcFormMsg" class="autonote"></div>
 </form></div></details>
+<div id="pcInWrap" style="margin-top:14px;background:#ecfdf3;border-radius:12px;padding:12px">
+<b style="font-size:15px">💴 小口現金の補充</b>
+<p class="rp-note" style="margin:4px 0 8px">本社から店長の口座に振り込まれた補充のお金を、小口に入れたときに登録してください。</p>
+<div class="row2"><label>補充した金額<input id="pcInAmt" type="number" inputmode="numeric" placeholder="例：20000"></label><label>小口に入れた日<input id="pcInDate" type="date"></label></div>
+<label>入れた人<select id="pcInWho"></select></label>
+<button class="submit" type="button" id="pcInSave" style="margin-top:8px">小口現金の補充を登録する</button>
+<div id="pcInMsg" class="autonote"></div>
+</div>
 <details class="sec" open><summary>月末の締め（翌月5日までに経理へ提出）<span class="sv" id="pcCntSv"></span></summary><div class="secbody">
 <p class="rp-note" id="pcCntNote">月末に、お店の小口の現金を数えて、表の月末残高と間違いなく合っているか確認してください。確認できたら「経理に提出する」を押してください。翌月5日までにお願いします。</p>
 <div id="pcSubState" class="hide" style="background:#ecfdf3;border:1px solid #abefc6;color:#15803d;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:14px"></div>
