@@ -10,6 +10,18 @@ main{max-width:720px;margin:0 auto;padding:24px 16px}
 .tabs{display:grid;grid-template-columns:repeat(12,1fr);gap:8px;margin-bottom:16px}
 .tabs>*{grid-column:span 4;min-width:0}
 .tabs>#tabCompare,.tabs>#tabList{grid-column:span 3}
+.tabs>#tabSummary,.tabs>#tabSoup{grid-column:span 2;padding:8px 0;font-size:13px;line-height:1.25;letter-spacing:-.05em;white-space:nowrap}
+.sp-now{background:#1f2430;color:#fff;border-radius:12px;padding:14px 16px;margin:10px 0}
+.sp-now p{margin:2px 0 0;font-size:13px;color:#d0d5dd}.sp-now p.f{margin-top:6px;font-size:15px;font-weight:700;color:#fff}
+.sp-now .t{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:16px}.sp-now .t b{font-size:40px;line-height:1.1}
+.sp-st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sp-st div{background:#fff;border:1px solid #e4e7ec;border-radius:10px;padding:8px 10px;font-size:13px;color:#475467}.sp-st b{font-size:22px;color:#1f2430}
+.sp-card{background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:14px 16px;margin-top:12px}.sp-card h3{margin:0;font-size:17px}.sp-card .who{margin:0 0 10px;font-size:13px;color:#475467}
+.sp-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 10px;font-size:16px;font-weight:700}.sp-row small{display:block;font-weight:400;color:#475467;font-size:12px}
+.sp-row input{width:96px;height:50px;margin:0;box-sizing:border-box;text-align:right;font-size:22px}.sp-row i{font-style:normal;font-weight:400}
+.sp-card .submit{margin-top:4px}.sp-card .submit.ok{background:#15803d}
+.sp-plan{list-style:none;margin:4px 0 0;padding:0}.sp-plan li{display:grid;grid-template-columns:82px 1fr;gap:8px;padding:7px 0;border-top:1px solid #e5e8ee;font-size:14px}.sp-plan .c{color:#1d4ed8}
+.sp-warn{display:block;width:100%;text-align:left;background:#fff4ed;border:1px solid #f9dbaf;color:#93370d;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px;font-weight:600;cursor:pointer}
+#soupOrdBox{background:#eff4ff;border-radius:10px;padding:12px;margin-top:10px}
 .tabs.noev>#tabCost{grid-column:span 4;font-size:16px;padding:14px;letter-spacing:0}
 .tabs>#tabCost,.tabs>#tabEvent,.tabs>#tabPetty{grid-column:span 2;padding:8px 0;font-size:12px;line-height:1.25;letter-spacing:-.05em;white-space:nowrap}
 .pc-sum{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
@@ -214,6 +226,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <button type="button" id="tabInput" class="on">売上入力</button>
 <button type="button" id="tabReport">日報</button>
 <button type="button" id="tabSummary">サマリー</button>
+<button type="button" id="tabSoup">スープ<br>在庫</button>
 <button type="button" id="tabCompare">日別比較</button>
 <button type="button" id="tabList">入力一覧</button>
 <a href="cost.html" class="tablink" id="tabCost">原価</a>
@@ -278,6 +291,13 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <div id="cashChk" class="autonote"></div>
 <p class="autonote" id="phMsg">日計レポートと入金レシートを並べて1枚で撮ってください。送信すると、O:derの売上と一緒に売上報告のグループLINEに送られます。</p></div></details>
 <details class="sec"><summary>本日の営業状況<span class="sv" id="svNote"></span></summary><div class="secbody"><textarea id="note" rows="3"></textarea></div></details>
+<details class="sec hide" id="secSoupWrap" open><summary>スープの残り<span class="sv" id="svSoup"></span></summary><div class="secbody">
+<label>今日の残り（本）<input type="number" id="soupLeft" min="0" max="999" step="1" inputmode="numeric"></label>
+<p class="autonote" id="soupUsed"></p>
+<div id="soupOrdBox" class="hide"><p id="soupOrdNote" style="margin:0 0 8px;font-size:14px;font-weight:600"></p>
+<label><span id="soupOrdLab">明日ほしい本数（本）</span> <span style="color:#b42318;font-size:12px">必須</span><input type="number" id="soupOrder" min="0" max="999" step="1" inputmode="numeric"></label>
+<p class="autonote" style="margin-bottom:0">いらない日は 0 を入れてください。</p></div>
+</div></details>
 </div>
 <button class="submit" type="submit" id="btn">送信</button>
 <button class="submit draftbtn" type="button" id="draftBtn">💾 一時保存</button>
@@ -293,6 +313,14 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 </div>
 <p id="rpMsg">店舗を選んでください。</p>
 <div id="rpBody"></div>
+</div>
+<div class="right hide" id="soupPane">
+<div class="titlerow"><h1>スープ在庫</h1><button type="button" id="spRefresh" class="refresh">↻ 更新</button></div>
+<div id="spMsg" class="rp-note"></div>
+<div id="spTop"></div>
+<div class="rp-datenav" style="margin-top:14px"><button type="button" id="spPrev">‹ 前日</button><b id="spDayLab" style="flex:1;text-align:center;font-size:16px"></b><button type="button" id="spNext">翌日 ›</button></div>
+<div id="spForms"></div>
+<div id="spPlan"></div>
 </div>
 <div class="right hide" id="summaryPane">
 <div style="display:flex;justify-content:space-between;align-items:center"><h1>サマリー</h1><button type="button" class="refresh hide" id="plBtn" style="font-weight:700">📊 損益</button></div>
@@ -526,7 +554,7 @@ function buildDetail(){
  document.getElementById("message").value="";shLoad("",false);document.getElementById("note").value="";
  document.getElementById("eventName").value="";document.getElementById("eventWrap").classList.toggle("hide",!isSimple(storeEl.value));evModeApply();phReset();
  document.querySelector('input[name=lmode][value=auto]').checked=true;
- recalc();prefill();
+ recalc();prefill();soupLoad();
 }
 var wxAuto={lunch:false,dinner:false};
 function evCupsOnly(){return isSimple(storeEl.value)&&!/エルム/.test(document.getElementById("eventName").value);}
@@ -833,7 +861,7 @@ document.getElementById("reload").addEventListener("click",loadList);
 function hardReload(hash){location.replace(location.pathname+"?v="+Date.now()+(hash||""));}
 document.getElementById("refreshPage").addEventListener("click",function(){hardReload();});
 function showTab(name){
- ["input","report","summary","compare","list","event","petty"].forEach(function(t){
+ ["input","report","summary","soup","compare","list","event","petty"].forEach(function(t){
   document.getElementById(t+"Pane").classList.toggle("hide",t!==name);
   document.getElementById("tab"+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle("on",t===name);
  });
@@ -843,6 +871,7 @@ function showTab(name){
  if(name==="compare")loadCompare();
  if(name==="event")loadEvents();
  if(name==="petty")pcInit();
+ if(name==="soup"){SP.day=ymd(new Date());spLoad();}
  window.scrollTo(0,0);
 }
 /* ===== 小口現金 ===== */
@@ -1593,13 +1622,14 @@ document.getElementById("f").addEventListener("submit",function(e){
  if(PHOTO_STORES.indexOf(String(storeEl.value))>=0){body.photos=Object.assign({},PH);var nv=function(id){var v=document.getElementById(id).value;return v===""?null:Number(v);};body.cash_sales=nv("cashSales");body.cash_count=nv("cashCount");body.deposit_amount=nv("depositAmt");
   if(!draft&&!Object.keys(PH).some(function(k){return PH[k];})){btn.disabled=false;document.getElementById("draftBtn").disabled=false;msgEl.style.color="#d9534f";msgEl.textContent="日計レポートと入金レシートの写真を入れてから送信してください。";var sw=document.getElementById("secPhotoWrap");if(sw){var dd=sw.closest("details")||sw.querySelector("details");if(dd)dd.open=true;sw.scrollIntoView({behavior:"smooth",block:"center"});}return;}
   if(!draft&&!cashCheck()&&!confirm("入金額が現金売上と合っていません。このまま送信しますか？")){btn.disabled=false;document.getElementById("draftBtn").disabled=false;msgEl.textContent="";return;}}
+ if(!soupCheck(draft)){btn.disabled=false;document.getElementById("draftBtn").disabled=false;return;}
  if(co){body.amount=null;body.amount_ex_tax=null;body.sales_before6=null;body.sales_after6=null;}
  if(draft){body.amount=null;body.amount_ex_tax=null;body.sales_before6=null;body.sales_after6=null;body.guests=null;body.guests_lunch=null;body.guests_dinner=null;}
- fetch(SB_URL+"/rest/v1/daily_sales?on_conflict=sales_date,store_id",{
+ soupSave(draft,body).then(function(){return fetch(SB_URL+"/rest/v1/daily_sales?on_conflict=sales_date,store_id",{
   method:"POST",
   headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},
   body:JSON.stringify(body)
- }).then(function(r){
+ });}).then(function(r){
   if(!r.ok){return r.text().then(function(t){throw new Error(t);});}
   var c=CONF[storeEl.value],cnts=c.counters.filter(function(x){return body.counter_values[x.id]!=null;}).map(function(x){return x.name+" "+body.counter_values[x.id];}).join("、");
   var y=function(n){return n.toLocaleString("ja-JP")+"円";};
@@ -1627,6 +1657,125 @@ document.getElementById("f").addEventListener("submit",function(e){
  }).finally(function(){btn.disabled=false;document.getElementById("draftBtn").disabled=false;});
 });
 document.getElementById("draftBtn").addEventListener("click",function(){window._draft=true;var f=document.getElementById("f");if(f.requestSubmit)f.requestSubmit(document.getElementById("btn"));else f.dispatchEvent(new Event("submit",{cancelable:true}));});
+/* ===== スープ(売上入力の欄) ===== */
+var SOUP_IN=["1","3","4"],SPI={key:"",target:null};
+function spAdd(s,n){var d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);return ymd(d);}
+function spMd(s){var d=new Date(s+"T00:00:00");return (d.getMonth()+1)+"/"+d.getDate()+"（"+WK[d.getDay()]+"）";}
+function spInt(v){return v===""||v==null||isNaN(Number(v))?null:Math.round(Number(v));}
+function spOutCol(sid){return {"1":"out_tokyo","3":"out_kitasando","4":"out_mita"}[String(sid)];}
+function soupLoad(){
+ var sid=storeEl.value,dt=dateEl.value,on=SOUP_IN.indexOf(String(sid))>=0&&!!dt,key=sid+"|"+dt;
+ document.getElementById("secSoupWrap").classList.toggle("hide",!on);
+ document.getElementById("soupLeft").value="";document.getElementById("soupOrder").value="";document.getElementById("soupOrdBox").classList.add("hide");document.getElementById("soupUsed").textContent="";document.getElementById("svSoup").textContent="";
+ SPI={key:key,target:null,days:[],stock:[],carry:[]};if(!on)return;
+ Promise.all([
+  sbGet("soup_shifts?select=work_date&kind=eq.carry&work_date=gte."+spAdd(dt,-3)+"&work_date=lte."+spAdd(dt,2)),
+  sbGet("soup_store_day?select=*&store_id=eq."+sid+"&day=gte."+spAdd(dt,-3)+"&day=lte."+dt+"&order=day"),
+  sbGet("soup_stock?select=*&day=gte."+spAdd(dt,-3)+"&day=lte."+spAdd(dt,2))
+ ]).then(function(r){
+  if(SPI.key!==key||storeEl.value!==sid||dateEl.value!==dt)return;
+  SPI.carry=r[0].map(function(x){return x.work_date;});SPI.days=r[1];SPI.stock=r[2];
+  var t=null,d1=spAdd(dt,1),d2=spAdd(dt,2);
+  if(SPI.carry.indexOf(d1)>=0)t=d1;
+  else if(sid==="4"&&new Date(dt+"T00:00:00").getDay()===6&&SPI.carry.indexOf(d2)>=0)t=d2;
+  if(t&&(t<ymd(new Date())||SPI.stock.some(function(x){return x.day===t&&x.delivered_at;})))t=null;
+  SPI.target=t;
+  var me=SPI.days.filter(function(x){return x.day===dt;})[0],L=document.getElementById("soupLeft"),O=document.getElementById("soupOrder");
+  if(me){if(me.left_qty!=null&&L.value==="")L.value=me.left_qty;if(me.order_qty!=null&&me.order_for===t&&O.value==="")O.value=me.order_qty;}
+  if(t){var next=t===d1;document.getElementById("soupOrdBox").classList.remove("hide");
+   document.getElementById("soupOrdNote").textContent=(next?"翌日 ":"月曜 ")+spMd(t)+"は配送の日です。本数を入れないと送信できません。";
+   document.getElementById("soupOrdLab").textContent=(next?"明日":"月曜に")+"ほしい本数（本）";}
+  soupUsed();
+ }).catch(function(){if(SPI.key===key)document.getElementById("soupUsed").textContent="スープの情報を読み込めませんでした。「更新」を押してください。";});
+}
+function soupUsed(){
+ var dt=dateEl.value,v=spInt(document.getElementById("soupLeft").value),el=document.getElementById("soupUsed");
+ document.getElementById("svSoup").textContent=v==null?"":v+"本";
+ var prev=(SPI.days||[]).filter(function(x){return x.day<dt&&x.left_qty!=null;}).pop();
+ if(!prev){el.textContent="使った本数は、前の日の残りが入っていると自動で出ます。";return;}
+ var col=spOutCol(storeEl.value),got=0,wait=false;
+ for(var d=spAdd(prev.day,1);d<=dt;d=spAdd(d,1)){var s=SPI.stock.filter(function(x){return x.day===d;})[0];
+  if(s&&s.delivered_at)got+=s[col]||0;else if(SPI.carry.indexOf(d)>=0)wait=true;}
+ if(wait){el.textContent="使った本数は、配送した人の入力が終わると出ます。";return;}
+ if(v==null){el.textContent="残りを入れると、使った本数が自動で出ます。";return;}
+ var u=prev.left_qty+got-v;
+ el.innerHTML="使った本数 <b>"+u+"本</b>（"+spMd(prev.day)+"の残り"+prev.left_qty+" ＋ 届いた"+got+" − 今日の残り"+v+"）"+(u<0?'<br><span style="color:#b42318">残りの本数を確認してください。</span>':"");
+}
+document.getElementById("soupLeft").addEventListener("input",soupUsed);
+function soupCheck(draft){
+ if(document.getElementById("secSoupWrap").classList.contains("hide"))return true;
+ var bad="",l=spInt(document.getElementById("soupLeft").value),o=spInt(document.getElementById("soupOrder").value);
+ if((l!=null&&(l<0||l>999))||(o!=null&&(o<0||o>999)))bad="スープの本数を確認してください。";
+ else if(!draft&&SPI.target&&o==null)bad="スープの配送の本数が入っていないので、送信できません。"+spMd(SPI.target)+"にほしい本数を入れてください（いらない日は0）。";
+ if(!bad)return true;
+ msgEl.style.color="#d9534f";msgEl.textContent=bad;var w=document.getElementById("secSoupWrap");w.open=true;w.scrollIntoView({behavior:"smooth",block:"center"});return false;
+}
+function soupSave(draft,body){
+ if(document.getElementById("secSoupWrap").classList.contains("hide"))return Promise.resolve();
+ var l=spInt(document.getElementById("soupLeft").value),o=spInt(document.getElementById("soupOrder").value),had=(SPI.days||[]).some(function(x){return x.day===body.sales_date;});
+ if(l==null&&!SPI.target&&!had)return Promise.resolve();
+ var now=new Date().toISOString(),row={day:body.sales_date,store_id:body.store_id,left_qty:l,updated_by:ME&&ME.display_name||null,updated_at:now};
+ if(SPI.target&&o!=null){row.order_qty=o;row.order_for=SPI.target;if(!draft)row.submitted_at=now;}
+ return sb.from("soup_store_day").upsert(row).then(function(r){if(r.error)throw new Error("スープの本数: "+r.error.message);});
+}
+/* ===== スープ在庫の画面 ===== */
+var SP={day:"",stock:[],shifts:[],days:[]},SPST=[["1","東京駅"],["3","北参道"],["4","三田"]];
+function spLoad(){
+ var m=document.getElementById("spMsg"),t=ymd(new Date());m.style.color="#667085";m.textContent="読み込み中…";
+ Promise.all([sbGet("soup_stock?select=*&order=day.desc&limit=1000"),sbGet("soup_shifts?select=*&work_date=gte."+spAdd(t,-31)+"&order=work_date,kind,name&limit=500"),sbGet("soup_store_day?select=*&day=gte."+spAdd(t,-35)+"&order=day&limit=1000")])
+ .then(function(r){SP.stock=r[0].reverse();SP.shifts=r[1];SP.days=r[2];m.textContent="";spRender();})
+ .catch(function(e){m.style.color="#d9534f";m.textContent="読み込めませんでした。「更新」を押してください。";});
+}
+function spRow(d){return SP.stock.filter(function(x){return x.day===d;})[0]||null;}
+function spSh(d,k){return SP.shifts.filter(function(x){return x.work_date===d&&x.kind===k;}).map(function(x){return x.name;});}
+function spOut(x){return x?(x.out_tokyo||0)+(x.out_kitasando||0)+(x.out_mita||0):0;}
+function spBal(last){var b=0;SP.stock.forEach(function(x){if(x.day>last)return;b=x.counted!=null?x.counted:b+(x.made||0)-spOut(x);});return b;}
+function spOrder(d,sid){var l=SP.days.filter(function(x){return x.order_for===d&&String(x.store_id)===sid&&x.submitted_at&&x.order_qty!=null;});return l.length?l[l.length-1].order_qty:null;}
+function spStoreNow(sid){var l=SP.days.filter(function(x){return String(x.store_id)===sid&&x.left_qty!=null;}).pop();if(!l)return null;
+ return SP.stock.reduce(function(a,x){return x.day>l.day&&x.delivered_at?a+(x[spOutCol(sid)]||0):a;},l.left_qty);}
+function spRender(){
+ var t=ymd(new Date()),x=spRow(t),base=spBal(spAdd(t,-1)),now=spBal(t),mk=spSh(t,"make"),cr=spSh(t,"carry"),h="";
+ var pm=x&&x.made_at?x.made:mk.length*24,ord=SPST.map(function(s){return spOrder(t,s[0]);}),pc=x&&x.delivered_at?spOut(x):cr.length?ord.reduce(function(a,b){return a+(b||0);},0):0;
+ h+='<div class="sp-now"><div class="t"><span>両国</span><span><b>'+now+'</b> 本</span></div><p>昨日の在庫 '+base+' ＋ 作った '+(x&&x.made||0)+' − 配送した '+spOut(x)+'</p>';
+ if(!(x&&x.counted!=null)&&(pm||pc))h+='<p class="f">今日の終わりの見込み '+(base+pm-pc)+' 本</p><p>（昨日の'+base+' ＋ 作る'+pm+' − 配送'+pc+'）</p>';
+ if(cr.length&&!(x&&x.delivered_at)&&ord.some(function(o){return o==null;}))h+='<p>※お店の注文が、まだそろっていません</p>';
+ h+='</div><div class="sp-st">'+SPST.map(function(s){var n=spStoreNow(s[0]);return '<div>'+s[1]+'<br><b>'+(n==null?"—":n)+'</b> 本</div>';}).join("")+'</div>';
+ for(var i=3;i>=1;i--){var d=spAdd(t,-i),y=spRow(d);if(d<"2026-12-22")continue;
+  var ng=[];if(spSh(d,"make").length&&!(y&&y.made_at))ng.push("作成本数");if(spSh(d,"carry").length&&!(y&&y.delivered_at))ng.push("配送");
+  if(ng.length)h+='<button type="button" class="sp-warn" data-d="'+d+'">⚠ '+spMd(d)+'の'+ng.join("と")+'が、まだ入力されていません（押すと入力できます）</button>';}
+ document.getElementById("spTop").innerHTML=h;
+ document.querySelectorAll("#spTop .sp-warn").forEach(function(b){b.addEventListener("click",function(){SP.day=b.dataset.d;spForms();document.getElementById("spDayLab").scrollIntoView({behavior:"smooth",block:"center"});});});
+ var P={},k=[];SP.shifts.forEach(function(s){if(s.work_date<t)return;if(!P[s.work_date]){P[s.work_date]={make:[],carry:[]};k.push(s.work_date);}P[s.work_date][s.kind].push(s.name);});
+ document.getElementById("spPlan").innerHTML='<div class="sp-card"><h3>これからの予定</h3>'+(k.length?'<ul class="sp-plan">'+k.slice(0,10).map(function(d){var p=P[d];return '<li><b>'+spMd(d)+'</b><span>'+(p.make.length?'作る　＋'+p.make.length*24+'本　'+esc(p.make.join("・")):"")+(p.make.length&&p.carry.length?"<br>":"")+(p.carry.length?'<span class="c">配送　'+esc(p.carry.join("・"))+'</span>':"")+'</span></li>';}).join("")+'</ul>':'<p class="rp-note">オプラスに予定が入っていません。</p>')+'</div>';
+ spForms();
+}
+function spForms(){
+ var d=SP.day,t=ymd(new Date()),x=spRow(d),mk=spSh(d,"make"),cr=spSh(d,"carry"),can=ME&&(ME.role==="admin"||ME.role==="input"),me=ME&&ME.display_name||"";
+ document.getElementById("spDayLab").textContent=spMd(d)+(d===t?" 今日":"");document.getElementById("spNext").disabled=d>=t;
+ var wrap=function(has,body,what){return has?body:'<details class="sp-card"><summary style="cursor:pointer;font-size:14px;color:#475467">'+what+'のシフトはありません（入力するときは押す）</summary>'+body.replace('class="sp-card"','style="margin-top:12px"')+'</details>';};
+ var md=!!(x&&x.made_at),dd=!!(x&&x.delivered_at);
+ var A=wrap(mk.length||md,'<div class="sp-card"><h3>スープ作成</h3><p class="who">'+spMd(d)+(mk.length?"　"+esc(mk.join("・")):"")+'</p><label class="sp-row">作成本数<span><input type="number" id="spMade" min="0" max="999" step="1" inputmode="numeric" placeholder="'+(mk.length?"例 "+mk.length*24:"")+'" value="'+(md?x.made:"")+'"> <i>本</i></span></label>'+(can?'<button type="button" class="submit'+(md?" ok":"")+'" id="spMadeBtn">'+(md?"✓ 送信しました":"送信")+'</button>':"")+'<p class="autonote" id="spMadeMsg">'+(md?"入力 "+esc(x.made_by||"")+"　もう一度押すと取り消せます。":mk.length>1?"2人分を合わせた本数を入れてください。":"作り終わったら、本数を入れて押します。")+'</p></div>',"スープ作り");
+ var B=wrap(cr.length||dd,'<div class="sp-card"><h3>配送した本数</h3><p class="who">'+spMd(d)+(cr.length?"　"+esc(cr.join("・")):"")+'</p>'+SPST.map(function(s){var o=spOrder(d,s[0]),v=dd?x[spOutCol(s[0])]:o;return '<label class="sp-row"><span>'+s[1]+'<small>'+(o==null?"注文はまだです":"注文 "+o+"本")+'</small></span><span><input type="number" class="spOut" data-s="'+s[0]+'" min="0" max="999" step="1" inputmode="numeric" value="'+(v==null?"":v)+'"> <i>本</i></span></label>';}).join("")+'<div class="sp-row" style="border-top:1px solid #d5d9e0;padding-top:10px"><span>合計</span><span id="spTot"></span></div>'+(can?'<button type="button" class="submit'+(dd?" ok":"")+'" id="spOutBtn">'+(dd?"✓ 送信しました":"送信")+'</button>':"")+'<p class="autonote" id="spOutMsg">'+(dd?"入力 "+esc(x.delivered_by||"")+"　もう一度押すと取り消せます。":"注文の本数が先に入っています。違うときだけ直して押します。")+'</p></div>',"配送");
+ var mine=function(l){return l.some(function(n){return me.indexOf(n)===0;});};
+ document.getElementById("spForms").innerHTML=mine(cr)&&!mine(mk)?B+A:A+B;
+ var outs=Array.prototype.slice.call(document.querySelectorAll(".spOut")),tot=function(){document.getElementById("spTot").textContent=outs.reduce(function(a,e){return a+(spInt(e.value)||0);},0)+" 本";};tot();
+ var fresh=function(id){var b=document.getElementById(id);if(b){b.classList.remove("ok");b.textContent="送信";b.dataset.edit="1";}};
+ document.getElementById("spMade").addEventListener("input",function(){fresh("spMadeBtn");});
+ outs.forEach(function(e){e.addEventListener("input",function(){tot();fresh("spOutBtn");});});
+ if(!can){document.querySelectorAll("#spForms input").forEach(function(e){e.readOnly=true;});return;}
+ var bad=function(id,t){var m=document.getElementById(id);m.style.color="#b42318";m.textContent=t;};
+ var go=function(btn,msg,fn,args){btn.disabled=true;sb.rpc(fn,args).then(function(r){btn.disabled=false;if(r.error){bad(msg,"送信できませんでした："+r.error.message);return;}spLoad();},function(){btn.disabled=false;bad(msg,"送信できませんでした。もう一度押してください。");});};
+ document.getElementById("spMadeBtn").addEventListener("click",function(){var v=spInt(document.getElementById("spMade").value);
+  if(md&&!this.dataset.edit){if(confirm("作成本数の入力を取り消しますか？"))go(this,"spMadeMsg","soup_save_make",{p_day:d,p_qty:null});return;}
+  if(v==null||v<0||v>999){bad("spMadeMsg","作成本数を入れてください。");return;}go(this,"spMadeMsg","soup_save_make",{p_day:d,p_qty:v});});
+ document.getElementById("spOutBtn").addEventListener("click",function(){var v=outs.map(function(e){return spInt(e.value);});
+  if(dd&&!this.dataset.edit){if(confirm("配送の入力を取り消しますか？"))go(this,"spOutMsg","soup_save_carry",{p_day:d,p_tokyo:0,p_kitasando:0,p_mita:0,p_done:false});return;}
+  if(v.some(function(n){return n==null||n<0||n>999;})){bad("spOutMsg","3店舗とも本数を入れてください（運んでいない店は0）。");return;}go(this,"spOutMsg","soup_save_carry",{p_day:d,p_tokyo:v[0],p_kitasando:v[1],p_mita:v[2],p_done:true});});
+}
+document.getElementById("tabSoup").addEventListener("click",function(){showTab("soup");});
+document.getElementById("spRefresh").addEventListener("click",spLoad);
+document.getElementById("spPrev").addEventListener("click",function(){SP.day=spAdd(SP.day,-1);spForms();});
+document.getElementById("spNext").addEventListener("click",function(){if(SP.day<ymd(new Date())){SP.day=spAdd(SP.day,1);spForms();}});
 /* ===== ログイン ===== */
 function $id(i){return document.getElementById(i);}
 function screen(n){$id("loginBox").classList.toggle("hide",n!=="login");$id("pwBox").classList.toggle("hide",n!=="pw");$id("appArea").classList.toggle("hide",n!=="app");window.scrollTo(0,0);}
@@ -1656,6 +1805,7 @@ function showApp(){
   setTimeout(pcDueCheck,800);if(ME.role==="accounting")setTimeout(function(){showTab("petty");},300);
   var vis=Array.prototype.filter.call(mine,function(b){return !b.classList.contains("hide");});
   if(vis.length===1)vis[0].click();
+  if(location.hash==="#soup"){try{history.replaceState(null,"",location.pathname);}catch(e){}setTimeout(function(){showTab("soup");},300);}
   var hm=/^#report:(\d*):([\d-]*)$/.exec(location.hash);
   if(hm){if(hm[2])rpDateEl.value=hm[2];if(hm[1]){var rb=document.querySelector('#rpStores button[data-id="'+hm[1]+'"]');if(rb){rpStore=hm[1];rb.classList.add("on");}}
    try{history.replaceState(null,"",location.pathname);}catch(e){}setTimeout(function(){showTab("report");},300);}
