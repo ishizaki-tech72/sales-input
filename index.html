@@ -888,6 +888,11 @@ function pcInit(){
 }
 function pcUpload(f){return phShrink(f).then(function(b){var path=PC.store+"/"+ymd(new Date())+"/r_"+Date.now()+".jpg";return sb.storage.from("petty-receipts").upload(path,b,{contentType:"image/jpeg"}).then(function(r){if(r.error)throw r.error;return path;});});}
 function pcReset(){document.getElementById("pcFormWrap").classList.add("hide");PC.photo=null;document.getElementById("pcPhName").textContent="";document.getElementById("pcId").value="";document.getElementById("pcForm").reset();document.getElementById("pcDate").value=ymd(new Date());document.getElementById("pcFormTitle").textContent="✍️ レシートなしで入れる（押すと開きます）";document.getElementById("pcCancel").classList.add("hide");document.getElementById("pcBig").classList.add("hide");document.getElementById("pcFormMsg").textContent="";pcStaffOpts(document.getElementById("pcBuyer"),"");pcStaffOpts(document.getElementById("pcChecker"),"");pcStaffOpts(document.getElementById("pcRcBuyer"),"");pcStaffOpts(document.getElementById("pcRcChecker"),"");}
+/* レシートの読み取りが終わるころに、表を出し直す(入力の途中なら触らない) */
+function pcWatch(st){[12,30,60].forEach(function(sec){setTimeout(function(){
+ var a=document.activeElement,typing=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+ if(PC.store!==st||typing||document.getElementById("pettyPane").classList.contains("hide"))return;
+ if((PC.rows||[]).some(function(o){return o.x.status==="reading";}))pcLoad();},sec*1000);});}
 function pcLoad(){
  if(!PC.store)return;
  var mon=document.getElementById("pcMonth").value;if(!mon)return;
@@ -1070,7 +1075,7 @@ document.getElementById("pcRcSave").addEventListener("click",function(){var m=do
   return sb.from("petty_cash").insert({store_id:Number(PC.store),entry_date:dt,kind:"out",item:item,amount:amt,purchaser:document.getElementById("pcRcBuyer").value||null,checker:document.getElementById("pcRcChecker").value||null,receipt_photo:path,status:"reading"});})
  .then(function(r){if(r.error)throw r.error;m.style.color="#15803d";m.textContent="✓ 登録しました。";PC.rc=null;
   ["pcRcItem","pcRcAmt","pcRcDate"].forEach(function(id){var e=document.getElementById(id);e.value="";e.classList.remove("auto");delete e.dataset.touched;});document.getElementById("pcRcImg").classList.add("hide");
-  var mon=dt.slice(0,7);if(mon!==document.getElementById("pcMonth").value)document.getElementById("pcMonth").value=mon;pcLoad();})
+  var mon=dt.slice(0,7);if(mon!==document.getElementById("pcMonth").value)document.getElementById("pcMonth").value=mon;pcLoad();pcWatch(PC.store);})
  .catch(function(e){m.style.color="#d9534f";m.textContent="登録できませんでした："+(e.message||e);}).then(function(){btn.disabled=false;});});
 document.getElementById("pcCntSave").addEventListener("click",function(){var v=document.getElementById("pcCounted").value,who=document.getElementById("pcCounter").value,m=document.getElementById("pcCntMsg"),mon=document.getElementById("pcMonth").value;
  m.style.color="#d9534f";
