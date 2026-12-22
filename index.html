@@ -1040,7 +1040,7 @@ document.getElementById("pcPhIn").addEventListener("change",function(){var f=thi
 PC.rc=null;
 function pcRcSet(id,v){var e=document.getElementById(id);if(e.dataset.touched)return;e.value=v;e.classList.toggle("auto",v!=="");}
 ["pcRcAmt","pcRcDate"].forEach(function(id){document.getElementById(id).addEventListener("input",function(){this.dataset.touched="1";this.classList.remove("auto");});});
-/* レシートを撮った瞬間にAIが読む。読めなければ手で入れてもらう(あとからの答え合わせはしない) */
+/* レシートを撮った瞬間にAIが読む。読めなければ手で入れてもらう。小計＋消費税が合計と合わないときだけ知らせる(登録は止めない) */
 function pcScan(b){return new Promise(function(ok,ng){var r=new FileReader();r.onload=function(){ok(String(r.result).split(",")[1]);};r.onerror=function(){ng(new Error("画像を読めません"));};r.readAsDataURL(b);})
  .then(function(d){var c=window.AbortController?new AbortController():null,t=c&&setTimeout(function(){c.abort();},30000);
   return fetch(SB_URL+"/functions/v1/scan-receipt",{method:"POST",headers:{"Content-Type":"application/json","apikey":SB_KEY,"Authorization":"Bearer "+TOKEN},body:JSON.stringify({store_id:Number(PC.store),image:d}),signal:c?c.signal:undefined}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error("読み取り "+r.status);return r.json();});});}
@@ -1050,8 +1050,8 @@ document.getElementById("pcRcIn").addEventListener("change",function(){var f=thi
  m.style.color="#667085";m.textContent="レシートを読み取っています…（数秒）";btn.disabled=true;
  phShrink(f).then(function(b){if(!cur())return null;PC.rc=b;var im=document.getElementById("pcRcImg");im.src=URL.createObjectURL(b);im.classList.remove("hide");return pcScan(b);})
  .then(function(o){if(!cur()||!o)return;PC.rd=o;if(o.total)pcRcSet("pcRcAmt",String(o.total));pcRcSet("pcRcDate",o.date||ymd(new Date()));
-  m.style.color=o.total&&o.date?"#15803d":"#b54708";
-  m.textContent=o.total?(o.date?"金額と日付を読み取りました。":"金額を読み取りました。日付は読めなかったので、今日の日付にしています。")+"合っているか確認して、違っていたら直してください。":o.is_receipt?"金額を読み取れませんでした。レシートを見て金額を入れてください。":"レシートが写っていないようです。撮り直すか、金額を手で入れてください。";
+  var ng=!!o.total&&o.check==="ng";m.style.color=ng?"#d9534f":o.total&&o.date?"#15803d":"#b54708";
+  m.textContent=ng?"レシートの小計と消費税を足すと "+pcYen(o.calc)+" で、読み取った合計 "+pcYen(o.total)+" と合いません。レシートを見て、金額を確かめてください。"+(o.date?"":"日付は読めなかったので、今日の日付にしています。"):o.total?(o.date?"金額と日付を読み取りました。":"金額を読み取りました。日付は読めなかったので、今日の日付にしています。")+"合っているか確認して、違っていたら直してください。":o.is_receipt?"金額を読み取れませんでした。レシートを見て金額を入れてください。":"レシートが写っていないようです。撮り直すか、金額を手で入れてください。";
   document.getElementById("pcRcItem").focus();})
  .catch(function(e){if(!cur())return;if(!document.getElementById("pcRcDate").value)pcRcSet("pcRcDate",ymd(new Date()));m.style.color="#b54708";m.textContent=PC.rc?"自動で読み取れませんでした。金額と日付を手で入れてください。":"写真を読み込めませんでした。もう一度撮ってください。";})
  .then(function(){if(cur())btn.disabled=false;});});
@@ -1063,7 +1063,7 @@ document.getElementById("pcRcSave").addEventListener("click",function(){var m=do
  if(!item){m.textContent="何を買ったかを入れてください。";document.getElementById("pcRcItem").focus();return;}
  if(!document.getElementById("pcRcBuyer").value){m.textContent="購入者を選んでください。";return;}
  btn.disabled=true;m.style.color="#667085";m.textContent="登録しています…";
- var rd=PC.rd,nt=rd&&rd.total?"レシート: "+(rd.shop||"お店の名前は不明")+(rd.total!==amt?"／読み取りは"+rd.total.toLocaleString("ja-JP")+"円（手で直しました）":""):null;
+ var rd=PC.rd,nt=rd&&rd.total?"レシート: "+(rd.shop||"お店の名前は不明")+(rd.total!==amt?"／読み取りは"+rd.total.toLocaleString("ja-JP")+"円（手で直しました）":rd.check==="ng"?"／小計と消費税の計算が合っていません":""):null;
  var path=PC.store+"/"+ymd(new Date())+"/r_"+Date.now()+".jpg";
  sb.storage.from("petty-receipts").upload(path,PC.rc,{contentType:"image/jpeg"}).then(function(r){if(r.error)throw r.error;
   return sb.from("petty_cash").insert({store_id:Number(PC.store),entry_date:dt,kind:"out",item:item,amount:amt,purchaser:document.getElementById("pcRcBuyer").value||null,checker:document.getElementById("pcRcChecker").value||null,receipt_photo:path,status:"ok",read_note:nt});})
