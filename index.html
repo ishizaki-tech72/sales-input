@@ -295,8 +295,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <label>今日の残り（本）<input type="number" id="soupLeft" min="0" max="999" step="1" inputmode="numeric"></label>
 <p class="autonote" id="soupUsed"></p>
 <div id="soupOrdBox" class="hide"><p id="soupOrdNote" style="margin:0 0 8px;font-size:14px;font-weight:600"></p>
-<label><span id="soupOrdLab">明日ほしい本数（本）</span> <span style="color:#b42318;font-size:12px">必須</span><input type="number" id="soupOrder" min="0" max="999" step="1" inputmode="numeric"></label>
-<p class="autonote" style="margin-bottom:0">いらない日は 0 を入れてください。</p></div>
+<label><span id="soupOrdLab">明日ほしい本数（本）</span> <span style="color:#b42318;font-size:12px">必須</span><input type="number" id="soupOrder" min="0" max="999" step="1" inputmode="numeric"></label></div>
 </div></details>
 </div>
 <button class="submit" type="submit" id="btn">送信</button>
@@ -1706,7 +1705,7 @@ function soupCheck(draft){
  if(document.getElementById("secSoupWrap").classList.contains("hide"))return true;
  var bad="",l=spInt(document.getElementById("soupLeft").value),o=spInt(document.getElementById("soupOrder").value);
  if((l!=null&&(l<0||l>999))||(o!=null&&(o<0||o>999)))bad="スープの本数を確認してください。";
- else if(!draft&&SPI.target&&o==null)bad="スープの配送の本数が入っていないので、送信できません。"+spMd(SPI.target)+"にほしい本数を入れてください（いらない日は0）。";
+ else if(!draft&&SPI.target&&o==null)bad="スープの配送の本数が入っていないので、送信できません。"+spMd(SPI.target)+"にほしい本数を入れてください。";
  if(!bad)return true;
  msgEl.style.color="#d9534f";msgEl.textContent=bad;var w=document.getElementById("secSoupWrap");w.open=true;w.scrollIntoView({behavior:"smooth",block:"center"});return false;
 }
