@@ -1141,7 +1141,7 @@ function loadPL(){var m=document.getElementById("plMsg"),tb=document.getElementB
   h+=R("人件費","labor")+R("光熱費","util")+R("電気","elec","sub")+R("ガス","gas","sub")+R("水道","water","sub")+R("地代家賃","rent")+R("その他経費","other")+R("営業利益","op","tot");
   h+='<tr class="pct"><td>営業利益率</td>'+C.map(function(c){return '<td>'+P(c.op,c.sales)+'</td>';}).join("")+'</tr>';
   tb.innerHTML=h;
-  var miss=[];if(col.every(function(c){return c.beg==null&&c.end==null;}))miss.push("棚卸");if(col.every(function(c){return c.util==null;}))miss.push("光熱費");if(col.every(function(c){return c.rent==null;}))miss.push("地代家賃");if(col.every(function(c){return c.other==null;}))miss.push("その他経費");
+  var miss=[];if(col.every(function(c){return c.beg==null&&c.end==null;}))miss.push("棚卸");[["util","光熱費"],["rent","地代家賃"],["other","その他経費"]].forEach(function(p){var no=col.filter(function(c){return c[p[0]]==null;});if(no.length)miss.push(p[1]+(no.length<col.length?"("+no.map(function(c){return c.name;}).join("、")+")":""));});
   m.textContent=smMonthEl.value.replace("-","年")+"月の損益"+(miss.length?"（まだ入っていない項目："+miss.join("・")+"）":"")+(col.some(function(c){return c.beg!=null;})&&col.every(function(c){return c.end==null;})?"　期末棚卸が入るまでは、原価は高めに出ます。":"");
  });}
 var cpStore="";

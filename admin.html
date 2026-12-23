@@ -152,7 +152,8 @@ function loadPL(){
       + row("売上","sales","tot") + row("期首棚卸","beg","sub") + row("仕入","pur","sub") + row("期末棚卸","end","sub") + row("売上原価","cogs") + pct("原価率","cogs") + row("粗利","gross","tot") + pct("粗利率","gross")
       + row("人件費","labor") + pct("人件費率","labor") + row("光熱費","util") + row("電気","elec","sub") + row("ガス","gas","sub") + row("水道","water","sub") + row("地代家賃","rent") + row("その他経費","other") + row("営業利益","op","tot") + pct("営業利益率","op");
     var none = function(k){ return col.every(function(c){ return c[k] == null; }); }, miss = [];
-    if (none("beg") && none("end")) miss.push("棚卸"); if (none("util")) miss.push("光熱費"); if (none("rent")) miss.push("地代家賃"); if (none("other")) miss.push("その他経費");
+    if (none("beg") && none("end")) miss.push("棚卸");
+    [["util","光熱費"],["rent","地代家賃"],["other","その他経費"]].forEach(function(p){ var no = col.filter(function(c){ return c[p[0]] == null; }); if (no.length) miss.push(p[1] + (no.length < col.length ? "(" + no.map(function(c){ return c.name; }).join("、") + ")" : "")); });
     $("plmsg").textContent = (last ? "売上は" + Number(last.slice(5,7)) + "/" + Number(last.slice(8,10)) + "まで。" : "この月の売上はまだありません。")
       + (miss.length ? "まだ入っていない項目：" + miss.join("・") + "。入っていない費用の分、営業利益は高めに出ます。" : "")
       + (!none("beg") && none("end") ? "期末棚卸が入るまでは、期首の在庫がすべて原価に入るので、原価は高めに出ます。" : "");
