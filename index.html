@@ -782,8 +782,11 @@ function kioLunch(sid,dt,row){
   var t=new Date(k.fetched_at),note=document.getElementById("existNote");
   document.getElementById("secLunchWrap").open=true;note.textContent="15時までの券売機売上は自動入力済み"+(note.textContent?" "+note.textContent:"");
   recalc();}).catch(function(){});}
+/* 送信ずみの日は「一時保存」を出さない(確定した売上が一時保存で消えるのを防ぐ。DB側のdaily_sales_touchでも守っている) */
+var SENT={};
+function draftShow(x){var k=storeEl.value+"|"+dateEl.value,done=!!SENT[k]||!!(x&&!x.is_draft&&x.staff_id&&(PHOTO_STORES.indexOf(String(x.store_id))<0||x.reported_at));document.getElementById("draftBtn").classList.toggle("hide",done);return done;}
 function prefill(){
- var sid=storeEl.value,dt=dateEl.value,note=document.getElementById("existNote");note.textContent="";
+ var sid=storeEl.value,dt=dateEl.value,note=document.getElementById("existNote");note.textContent="";draftShow(null);
  if(!sid||!dt)return;
  evToday(sid,dt);
  fetch(SB_URL+"/rest/v1/daily_sales?select=*&store_id=eq."+sid+"&sales_date=eq."+dt,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
@@ -809,7 +812,7 @@ function prefill(){
   if(x.labor_rate)document.getElementById("laborRate").value=x.labor_rate;
   document.getElementById("message").value=x.message||"";document.getElementById("note").value=x.note||"";document.getElementById("eventName").value=x.event_name||"";evModeApply();shLoad(x.message||"",false);
   if(x.staff_id&&!staffEl.disabled){staffEl.value=String(x.staff_id);}
-  note.textContent=x.is_draft?"この日は一時保存中です。続きを入れて「送信」を押すと確定します。":"この日はすでに入力があります。内容を直して送信すると上書きされます。";
+  note.textContent=draftShow(x)?"この日は送信ずみです。直すときは、内容を直してもう一度「送信」を押してください。":x.is_draft?"この日は一時保存中です。続きを入れて「送信」を押すと確定します。":"この日はすでに入力があります。内容を直して送信すると上書きされます。";
   recalc();kioLunch(sid,dt,x);
   var tblFmt=(x.message||"").split(/\n/).filter(Boolean).every(function(L){return /^【他】/.test(L)||/ \d{2}:\d{2}-\d{2}:\d{2} (休憩\d+分|休憩なし)$/.test(L);});
   autoShift(sid,dt,!!x.is_draft&&!(x.message&&tblFmt));
@@ -1632,6 +1635,7 @@ document.getElementById("f").addEventListener("submit",function(e){
   body:JSON.stringify(body)
  });}).then(function(r){
   if(!r.ok){return r.text().then(function(t){throw new Error(t);});}
+  if(!draft)SENT[body.store_id+"|"+body.sales_date]=true;
   var c=CONF[storeEl.value],cnts=c.counters.filter(function(x){return body.counter_values[x.id]!=null;}).map(function(x){return x.name+" "+body.counter_values[x.id];}).join("、");
   var y=function(n){return n.toLocaleString("ja-JP")+"円";};
   var rows=[["日付",dateEl.options[dateEl.selectedIndex].text],["店舗",storeName],["スタッフ",staffEl.value?staffEl.options[staffEl.selectedIndex].text:"未登録"]].concat(body.event_name?[["イベント名",body.event_name]]:[]).concat([
