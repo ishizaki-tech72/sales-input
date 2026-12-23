@@ -45,7 +45,7 @@ tr.total td{font-weight:700}
   <label for="pw" style="margin-top:12px;display:block">パスワード</label>
   <input id="pw" type="password" autocomplete="current-password" placeholder="パスワード">
   <div class="row" style="margin-top:12px"><button id="pwlogin">ログイン</button></div>
-  <p class="note" style="margin-top:16px">パスワードをまだ決めていないときは、下のボタンでメールのリンクからログインして、ログイン後の画面でパスワードを決めてください。</p>
+  <p class="note" style="margin-top:16px">パスワードをまだ決めていないときは、下のボタンでメールのリンクからログインして、ログイン後の画面のいちばん下にある「パスワードを変える」で決めてください。</p>
   <div class="row"><button id="send" class="sub">ログイン用リンクをメールで送る</button></div>
   <p id="loginmsg" class="msg"></p>
 </div>
@@ -58,14 +58,6 @@ tr.total td{font-weight:700}
       <button id="logout" class="sub" style="margin-left:auto">ログアウト</button>
     </div>
     <p id="msg" class="msg"></p>
-  </div>
-  <div class="panel">
-    <h2>パスワード(ホーム画面のアプリ用)</h2>
-    <div class="row">
-      <input id="newpw" type="password" autocomplete="new-password" placeholder="新しいパスワード(8文字以上)" style="max-width:260px">
-      <button id="setpw" class="sub">パスワードを決める</button>
-    </div>
-    <p id="pwmsg" class="msg"></p>
   </div>
   <div class="panel">
     <h2>店ごとの損益(PL)</h2>
@@ -82,6 +74,14 @@ tr.total td{font-weight:700}
     <div class="tablewrap"><table id="staff"><thead><tr><th>名前</th><th>主な店</th><th>区分</th><th>打刻時間</th><th>人件費</th></tr></thead><tbody></tbody></table></div>
     <p class="note">人件費には会社負担(社会保険・雇用保険・労災・子ども子育て拠出金)の推計を含みます。社員は台帳の月額(今月は、開いた日までの日割り)、アルバイトは時給×打刻時間で計算し、店ごとの金額は打刻時間の割合で振り分けています。</p>
   </div>
+  <details style="margin:0 4px 16px">
+    <summary style="font-size:14px;color:#667085;cursor:pointer;padding:10px 0">パスワードを変える</summary>
+    <div class="row">
+      <input id="newpw" type="password" autocomplete="new-password" placeholder="新しいパスワード(8文字以上)" style="max-width:260px">
+      <button id="setpw" class="sub">パスワードを決める</button>
+    </div>
+    <p id="pwmsg" class="msg"></p>
+  </details>
 </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
