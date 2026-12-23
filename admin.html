@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>管理者:人件費</title>
+<title>管理者:損益と人件費</title>
 <style>
 body{margin:0;background:#f6f7f9;color:#1f2430;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
 main{max-width:860px;margin:0 auto;padding:24px 16px}
@@ -24,12 +24,19 @@ th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
 tr.total td{font-weight:700}
 .msg{color:#667085;font-size:14px;margin:8px 0 0}
 .note{color:#667085;font-size:12px;margin-top:8px;line-height:1.6}
+#pl th:nth-child(2),#pl td:nth-child(2){text-align:right}
+#pl th:first-child,#pl td:first-child{position:sticky;left:0;background:#fff}
+#pl td{font-variant-numeric:tabular-nums}
+#pl tr.tot td{font-weight:700;background:#f2f5fb}
+#pl tr.sub td{color:#667085;font-size:13px}
+#pl tr.sub td:first-child{padding-left:22px}
+#pl tr.pct td{color:#1d4ed8;font-weight:600}
 .hide{display:none}
 </style>
 </head>
 <body>
 <main>
-<h1>管理者:人件費(月ごと)</h1>
+<h1>管理者:店ごとの損益と人件費(月ごと)</h1>
 
 <div id="login" class="panel hide">
   <h2>ログイン</h2>
@@ -59,6 +66,12 @@ tr.total td{font-weight:700}
       <button id="setpw" class="sub">パスワードを決める</button>
     </div>
     <p id="pwmsg" class="msg"></p>
+  </div>
+  <div class="panel">
+    <h2>店ごとの損益(PL)</h2>
+    <p id="plmsg" class="msg" style="margin:0 0 8px"></p>
+    <div class="tablewrap"><table id="pl"></table></div>
+    <p class="note">金額は円・税抜です。売上は日報、仕入はラクミーの納品書、人件費は下の「店ごとの人件費」と同じ数字です。「—」はまだデータが入っていないところです。イベントと打刻のない人(役員など)の人件費、セントラルキッチンの仕入は、どの店にも入れていません。賃金台帳にない人の人件費も入っていないので、その分少なく出ます。</p>
   </div>
   <div class="panel">
     <h2>店ごとの人件費</h2>
@@ -110,7 +123,42 @@ $("setpw").onclick = function(){
 $("logout").onclick = function(){ sb.auth.signOut(); };
 $("load").onclick = load;
 
+/* 店ごとの損益。計算は入力画面のサマリーの「損益」と同じ(admin_pl_monthly) */
+var SHORT = {1:"東京駅", 2:"西新宿", 3:"北参道", 4:"三田", 5:"平間"}, plNo = 0;
+function loadPL(){
+  var no = ++plNo, mon = $("month").value;
+  $("plmsg").textContent = "読み込み中…"; $("pl").innerHTML = "";
+  sb.rpc("admin_pl_monthly", { p_month: mon + "-01" }).then(function(r){
+    if (no !== plNo) return;
+    if (r.error) { $("plmsg").textContent = "読み込めませんでした: " + r.error.message; return; }
+    var num = function(v){ return v == null ? null : Number(v); };
+    var add = function(a){ a = a.filter(function(v){ return v != null; }); return a.length ? a.reduce(function(x, y){ return x + y; }, 0) : null; };
+    var last = "", col = (r.data || []).map(function(x){
+      var it = x.items || {}, g = function(k){ return num(it[k]); };
+      if (x.last_day && x.last_day > last) last = x.last_day;
+      var o = { name: SHORT[x.store_id] || x.store_id, sales: num(x.sales_ex), pur: num(x.purchases), beg: g("期首棚卸") != null ? g("期首棚卸") : num(x.prev_end_inv), end: g("期末棚卸"),
+        labor: num(x.labor), elec: g("電気"), gas: g("ガス"), water: g("水道"), rent: g("地代家賃"), other: g("その他経費") };
+      o.cogs = o.pur == null ? null : o.pur + (o.beg || 0) - (o.end || 0);
+      o.gross = o.sales != null && o.cogs != null ? o.sales - o.cogs : null;
+      o.util = add([o.elec, o.gas, o.water]);
+      o.op = o.gross == null ? null : o.gross - (o.labor || 0) - (o.util || 0) - (o.rent || 0) - (o.other || 0);
+      return o; });
+    var all = { name: "全店" };
+    ["sales","beg","pur","end","cogs","gross","labor","util","elec","gas","water","rent","other","op"].forEach(function(k){ all[k] = add(col.map(function(c){ return c[k]; })); });
+    var C = [all].concat(col), n = function(v){ return v == null ? "—" : Math.round(v).toLocaleString("ja-JP"); };
+    var row = function(lab, k, cls){ return '<tr class="' + (cls || "") + '"><td>' + lab + "</td>" + C.map(function(c){ return "<td>" + n(c[k]) + "</td>"; }).join("") + "</tr>"; };
+    var pct = function(lab, k){ return '<tr class="pct"><td>' + lab + "</td>" + C.map(function(c){ return "<td>" + (c[k] == null || !c.sales ? "—" : (c[k] / c.sales * 100).toFixed(1) + "%") + "</td>"; }).join("") + "</tr>"; };
+    $("pl").innerHTML = "<tr><th>項目</th>" + C.map(function(c){ return "<th>" + esc(c.name) + "</th>"; }).join("") + "</tr>"
+      + row("売上","sales","tot") + row("期首棚卸","beg","sub") + row("仕入","pur","sub") + row("期末棚卸","end","sub") + row("売上原価","cogs") + pct("原価率","cogs") + row("粗利","gross","tot") + pct("粗利率","gross")
+      + row("人件費","labor") + pct("人件費率","labor") + row("光熱費","util") + row("電気","elec","sub") + row("ガス","gas","sub") + row("水道","water","sub") + row("地代家賃","rent") + row("その他経費","other") + row("営業利益","op","tot") + pct("営業利益率","op");
+    var none = function(k){ return col.every(function(c){ return c[k] == null; }); }, miss = [];
+    if (none("beg") && none("end")) miss.push("棚卸"); if (none("util")) miss.push("光熱費"); if (none("rent")) miss.push("地代家賃"); if (none("other")) miss.push("その他経費");
+    $("plmsg").textContent = (last ? "売上は" + Number(last.slice(5,7)) + "/" + Number(last.slice(8,10)) + "まで。" : "この月の売上はまだありません。")
+      + (miss.length ? "まだ入っていない項目：" + miss.join("・") + "。入っていない費用の分、営業利益は高めに出ます。" : "");
+  });
+}
 function load(){
+  loadPL();
   $("msg").textContent = "読み込み中…";
   sb.rpc("admin_labor_monthly", { p_month: $("month").value + "-01" }).then(function(r){
     if (r.error) { $("msg").textContent = r.error.message.indexOf("admin only") >= 0 ? "このアカウントには閲覧権限がありません。" : "読み込めませんでした: " + r.error.message; return; }
