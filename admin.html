@@ -63,7 +63,7 @@ tr.total td{font-weight:700}
     <h2>店ごとの損益(PL)</h2>
     <p id="plmsg" class="msg" style="margin:0 0 8px"></p>
     <div class="tablewrap"><table id="pl"></table></div>
-    <p class="note">金額は円・税抜です。売上は日報、仕入はラクミーの納品書、人件費は下の「店ごとの人件費」と同じ数字です。「—」はまだデータが入っていないところです。イベントと打刻のない人(役員など)の人件費、セントラルキッチンの仕入は、どの店にも入れていません。賃金台帳にない人の人件費も入っていないので、その分少なく出ます。</p>
+    <p class="note">金額は円・税抜です。売上は日報、仕入はラクミーの納品書、棚卸はラクミーの月末の棚卸し(期首は前の月末の数字)、人件費は下の「店ごとの人件費」と同じ数字です。「—」はまだデータが入っていないところです。イベントと打刻のない人(役員など)の人件費、セントラルキッチンの仕入は、どの店にも入れていません。賃金台帳にない人の人件費も入っていないので、その分少なく出ます。</p>
   </div>
   <div class="panel">
     <h2>店ごとの人件費</h2>
@@ -154,7 +154,8 @@ function loadPL(){
     var none = function(k){ return col.every(function(c){ return c[k] == null; }); }, miss = [];
     if (none("beg") && none("end")) miss.push("棚卸"); if (none("util")) miss.push("光熱費"); if (none("rent")) miss.push("地代家賃"); if (none("other")) miss.push("その他経費");
     $("plmsg").textContent = (last ? "売上は" + Number(last.slice(5,7)) + "/" + Number(last.slice(8,10)) + "まで。" : "この月の売上はまだありません。")
-      + (miss.length ? "まだ入っていない項目：" + miss.join("・") + "。入っていない費用の分、営業利益は高めに出ます。" : "");
+      + (miss.length ? "まだ入っていない項目：" + miss.join("・") + "。入っていない費用の分、営業利益は高めに出ます。" : "")
+      + (!none("beg") && none("end") ? "期末棚卸が入るまでは、期首の在庫がすべて原価に入るので、原価は高めに出ます。" : "");
   });
 }
 function load(){
