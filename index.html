@@ -1125,24 +1125,24 @@ function loadPL(){var m=document.getElementById("plMsg"),tb=document.getElementB
  sb.rpc("admin_pl_monthly",{p_month:smMonthEl.value+"-01"}).then(function(r){if(r.error){m.textContent="読み込めませんでした："+r.error.message;return;}
   var L=r.data||[],nm=function(id){var f=STORES.filter(function(x){return Number(x[0])===id;})[0];return f?f[1]:id;};
   var col=L.map(function(x){var it=x.items||{},g=function(k){return it[k]!=null?Number(it[k]):null;};
-   var o={sales:x.sales_ex!=null?Number(x.sales_ex):null,pur:x.purchases!=null?Number(x.purchases):null,beg:g("期首棚卸")!=null?g("期首棚卸"):(x.prev_end_inv!=null?Number(x.prev_end_inv):null),end:g("期末棚卸"),
+   var o={sales:x.sales_ex!=null?Number(x.sales_ex):null,pur:x.purchases!=null?Number(x.purchases):null,soup:x.soup!=null?Number(x.soup):null,soupEst:Number(x.soup_est||0),beg:g("期首棚卸")!=null?g("期首棚卸"):(x.prev_end_inv!=null?Number(x.prev_end_inv):null),end:g("期末棚卸"),
     labor:x.labor!=null?Number(x.labor):null,elec:g("電気"),gas:g("ガス"),water:g("水道"),rent:g("地代家賃"),other:g("その他経費")};
-   o.cogs=o.pur==null?null:o.pur+(o.beg||0)-(o.end||0);
+   o.cogs=o.pur==null?null:o.pur+(o.soup||0)+(o.beg||0)-(o.end||0);
    o.gross=o.sales!=null&&o.cogs!=null?o.sales-o.cogs:null;
    var ut=[o.elec,o.gas,o.water].filter(function(v){return v!=null;});o.util=ut.length?ut.reduce(function(a,b){return a+b;},0):null;
    o.op=o.gross==null?null:o.gross-(o.labor||0)-(o.util||0)-(o.rent||0)-(o.other||0);
    o.name=nm(x.store_id);return o;});
-  var T={name:"全店"};["sales","pur","beg","end","cogs","gross","labor","elec","gas","water","util","rent","other","op"].forEach(function(k){var v=col.filter(function(c){return c[k]!=null;});T[k]=v.length?v.reduce(function(a,c){return a+c[k];},0):null;});
+  var T={name:"全店"};["sales","pur","soup","beg","end","cogs","gross","labor","elec","gas","water","util","rent","other","op"].forEach(function(k){var v=col.filter(function(c){return c[k]!=null;});T[k]=v.length?v.reduce(function(a,c){return a+c[k];},0):null;});
   var C=[T].concat(col),Y=function(v){return v==null?'<span class="rp-empty">—</span>':Math.round(v).toLocaleString("ja-JP");},P=function(a,b){return a==null||!b?'<span class="rp-empty">—</span>':(a/b*100).toFixed(1)+"%";};
   var R=function(lab,k,cls){return '<tr class="'+(cls||"")+'"><td>'+lab+'</td>'+C.map(function(c){return '<td>'+Y(c[k])+'</td>';}).join("")+'</tr>';};
   var h='<tr><th>（円・税抜）</th>'+C.map(function(c){return '<th>'+esc(c.name)+'</th>';}).join("")+'</tr>';
-  h+=R("売上","sales","tot")+R("期首棚卸","beg","sub")+R("仕入","pur","sub")+R("期末棚卸","end","sub")+R("売上原価","cogs")+R("粗利","gross","tot");
+  h+=R("売上","sales","tot")+R("期首棚卸","beg","sub")+R("仕入","pur","sub")+R("スープ","soup","sub")+R("期末棚卸","end","sub")+R("売上原価","cogs")+R("粗利","gross","tot");
   h+='<tr class="pct"><td>粗利率</td>'+C.map(function(c){return '<td>'+P(c.gross,c.sales)+'</td>';}).join("")+'</tr>';
   h+=R("人件費","labor")+R("光熱費","util")+R("電気","elec","sub")+R("ガス","gas","sub")+R("水道","water","sub")+R("地代家賃","rent")+R("その他経費","other")+R("営業利益","op","tot");
   h+='<tr class="pct"><td>営業利益率</td>'+C.map(function(c){return '<td>'+P(c.op,c.sales)+'</td>';}).join("")+'</tr>';
   tb.innerHTML=h;
   var miss=[];if(col.every(function(c){return c.beg==null&&c.end==null;}))miss.push("棚卸");[["util","光熱費"],["rent","地代家賃"],["other","その他経費"]].forEach(function(p){var no=col.filter(function(c){return c[p[0]]==null;});if(no.length)miss.push(p[1]+(no.length<col.length?"("+no.map(function(c){return c.name;}).join("、")+")":""));});
-  m.textContent=smMonthEl.value.replace("-","年")+"月の損益"+(miss.length?"（まだ入っていない項目："+miss.join("・")+"）":"")+(col.some(function(c){return c.beg!=null;})&&col.every(function(c){return c.end==null;})?"　期末棚卸が入るまでは、原価は高めに出ます。":"");
+  m.textContent=smMonthEl.value.replace("-","年")+"月の損益"+(miss.length?"（まだ入っていない項目："+miss.join("・")+"）":"")+(col.some(function(c){return c.beg!=null;})&&col.every(function(c){return c.end==null;})?"　期末棚卸が入るまでは、原価は高めに出ます。":"")+(col.some(function(c){return c.soupEst>0;})?"　スープは、配送の記録がない日は客数からの見込みです。":"");
  });}
 var cpStore="";
 (function(){var box=document.getElementById("cpStores");STORES.forEach(function(st){var x=document.createElement("button");x.type="button";x.textContent=st[1];x.dataset.id=st[0];x.addEventListener("click",function(){cpStore=st[0];markCp();loadCompare();});box.appendChild(x);});})();

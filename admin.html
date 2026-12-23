@@ -136,27 +136,28 @@ function loadPL(){
     var last = "", col = (r.data || []).map(function(x){
       var it = x.items || {}, g = function(k){ return num(it[k]); };
       if (x.last_day && x.last_day > last) last = x.last_day;
-      var o = { name: SHORT[x.store_id] || x.store_id, sales: num(x.sales_ex), pur: num(x.purchases), beg: g("期首棚卸") != null ? g("期首棚卸") : num(x.prev_end_inv), end: g("期末棚卸"),
+      var o = { name: SHORT[x.store_id] || x.store_id, sales: num(x.sales_ex), pur: num(x.purchases), soup: num(x.soup), soupQty: num(x.soup_qty), soupEst: num(x.soup_est), beg: g("期首棚卸") != null ? g("期首棚卸") : num(x.prev_end_inv), end: g("期末棚卸"),
         labor: num(x.labor), elec: g("電気"), gas: g("ガス"), water: g("水道"), rent: g("地代家賃"), other: g("その他経費") };
-      o.cogs = o.pur == null ? null : o.pur + (o.beg || 0) - (o.end || 0);
+      o.cogs = o.pur == null ? null : o.pur + (o.soup || 0) + (o.beg || 0) - (o.end || 0);
       o.gross = o.sales != null && o.cogs != null ? o.sales - o.cogs : null;
       o.util = add([o.elec, o.gas, o.water]);
       o.op = o.gross == null ? null : o.gross - (o.labor || 0) - (o.util || 0) - (o.rent || 0) - (o.other || 0);
       return o; });
     var all = { name: "全店" };
-    ["sales","beg","pur","end","cogs","gross","labor","util","elec","gas","water","rent","other","op"].forEach(function(k){ all[k] = add(col.map(function(c){ return c[k]; })); });
+    ["sales","beg","pur","soup","soupQty","soupEst","end","cogs","gross","labor","util","elec","gas","water","rent","other","op"].forEach(function(k){ all[k] = add(col.map(function(c){ return c[k]; })); });
     var C = [all].concat(col), n = function(v){ return v == null ? "—" : Math.round(v).toLocaleString("ja-JP"); };
     var row = function(lab, k, cls){ return '<tr class="' + (cls || "") + '"><td>' + lab + "</td>" + C.map(function(c){ return "<td>" + n(c[k]) + "</td>"; }).join("") + "</tr>"; };
     var pct = function(lab, k){ return '<tr class="pct"><td>' + lab + "</td>" + C.map(function(c){ return "<td>" + (c[k] == null || !c.sales ? "—" : (c[k] / c.sales * 100).toFixed(1) + "%") + "</td>"; }).join("") + "</tr>"; };
     $("pl").innerHTML = "<tr><th>項目</th>" + C.map(function(c){ return "<th>" + esc(c.name) + "</th>"; }).join("") + "</tr>"
-      + row("売上","sales","tot") + row("期首棚卸","beg","sub") + row("仕入","pur","sub") + row("期末棚卸","end","sub") + row("売上原価","cogs") + pct("原価率","cogs") + row("粗利","gross","tot") + pct("粗利率","gross")
+      + row("売上","sales","tot") + row("期首棚卸","beg","sub") + row("仕入","pur","sub") + row("スープ","soup","sub") + row("期末棚卸","end","sub") + row("売上原価","cogs") + pct("原価率","cogs") + row("粗利","gross","tot") + pct("粗利率","gross")
       + row("人件費","labor") + pct("人件費率","labor") + row("光熱費","util") + row("電気","elec","sub") + row("ガス","gas","sub") + row("水道","water","sub") + row("地代家賃","rent") + row("その他経費","other") + row("営業利益","op","tot") + pct("営業利益率","op");
     var none = function(k){ return col.every(function(c){ return c[k] == null; }); }, miss = [];
     if (none("beg") && none("end")) miss.push("棚卸");
     [["util","光熱費"],["rent","地代家賃"],["other","その他経費"]].forEach(function(p){ var no = col.filter(function(c){ return c[p[0]] == null; }); if (no.length) miss.push(p[1] + (no.length < col.length ? "(" + no.map(function(c){ return c.name; }).join("、") + ")" : "")); });
     $("plmsg").textContent = (last ? "売上は" + Number(last.slice(5,7)) + "/" + Number(last.slice(8,10)) + "まで。" : "この月の売上はまだありません。")
       + (miss.length ? "まだ入っていない項目：" + miss.join("・") + "。入っていない費用の分、営業利益は高めに出ます。" : "")
-      + (!none("beg") && none("end") ? "期末棚卸が入るまでは、期首の在庫がすべて原価に入るので、原価は高めに出ます。" : "");
+      + (!none("beg") && none("end") ? "期末棚卸が入るまでは、期首の在庫がすべて原価に入るので、原価は高めに出ます。" : "")
+      + (all.soup ? "スープはセントラルキッチンから出した分で、" + col.filter(function(c){ return c.soupQty; }).map(function(c){ return c.name + Math.round(c.soupQty) + "本"; }).join("、") + "。" + (all.soupEst ? "このうち約" + Math.round(all.soupEst) + "本は配送の記録がない日の分で、客数からの見込みです。" : "") : "");
   });
 }
 function load(){
