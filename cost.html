@@ -118,7 +118,7 @@ td input{width:80px;padding:5px;font-size:14px;margin:0;text-align:right}
 var SB_URL="https://roznaluledoynbjvzwak.supabase.co";
 var SB_KEY="sb_publishable_PfmoY74iZVePOdLAfCTEOw_7RJPENhL";
 var STORES=[["味噌麺処花道庵東京駅店","東京駅","花道庵"],["百庵","西新宿","百庵"],["味噌花道　本店","北参道","MISO HANAMICHI"],["味噌花道　三田店","三田","MISO HANAMICHI"],["味噌麺処花道庵　平間店","平間","花道庵"],["レガテックセントラルキッチン","セントラルキッチン","セントラルキッチン"]];
-var store=localStorage.getItem("costStore")||"百庵";if(store==="味噌花道　本店")store="百庵"; /* 北参道は cost-input.html で管理 */
+var store=localStorage.getItem("costStore")||"";var NEWP={"百庵":2,"味噌花道　本店":3,"味噌花道　三田店":4}; /* この3店は cost-input.html で管理 */if(!store||NEWP[store])store="味噌麺処花道庵東京駅店";
 var LIST=[],ING=[],RAKMY=[],cur=null;
 function $(id){return document.getElementById(id);}
 function esc(t){var d=document.createElement("span");d.textContent=t==null?"":t;return d.innerHTML;}
@@ -133,7 +133,7 @@ function rateHtml(r){if(r==null)return '<span class="muted">売価未設定</spa
 function label(s){var f=STORES.filter(function(x){return x[0]===s;})[0];return f?f[1]:s;}
 
 function drawStores(){$("stores").innerHTML=STORES.map(function(s){return '<button data-s="'+esc(s[0])+'" class="'+(s[0]===store?"on":"")+'">'+esc(s[1])+'</button>';}).join("");}
-$("stores").onclick=function(e){var b=e.target.closest("button");if(!b)return;if(b.dataset.s==="味噌花道　本店"){location.href="cost-input.html";return;}store=b.dataset.s;localStorage.setItem("costStore",store);drawStores();showList();loadRakmy();};
+$("stores").onclick=function(e){var b=e.target.closest("button");if(!b)return;if(NEWP[b.dataset.s]){location.href="cost-input.html?store="+NEWP[b.dataset.s];return;}store=b.dataset.s;localStorage.setItem("costStore",store);drawStores();showList();loadRakmy();};
 
 function load(){return Promise.all([rpc("menu_cost_list"),api("ingredients?select=*&order=name")]).then(function(a){LIST=a[0];ING=a[1];});}
 function loadRakmy(){return api("rakmy_item_list?select=item_name,unit_price&store_name=eq."+encodeURIComponent(store)+"&order=item_name").then(function(l){RAKMY=l;drawRakmy();});}

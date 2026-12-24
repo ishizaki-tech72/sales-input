@@ -55,7 +55,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #93b4fb;outline-offse
 </head>
 <body>
 <main>
-<div><a class="back" href="./">← 売上入力へ戻る</a><div class="row"><h1>原価の入力</h1><span class="sub">北参道</span></div></div>
+<div><a class="back" href="./">← 売上入力へ戻る</a><div class="row"><h1>原価の入力</h1><span class="sub" id="sname"></span></div><div id="sw"></div></div>
 <div class="g3" id="tabs"></div>
 <div id="view" style="display:flex;flex-direction:column;gap:12px"><p class="sub">読み込み中です…</p></div>
 <p class="sub">金額は全部税込です。入れた数字は、その場で自動で保存されます。</p>
@@ -63,10 +63,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #93b4fb;outline-offse
 <div id="msg" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
-var SB_URL="https://roznaluledoynbjvzwak.supabase.co",SB_KEY="sb_publishable_PfmoY74iZVePOdLAfCTEOw_7RJPENhL",STORE=3;
+var SB_URL="https://roznaluledoynbjvzwak.supabase.co",SB_KEY="sb_publishable_PfmoY74iZVePOdLAfCTEOw_7RJPENhL",STORE=0,STORES=[],SN={2:"西新宿",3:"北参道",4:"三田"};
 var ITEM={},REC={},LINES=[],ITEMS=[],RECS=[],S={tab:"menu",cat:"r",open:0,pick:0,pcat:"men",q:"",all:false};
 var CATS=[["prep","仕込み品"],["men","麺・米"],["niku","肉・卵"],["yasai","野菜"],["chomi","スープ・調味料"],["kan","海苔・メンマ・冷凍ほか"],["nomi","飲み物"],["kami","箸・容器"],["sonota","洗剤・消耗品"],["menu","ほかのメニュー"]];
-var MC=[["r","ラーメン・つけ麺"],["g","ごはん"],["t","トッピング"],["d","飲み物"]];
+var MC=[["r","ラーメン・つけ麺"],["g","ごはん・餃子"],["t","トッピング"],["d","飲み物"]];
 var sbc=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 function $(i){return document.getElementById(i);}
 function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";";});}
@@ -98,12 +98,14 @@ function load(){return sbc.rpc("cost_sheet",{p_store:STORE}).then(function(r){
  ITEMS.forEach(function(i){ITEM[i.id]=i;});RECS.forEach(function(x){REC[x.id]=x;});});}
 
 function chips(list,cur,act){return '<div class="chips">'+list.map(function(c){return '<button class="chip'+(c[0]===cur?" on":"")+'" data-a="'+act+'" data-v="'+c[0]+'" aria-pressed="'+(c[0]===cur)+'">'+esc(c[1])+'</button>';}).join("")+'</div>';}
+function pr(m){return m.price?(m.avg?"平均 ":"")+yen(m.price):"無料";}
 function cnt(m){return m.cat==="r"?"杯":m.cat==="d"?"本":"個";}
 function menuHtml(m){var n=linesOf(m.id).length,c=cost(m.id),t,s,k;
  if(!n){t="未入力";s="分量を入れる";k="gray";}
  else if(c.miss||c.empty){t="途中";s=c.empty?"量が空の材料あり":"値段のない材料あり";k="red";}
+ else if(!m.price){t=yen(c.v);s="無料で出す分の原価";k="gray";}
  else{var r=c.v/m.price*100;t=r.toFixed(1)+"%";s="原価 "+yen(c.v);k=r>33?"red":"green";}
- return '<button class="menu" data-a="open" data-v="'+m.id+'"><span><b>'+esc(m.name)+'</b><br><span class="sub">'+(m.avg?"平均 ":"")+yen(m.price)+"・1か月 "+m.sold.toLocaleString("ja-JP")+cnt(m)+(m.done?' <b class="green" style="font-size:13px">✓ 入力おわり</b>':"")+'</span></span><span class="r"><b class="'+k+'">'+t+'</b><br><span class="sub">'+s+'</span></span></button>';}
+ return '<button class="menu" data-a="open" data-v="'+m.id+'"><span><b>'+esc(m.name)+'</b><br><span class="sub">'+pr(m)+"・1か月 "+m.sold.toLocaleString("ja-JP")+cnt(m)+(m.done?' <b class="green" style="font-size:13px">✓ 入力おわり</b>':"")+'</span></span><span class="r"><b class="'+k+'">'+t+'</b><br><span class="sub">'+s+'</span></span></button>';}
 function list(){
  var ms=RECS.filter(function(r){return !r.prep;}),d=ms.filter(function(m){return m.done;}).length,l=ms.filter(function(m){return m.cat===S.cat;}),sh=S.all?l:l.slice(0,12);
  return '<div class="card"><div class="row"><b>入力おわり</b><b>'+d+"／"+ms.length+'品</b></div><div class="bar"><div style="width:'+(d/ms.length*100)+'%"></div></div><p class="sub">売れている順です。上から順に入れてください。</p></div>'
@@ -133,11 +135,11 @@ function picks(rid,pc){
   return '<button class="pick'+(on?" sel":"")+'" data-a="tog" data-k="'+x.k+'" data-v="'+x.id+'" aria-pressed="'+on+'"><span><b>'+esc(x.n)+'</b><br><span class="sub'+(u.miss?" red":"")+'">'+esc(t)+'</span></span><b style="color:#1d4ed8;font-size:14px;flex-shrink:0">'+(on?"✓ 選んだ":"＋")+'</b></button>';}).join("")||'<p class="sub" style="padding:16px">'+(!q&&pc==="menu"?"材料を入れたメニューが、ここに出ます。":"見つかりません。")+'</p>';}
 
 function headHtml(m){var c=cost(m.id),n=linesOf(m.id).length,r=c.v/m.price*100;
- return '<div class="g3"><div class="box"><span>1つの原価</span><b>'+(n?yen(c.v):"—")+'</b></div><div class="box"><span>原価率</span><b class="'+(n?r>33?"red":"green":"")+'">'+(n?r.toFixed(1)+"%":"—")+'</b></div><div class="box"><span>粗利</span><b>'+(n?yen(m.price-c.v):"—")+'</b></div></div>'
+ return '<div class="g3"><div class="box"><span>1つの原価</span><b>'+(n?yen(c.v):"—")+'</b></div><div class="box"><span>原価率</span><b class="'+(n&&m.price?r>33?"red":"green":"")+'">'+(n&&m.price?r.toFixed(1)+"%":"—")+'</b></div><div class="box"><span>粗利</span><b>'+(n?yen(m.price-c.v):"—")+'</b></div></div>'
  +(n&&(c.miss||c.empty)?'<div class="warn">まだ計算できない材料があります。原価は、本当より安く出ています。</div>':"");}
 function detail(){var m=REC[S.open],ls=linesOf(m.id);
  var base=RECS.filter(function(r){return !r.prep&&r.cat===m.cat&&m.cat!=="d"&&!uses(r.id,m.id)&&linesOf(r.id).length;}).slice(0,3);
- return '<div><button class="btn" data-a="back">← 一覧へ</button></div><div class="card"><div><h2>'+esc(m.name)+'</h2><p class="sub">売価 '+(m.avg?"平均 ":"")+yen(m.price)+'（税込）</p></div><div id="head" style="display:flex;flex-direction:column;gap:10px">'+headHtml(m)+'</div></div>'
+ return '<div><button class="btn" data-a="back">← 一覧へ</button></div><div class="card"><div><h2>'+esc(m.name)+'</h2><p class="sub">売価 '+pr(m)+(m.price?"（税込）":"")+'</p></div><div id="head" style="display:flex;flex-direction:column;gap:10px">'+headHtml(m)+'</div></div>'
  +picker(m.id)+'<div class="card"><b>使う材料</b>'+(ls.length?"":'<p class="sub">まだ入っていません。「材料を選ぶ」から選んでください。</p>'+base.map(function(b){return '<button class="btn lt" data-a="base" data-v="'+b.id+'">'+esc(b.name)+'をもとにする</button>';}).join(""))+ls.map(function(l){return lineHtml(l,false);}).join("")+'</div>'
  +(ls.length?'<button class="btn '+(m.done?"":"pri")+'" data-a="done" data-v="'+m.id+'">'+(m.done?"「入力おわり」を取り消す":"このメニューは入力おわり")+'</button>':"");}
 
@@ -148,7 +150,7 @@ function preps(){return '<p class="sub">チャーシューのように、店で�
  +(ls.length?'<div class="q" style="font-weight:700">仕上がりの重さ<input class="n'+(r.yield?"":" todo")+'" inputmode="decimal" data-yield="'+r.id+'" value="'+(r.yield||"")+'" aria-label="'+esc(r.name)+'の仕上がりの重さ">g</div>':"")+'<p class="sub" data-note="'+r.id+'" style="background:#eff4ff;color:#1e3a8a;padding:10px 12px;border-radius:8px;font-size:14px">'+esc(prepNote(r))+'</p></div>';}).join("");}
 
 function items(){var q=norm(S.q),pc=["prep","menu"].indexOf(S.pcat)>=0?"men":S.pcat,cs=CATS.filter(function(c){return c[0]!=="prep"&&c[0]!=="menu";});
- return '<p class="sub">北参道が仕入れている品目と、税込の仕入れ値です（11/1〜12/18の平均）。赤いところは、1ケースや1缶の中身の量を入れてください。</p><label>名前で探す<input class="w" id="q" value="'+esc(S.q)+'" placeholder="例 みそ" autocomplete="off"></label>'+chips([["ask","中身を確認するもの"]].concat(cs),q?"":pc,"pcat")+'<div id="ilist" style="display:flex;flex-direction:column;gap:10px">'+itemList(pc)+'</div>';}
+ return '<p class="sub">'+esc(SN[STORE]||"")+'が仕入れている品目と、税込の仕入れ値です（11/1〜12/18の平均）。赤いところは、1ケースや1缶の中身の量を入れてください。</p><label>名前で探す<input class="w" id="q" value="'+esc(S.q)+'" placeholder="例 みそ" autocomplete="off"></label>'+chips([["ask","中身を確認するもの"]].concat(cs),q?"":pc,"pcat")+'<div id="ilist" style="display:flex;flex-direction:column;gap:10px">'+itemList(pc)+'</div>';}
 function itemList(pc){var q=norm(S.q);return ITEMS.filter(function(i){return q?norm(i.name).indexOf(q)>=0:pc==="ask"?i.ask:i.cat===pc;}).map(function(i){var ok=i.content>0;
  return '<div class="line'+(ok?"":" bad")+'"><b>'+esc(i.name)+'</b><span class="sub">'+esc(i.pack)+" "+y1(i.price)+'<span data-per="'+i.id+'">'+(ok&&i.content!==1?"・"+per(i.price/i.content,i.unit):"")+'</span></span>'+(i.ask?contHtml(i):"")+'</div>';}).join("")||'<p class="sub">見つかりません。</p>';}
 
@@ -196,7 +198,10 @@ document.addEventListener("change",function(e){var t=e.target,d=t.dataset;if(!d.
  save(op,p).then(function(){if(d.cont)obj.est=false;msg("保存しました");}).catch(function(){obj[key]=old;t.classList.add("err");paint();fail();});});
 
 sbc.auth.getSession().then(function(r){if(!r.data.session){location.href="./";return;}
- load().then(function(){render();}).catch(function(e){$("view").innerHTML='<p class="warn">'+(e.code==="42501"?"この画面は、決まった人だけが使えます。":"読み込めませんでした。電波を確かめて、開き直してください。")+'</p>';});});
+ sbc.rpc("cost_access").then(function(a){if(a.error)throw a.error;STORES=(a.data||[]).sort();var w=+(new URLSearchParams(location.search).get("store")||0);
+  if(!STORES.length)throw {code:"42501"};STORE=STORES.indexOf(w)>=0?w:STORES.indexOf(3)>=0?3:STORES[0];$("sname").textContent=SN[STORE]||"";document.title="原価の入力 "+(SN[STORE]||"");
+  if(STORES.length>1)$("sw").innerHTML='<div class="chips" style="margin-top:8px">'+STORES.map(function(s){return '<a class="chip'+(s===STORE?" on":"")+'" href="?store='+s+'" style="text-decoration:none;display:inline-flex;align-items:center">'+esc(SN[s]||s)+'</a>';}).join("")+'</div>';
+  return load();}).then(function(){render();}).catch(function(e){$("view").innerHTML='<p class="warn">'+(e.code==="42501"?"この画面は、決まった人だけが使えます。":"読み込めませんでした。電波を確かめて、開き直してください。")+'</p>';});});
 </script>
 </body>
 </html>
