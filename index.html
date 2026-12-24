@@ -1727,6 +1727,8 @@ function soupSave(draft,body){
  return sb.from("soup_store_day").upsert(row).then(function(r){if(r.error)throw new Error("スープの本数: "+r.error.message);});
 }
 /* ===== スープ在庫の画面 ===== */
+/* スープは1人が1日に作る本数(ふだん) */
+var SPMAKE=23;
 var SP={day:"",stock:[],shifts:[],days:[]},SPST=[["1","東京駅"],["3","北参道"],["4","三田"]];
 function spLoad(){
  var m=document.getElementById("spMsg"),t=ymd(new Date());m.style.color="#667085";m.textContent="読み込み中…";
@@ -1743,7 +1745,7 @@ function spStoreNow(sid){var l=SP.days.filter(function(x){return String(x.store_
  return SP.stock.reduce(function(a,x){return x.day>l.day&&x.delivered_at?a+(x[spOutCol(sid)]||0):a;},l.left_qty);}
 function spRender(){
  var t=ymd(new Date()),x=spRow(t),base=spBal(spAdd(t,-1)),now=spBal(t),mk=spSh(t,"make"),cr=spSh(t,"carry"),h="";
- var pm=x&&x.made_at?x.made:mk.length*24,ord=SPST.map(function(s){return spOrder(t,s[0]);}),pc=x&&x.delivered_at?spOut(x):cr.length?ord.reduce(function(a,b){return a+(b||0);},0):0;
+ var pm=x&&x.made_at?x.made:mk.length*SPMAKE,ord=SPST.map(function(s){return spOrder(t,s[0]);}),pc=x&&x.delivered_at?spOut(x):cr.length?ord.reduce(function(a,b){return a+(b||0);},0):0;
  h+='<div class="sp-now"><div class="t"><span>両国</span><span><b>'+now+'</b> 本</span></div><p>昨日の在庫 '+base+' ＋ 作った '+(x&&x.made||0)+' − 配送した '+spOut(x)+'</p>';
  if(!(x&&x.counted!=null)&&(pm||pc))h+='<p class="f">今日の終わりの見込み '+(base+pm-pc)+' 本</p><p>（昨日の'+base+' ＋ 作る'+pm+' − 配送'+pc+'）</p>';
  if(cr.length&&!(x&&x.delivered_at)&&ord.some(function(o){return o==null;}))h+='<p>※お店の注文が、まだそろっていません</p>';
@@ -1754,7 +1756,7 @@ function spRender(){
  document.getElementById("spTop").innerHTML=h;
  document.querySelectorAll("#spTop .sp-warn").forEach(function(b){b.addEventListener("click",function(){SP.day=b.dataset.d;spForms();document.getElementById("spDayLab").scrollIntoView({behavior:"smooth",block:"center"});});});
  var P={},k=[];SP.shifts.forEach(function(s){if(s.work_date<t)return;if(!P[s.work_date]){P[s.work_date]={make:[],carry:[]};k.push(s.work_date);}P[s.work_date][s.kind].push(s.name);});
- document.getElementById("spPlan").innerHTML='<div class="sp-card"><h3>これからの予定</h3>'+(k.length?'<ul class="sp-plan">'+k.slice(0,10).map(function(d){var p=P[d];return '<li><b>'+spMd(d)+'</b><span>'+(p.make.length?'作る　＋'+p.make.length*24+'本　'+esc(p.make.join("・")):"")+(p.make.length&&p.carry.length?"<br>":"")+(p.carry.length?'<span class="c">配送　'+esc(p.carry.join("・"))+'</span>':"")+'</span></li>';}).join("")+'</ul>':'<p class="rp-note">オプラスに予定が入っていません。</p>')+'</div>';
+ document.getElementById("spPlan").innerHTML='<div class="sp-card"><h3>これからの予定</h3>'+(k.length?'<ul class="sp-plan">'+k.slice(0,10).map(function(d){var p=P[d];return '<li><b>'+spMd(d)+'</b><span>'+(p.make.length?'作る　＋'+p.make.length*SPMAKE+'本　'+esc(p.make.join("・")):"")+(p.make.length&&p.carry.length?"<br>":"")+(p.carry.length?'<span class="c">配送　'+esc(p.carry.join("・"))+'</span>':"")+'</span></li>';}).join("")+'</ul>':'<p class="rp-note">オプラスに予定が入っていません。</p>')+'</div>';
  spForms();
 }
 function spForms(){
@@ -1762,7 +1764,7 @@ function spForms(){
  document.getElementById("spDayLab").textContent=spMd(d)+(d===t?" 今日":"");document.getElementById("spNext").disabled=d>=t;
  var wrap=function(has,body,what){return has?body:'<details class="sp-card"><summary style="cursor:pointer;font-size:14px;color:#475467">'+what+'のシフトはありません（入力するときは押す）</summary>'+body.replace('class="sp-card"','style="margin-top:12px"')+'</details>';};
  var md=!!(x&&x.made_at),dd=!!(x&&x.delivered_at);
- var A=wrap(mk.length||md,'<div class="sp-card"><h3>スープ作成</h3><p class="who">'+spMd(d)+(mk.length?"　"+esc(mk.join("・")):"")+'</p><label class="sp-row">作成本数<span><input type="number" id="spMade" min="0" max="999" step="1" inputmode="numeric" placeholder="'+(mk.length?"例 "+mk.length*24:"")+'" value="'+(md?x.made:"")+'"> <i>本</i></span></label>'+(can?'<button type="button" class="submit'+(md?" ok":"")+'" id="spMadeBtn">'+(md?"✓ 送信しました":"送信")+'</button>':"")+'<p class="autonote" id="spMadeMsg">'+(md?"入力 "+esc(x.made_by||"")+"　もう一度押すと取り消せます。":mk.length>1?"2人分を合わせた本数を入れてください。":"作り終わったら、本数を入れて押します。")+'</p></div>',"スープ作り");
+ var A=wrap(mk.length||md,'<div class="sp-card"><h3>スープ作成</h3><p class="who">'+spMd(d)+(mk.length?"　"+esc(mk.join("・")):"")+'</p><label class="sp-row">作成本数<span><input type="number" id="spMade" min="0" max="999" step="1" inputmode="numeric" placeholder="'+(mk.length?"例 "+mk.length*SPMAKE:"")+'" value="'+(md?x.made:"")+'"> <i>本</i></span></label>'+(can?'<button type="button" class="submit'+(md?" ok":"")+'" id="spMadeBtn">'+(md?"✓ 送信しました":"送信")+'</button>':"")+'<p class="autonote" id="spMadeMsg">'+(md?"入力 "+esc(x.made_by||"")+"　もう一度押すと取り消せます。":mk.length>1?"2人分を合わせた本数を入れてください。":"作り終わったら、本数を入れて押します。")+'</p></div>',"スープ作り");
  var B=wrap(cr.length||dd,'<div class="sp-card"><h3>配送した本数</h3><p class="who">'+spMd(d)+(cr.length?"　"+esc(cr.join("・")):"")+'</p>'+SPST.map(function(s){var o=spOrder(d,s[0]),v=dd?x[spOutCol(s[0])]:o;return '<label class="sp-row"><span>'+s[1]+'<small>'+(o==null?"注文はまだです":"注文 "+o+"本")+'</small></span><span><input type="number" class="spOut" data-s="'+s[0]+'" min="0" max="999" step="1" inputmode="numeric" value="'+(v==null?"":v)+'"> <i>本</i></span></label>';}).join("")+'<div class="sp-row" style="border-top:1px solid #d5d9e0;padding-top:10px"><span>合計</span><span id="spTot"></span></div>'+(can?'<button type="button" class="submit'+(dd?" ok":"")+'" id="spOutBtn">'+(dd?"✓ 送信しました":"送信")+'</button>':"")+'<p class="autonote" id="spOutMsg">'+(dd?"入力 "+esc(x.delivered_by||"")+"　もう一度押すと取り消せます。":"注文の本数が先に入っています。違うときだけ直して押します。")+'</p></div>',"配送");
  var mine=function(l){return l.some(function(n){return me.indexOf(n)===0;});};
  document.getElementById("spForms").innerHTML=mine(cr)&&!mine(mk)?B+A:A+B;
