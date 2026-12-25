@@ -812,7 +812,7 @@ function itemHtml(j,dt){
   h+='<details class="im-g"><summary>'+nm+'<b>'+(no?"—":N(q)+(free?"":"　"+P(y)))+'</b></summary><div class="im-r im-h"><span></span><span>当日</span><span>売上比</span><span>当月計</span></div>'+
    a.map(function(x){return '<div class="im-r"><span>'+esc(x.n)+'</span><span>'+(no?"—":N(x.q))+'</span><span>'+(no||free?"—":P(x.y))+'</span><span>'+N(x.mq)+'</span></div>';}).join("")+'</details>';});
  var f=j.from?j.from.split("-"):null,first=dt.slice(0,8)+"01";
- h+='<p class="im-n">売上比は、その日の券売機の売上に占める割合です。'+(f&&j.from>first?'当月計は'+Number(f[1])+'月'+Number(f[2])+'日からの分です。':'')+'</p>';
+ h+='<p class="im-n">売上比は、その日の券売機の売上に占める割合です。'+(f&&j.from>first?'当月計は'+Number(f[1])+'月'+Number(f[2])+'日からの分です。':'')+(j.cal?'この日は夜0時で区切った数字なので、日報の売上とは少し違います。':'')+'</p>';
  return h+'</details>';}
 /* 入力画面: その日の商品別が届いていれば、カウンターの下に出す(見るだけ) */
 function itemEntry(sid,dt){
