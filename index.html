@@ -300,7 +300,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <h4>昼（15時まで）</h4><div class="wx-btns" data-w="lunch"></div><div id="ppLunch"></div>
 <h4>夜（15時から）</h4><div class="wx-btns" data-w="dinner"></div><div id="ppDinner"></div>
 </div></details>
-<details class="sec" id="secCntWrap"><summary>カウンター（手入力）<span class="sv" id="svCnt"></span></summary><div class="secbody" id="secCnt"></div></details>
+<details class="sec" id="secCntWrap"><summary><span id="cntTitle">カウンター（手入力）</span><span class="sv" id="svCnt"></span></summary><div class="secbody" id="secCnt"></div></details>
 <details class="sec"><summary>シフト<span class="sv" id="svMsg"></span></summary><div class="secbody"><p class="autonote hide" id="msgNote">oplusのシフトを仮で入れています。実際と違う場合は直してください。</p><div id="shiftTable" class="shtable"></div><button type="button" id="shiftAdd" class="shadd">＋ 1人追加</button><textarea id="message" class="hide"></textarea><h4 class="shoh">シフト以外の勤務</h4><div id="shiftOther" class="shtable"></div><button type="button" id="otherAdd" class="shadd">＋ シフト以外の勤務を追加</button><div id="shiftSum" class="shiftsum hide" style="margin-top:10px"></div></div></details>
 <details class="sec hide" id="secPhotoWrap" open><summary>写真（日計レポート・入金レシート）<span class="sv" id="svPhoto"></span></summary><div class="secbody">
 <div class="ph-row"><div class="ph-lab">日計レポート＋入金レシート</div><div class="ph-box" id="phBox_nikkei"></div><label class="ph-btn">📷 撮る・選ぶ<input type="file" accept="image/*" class="ph-in" data-k="nikkei" hidden></label></div>
@@ -556,13 +556,14 @@ function buildDetail(){
  document.getElementById("secSales").innerHTML=amtGrid("sales",ch,c.sales_taxes||[10,8]);
  document.getElementById("secLunch").innerHTML='<p class="rp-note">15時までの売上を入れると、15時からの売上は自動で出ます。</p>'+amtGrid("lunch",ch.filter(function(x){return !x.exclude;}),c.sales_taxes||[10,8]);
  document.getElementById("secPur").innerHTML=amtGrid("pur",c.vendors.concat([{id:"other",name:"その他（内訳なし）"}]),[8,10]);
- var kc=ch.filter(function(x){return x.id===1;});if(!kc.length)kc=[{id:1,name:"券売機"}];
+ var kc=ch.filter(function(x){return x.id===1;});kc=[{id:1,name:"券売機"}];
  document.getElementById("ppDelivNote").classList.toggle("hide",!hasDeliv(storeEl.value));
  document.getElementById("ppLunch").innerHTML=pplGrid("lunch",kc);
  document.getElementById("ppDinner").innerHTML=pplGrid("dinner",kc);
  document.getElementById("secCntWrap").classList.toggle("hide",!cntOn(c).length);
  var exN=c.sales_channels.filter(function(x){return x.exclude;}).map(function(x){return x.name;});document.getElementById("salesTitle").textContent=exN.length?"売上（税込・"+exN.join("・")+"含まず）":"売上（税込）";
  var simple=isSimple(storeEl.value);document.getElementById("secPurWrap").classList.toggle("hide",simple);var staffView=!(ME&&ME.role==="admin");document.querySelectorAll(".wx-btns").forEach(function(b){b.classList.toggle("hide",staffView);});document.getElementById("wxTitle").textContent=staffView?"客数":"天気・客数";if(staffView)document.getElementById("wxNote").classList.add("hide");document.getElementById("secLaborWrap").classList.toggle("hide",simple||staffView);if(staffView){var am=document.querySelector('input[name=lmode][value=auto]');if(am)am.checked=true;}document.getElementById("secLunchWrap").classList.toggle("hide",simple);
+ document.getElementById("cntTitle").textContent=cntOn(c).length?"カウンター（手入力）":"カウンター";
  document.getElementById("secCnt").innerHTML='<div class="grid2">'+cntOn(c).map(function(it){return '<span>'+esc(it.name)+'</span><input type="number" min="0" inputmode="numeric" class="cnt" data-k="'+it.id+'">';}).join("")+'</div><div id="enItems"></div>';
  document.getElementById("laborRate").value=c.wage_per_hour;
  document.getElementById("wageNote").textContent="この店の時給は"+c.wage_per_hour.toLocaleString("ja-JP")+"円です。変えたい日はここで直せます。自動計算のときは 時間×時給 で人件費が出ます。";
@@ -834,7 +835,8 @@ function jouFill(sid,dt){
   if(!j){var age=(Date.now()-new Date(dt+"T00:00:00+09:00"))/36e5;if(age>=0&&age<48)jouT=setTimeout(function(){jouFill(sid,dt);},60000);return;}
   JOU[sid+"|"+dt]=true;itemEntry(sid,dt);
   function put(sel,v){var el=document.querySelector("#detailArea "+sel);if(!el)return;el.value=v;el.classList.add("kio");el.readOnly=true;el.title="ジャーナルから自動で入りました";}
-  put('.amt[data-g="sales"][data-k="1"][data-t="10"]',j.amount);put('.amt[data-g="lunch"][data-k="1"][data-t="10"]',j.lunch);
+  if(j.cash!=null){put('.amt[data-g="sales"][data-k="1"][data-t="10"]',j.cash);put('.amt[data-g="sales"][data-k="2"][data-t="10"]',j.amount-j.cash);if(j.lunch_cash!=null){put('.amt[data-g="lunch"][data-k="1"][data-t="10"]',j.lunch_cash);put('.amt[data-g="lunch"][data-k="2"][data-t="10"]',j.lunch-j.lunch_cash);}}
+  else{put('.amt[data-g="sales"][data-k="1"][data-t="10"]',j.amount);put('.amt[data-g="lunch"][data-k="1"][data-t="10"]',j.lunch);}
   put('.ppl[data-p="lunch"][data-k="1"]',j.guests_lunch);put('.ppl[data-p="dinner"][data-k="1"]',j.guests_dinner);
   Object.keys(j.counters||{}).forEach(function(k){put('.cnt[data-k="'+k+'"]',j.counters[k]);});
   ["secLunchWrap","secCntWrap"].forEach(function(id){var w=document.getElementById(id);if(w)w.open=true;});
