@@ -1662,7 +1662,7 @@ document.getElementById("f").addEventListener("submit",function(e){
   rows.forEach(function(r){var dt=document.createElement("dt");dt.textContent=r[0];var dd=document.createElement("dd");dd.textContent=r[1];sm.appendChild(dt);sm.appendChild(dd);});
   msgEl.textContent="";document.getElementById("doneTitle").textContent=draft?"一時保存しました":"入力完了です";
   var oj=document.getElementById("jouMsg");if(oj)oj.remove();
-  if(!draft&&JOU_STORES.indexOf(String(body.store_id))>=0){var jm=document.createElement("p");jm.id="jouMsg";jm.className="autonote";jm.textContent=JOU[body.store_id+"|"+body.sales_date]?"売上日報は、グループLINEに自動で送られます。":"ジャーナルのスキャンが届いたら、売上日報がグループLINEに自動で送られます。";document.getElementById("done").appendChild(jm);}
+  if(!draft&&(JOU_STORES.indexOf(String(body.store_id))>=0||(String(body.store_id)==="5"&&body.sales_date>="2026-12-25"&&new Date()>=new Date(body.sales_date+"T20:00:00+09:00")))){var jm=document.createElement("p");jm.id="jouMsg";jm.className="autonote";jm.textContent=String(body.store_id)==="5"||JOU[body.store_id+"|"+body.sales_date]?"売上日報は、グループLINEに自動で送られます。":"ジャーナルのスキャンが届いたら、売上日報がグループLINEに自動で送られます。";document.getElementById("done").appendChild(jm);}
   if(!draft&&PHOTO_STORES.indexOf(String(body.store_id))>=0&&body.photos&&Object.keys(body.photos).some(function(k){return body.photos[k];})){
    var old=document.getElementById("lineMsg");if(old)old.remove();var lm=document.createElement("p");lm.id="lineMsg";lm.className="autonote";lm.textContent="グループLINEへの送信を確認中…";document.getElementById("done").appendChild(lm);
    fetch(SB_URL+"/functions/v1/post-sales-report",{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json"},body:JSON.stringify({store_id:body.store_id,date:body.sales_date})})
