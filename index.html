@@ -279,6 +279,10 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <p id="existNote" class="rp-note"></p>
 <div id="evToday" class="hide" style="background:#eef4ff;border-radius:12px;padding:10px 12px;margin:6px 0 10px;font-size:14px;line-height:1.6"></div>
 <label id="eventWrap" class="hide">イベント名<input type="text" id="eventName" placeholder="例：〇〇ラーメンフェス"></label><p id="coNote" class="autonote hide">イベントは「カウンター」の杯数だけ入力してください（青森エルムは売上も入力）。</p>
+<details class="sec hide" id="secBankWrap" open style="background:#fffaeb;border:1px solid #fedf89;border-radius:12px"><summary>銀行への入金<span class="sv" id="svBank"></span></summary><div class="secbody">
+<p id="bkMsg" style="margin:0 0 8px;font-size:15px;font-weight:600"></p>
+<div class="ph-row"><div class="ph-lab">お取扱明細表</div><div class="ph-box" id="bkBox"></div><label class="ph-btn">📷 撮る・選ぶ<input type="file" accept="image/*" id="bkIn" hidden></label></div>
+<p class="autonote" id="bkNote">写真を撮るとすぐに保存され、入金額を自動で確かめます。「送信」を押す必要はありません。</p></div></details>
 <details class="sec" id="secSalesWrap" open><summary><span id="salesTitle">売上（税込）</span><span class="sv" id="svSales">¥0</span></summary><div class="secbody" id="secSales"></div></details>
 <details class="sec" id="secLunchWrap"><summary>半日売上（15時まで・税込）<span class="sv" id="svHalf">昼 ¥0 / 夜 ¥0</span></summary><div class="secbody" id="secLunch"></div></details>
 <details class="sec" id="secPurWrap"><summary>仕入（税込）<span class="sv" id="svPur">¥0</span></summary><div class="secbody" id="secPur"></div></details>
@@ -568,7 +572,7 @@ function buildDetail(){
  document.getElementById("message").value="";shLoad("",false);document.getElementById("note").value="";
  document.getElementById("eventName").value="";document.getElementById("eventWrap").classList.toggle("hide",!isSimple(storeEl.value));evModeApply();phReset();
  document.querySelector('input[name=lmode][value=auto]').checked=true;
- recalc();prefill();soupLoad();
+ recalc();prefill();soupLoad();bankLoad();
 }
 var wxAuto={lunch:false,dinner:false};
 function evCupsOnly(){return isSimple(storeEl.value)&&!/エルム/.test(document.getElementById("eventName").value);}
@@ -1633,6 +1637,7 @@ function loadReport(){
     cc.map(function(c){return row(esc(c.name),num(cv[c.id]!=null?cv[c.id]:null)+' <span style="color:#98a2b3;font-weight:400">／ '+(mt[c.id]!=null?mt[c.id].toLocaleString("ja-JP"):"—")+'</span>');}).join("")+(oc.length?'<div id="rpOld" class="hide">'+oc.map(function(c){return row(esc(c.name),num(t.counter_values[c.id]));}).join("")+'</div>':'')+'<div id="rpItems"></div></div>';
   }else h+='<div class="rp-sec hide" id="rpItemsWrap"><h3>カウンター</h3><div id="rpItems"></div></div>';
   h+="</div>";
+  if(BANK_STORES.indexOf(String(rpStore))>=0&&ymd(d)>="2026-12-24")h+='<div id="rpBank"></div>';
   h+=sec("月次売上（1日〜"+day+"日）",
    row("当月",yen(curS),true)+row("前年同月",yen(lyS2))+
    row("売上比較",ratio==null?num(null):'<span class="'+(ratio>=100?"up":"down")+'">'+ratio.toFixed(1)+'%</span>')+
@@ -1648,6 +1653,9 @@ function loadReport(){
   var inp=[];if(t.staff_id!=null)inp.push("入力者 "+esc(stName(t.staff_id)));if(t.staff_first_saved_at)inp.push("最初 "+tm(t.staff_first_saved_at));if(t.staff_saved_at&&t.staff_saved_at!==t.staff_first_saved_at)inp.push("最終更新 "+tm(t.staff_saved_at));if(t.is_draft)inp.push('<span style="color:#b54708">一時保存（未送信）</span>');
   if(inp.length)h+='<p class="rp-note" style="text-align:right;font-size:11px;margin:10px 2px 0">'+inp.join("　")+'</p>';
   body.innerHTML=h;
+  if(document.getElementById("rpBank")){var bS=rpStore,bD=ymd(d);bkRpc("bank_dep_state",{p_store:Number(bS),p_date:bD}).then(function(j){var el=document.getElementById("rpBank");if(!el||!j||rpStore!==bS||rpDateEl.value!==bD)return;var x=j.day||{},p=x.dep;
+   el.innerHTML=sec("現金と入金",row("現金売上",yen(x.cash))+row("銀行への入金",p?yen(p.amount)+(p.covers.length>1?"（"+p.covers.length+"日分）":""):'<span style="color:#b54708">まだ</span>')+(p?row("確認",'<span style="color:#15803d;font-weight:700">✓ 一致（'+spMd(p.entry)+'に入金）</span>')+'<div data-p="'+esc(p.photo)+'" id="rpBankPh" style="margin-top:8px"></div>':""));
+   var g=document.getElementById("rpBankPh");if(g)sb.storage.from("daily-photos").createSignedUrl(g.dataset.p,3600).then(function(r){if(r.data)g.innerHTML='<a href="'+r.data.signedUrl+'" target="_blank"><img src="'+r.data.signedUrl+'" alt="お取扱明細表" style="max-width:100%;max-height:260px;border-radius:8px;border:1px solid #e4e7ec"></a>';});}).catch(function(){});}
   if(!isSimple(rpStore)){var imS=rpStore,imD=ymd(d);itemDay(imS,imD).then(function(j){var el=document.getElementById("rpItems");if(!el||rpStore!==imS||rpDateEl.value!==imD)return;var od=document.getElementById("rpOld");if(od&&(!j||j.total==null))od.classList.remove("hide");var x=itemHtml(j,imD);if(!x)return;el.innerHTML=x;var w=document.getElementById("rpItemsWrap");if(w)w.classList.remove("hide");});}
   body.querySelectorAll(".rp-phi").forEach(function(el){sb.storage.from("daily-photos").createSignedUrl(el.dataset.p,3600).then(function(r){el.innerHTML=r.data?'<a href="'+r.data.signedUrl+'" target="_blank"><img src="'+r.data.signedUrl+'" alt="" style="width:100%;max-height:260px;object-fit:contain;border-radius:8px;border:1px solid #e4e7ec"></a>':'表示できません';});});
  }).catch(function(e){msg.textContent="読み込みに失敗しました: "+e.message;});
@@ -1683,6 +1691,7 @@ document.getElementById("f").addEventListener("submit",function(e){
  if(PHOTO_STORES.indexOf(String(storeEl.value))>=0){body.photos=Object.assign({},PH);var nv=function(id){var v=document.getElementById(id).value;return v===""?null:Number(v);};body.cash_sales=nv("cashSales");body.cash_count=nv("cashCount");body.deposit_amount=nv("depositAmt");
   if(!draft&&!Object.keys(PH).some(function(k){return PH[k];})){btn.disabled=false;document.getElementById("draftBtn").disabled=false;msgEl.style.color="#d9534f";msgEl.textContent="日計レポートと入金レシートの写真を入れてから送信してください。";var sw=document.getElementById("secPhotoWrap");if(sw){var dd=sw.closest("details")||sw.querySelector("details");if(dd)dd.open=true;sw.scrollIntoView({behavior:"smooth",block:"center"});}return;}
   if(!draft&&!cashCheck()&&!confirm("入金額が現金売上と合っていません。このまま送信しますか？")){btn.disabled=false;document.getElementById("draftBtn").disabled=false;msgEl.textContent="";return;}}
+ if(!draft&&!bankAsk()){btn.disabled=false;document.getElementById("draftBtn").disabled=false;msgEl.textContent="";var bw=document.getElementById("secBankWrap");bw.open=true;bw.scrollIntoView({behavior:"smooth",block:"center"});return;}
  if(!soupCheck(draft)){btn.disabled=false;document.getElementById("draftBtn").disabled=false;return;}
  if(co){body.amount=null;body.amount_ex_tax=null;body.sales_before6=null;body.sales_after6=null;}
  if(draft){body.amount=null;body.amount_ex_tax=null;body.sales_before6=null;body.sales_after6=null;body.guests=null;body.guests_lunch=null;body.guests_dinner=null;}
@@ -1721,6 +1730,33 @@ document.getElementById("f").addEventListener("submit",function(e){
  }).finally(function(){btn.disabled=false;document.getElementById("draftBtn").disabled=false;});
 });
 document.getElementById("draftBtn").addEventListener("click",function(){window._draft=true;var f=document.getElementById("f");if(f.requestSubmit)f.requestSubmit(document.getElementById("btn"));else f.dispatchEvent(new Event("submit",{cancelable:true}));});
+/* ===== 銀行への入金(平間): 前の日の現金売上を翌朝入金した明細表 ===== */
+var BANK_STORES=["5"],BK={key:"",pend:[],now:null},bkT=null;
+function bkRpc(n,b){return fetch(SB_URL+"/rest/v1/rpc/"+n,{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.ok?r.json():r.text().then(function(t){throw new Error(t);});});}
+function bkYen(n){return Number(n).toLocaleString("ja-JP")+"円";}
+function bankLoad(){
+ clearTimeout(bkT);var sid=storeEl.value,dt=dateEl.value,key=sid+"|"+dt,w=document.getElementById("secBankWrap"),on=BANK_STORES.indexOf(String(sid))>=0&&dt>="2026-12-25"&&dt<=ymd(new Date());
+ if(BK.key!==key)BK={key:key,pend:[],now:null};if(!on){w.classList.add("hide");return;}
+ bkRpc("bank_dep_state",{p_store:Number(sid),p_date:dt}).then(function(j){
+  if(!j||storeEl.value!==sid||dateEl.value!==dt)return;BK.pend=j.pending||[];BK.now=j.now;
+  var M=document.getElementById("bkMsg"),sv=document.getElementById("svBank"),n=j.now,p=BK.pend,box=document.getElementById("bkBox"),col=function(c,t){M.style.color=c;M.textContent=t;};
+  w.classList.toggle("hide",!p.length&&!n);
+  var ds=p.map(function(x){return spMd(x.d);}).join("、"),sum=p.every(function(x){return x.cash!=null;})?p.reduce(function(a,x){return a+x.cash;},0):null;
+  var ask=p.length?(p.length===1&&p[0].d===spAdd(dt,-1)?"前日 ":"")+ds+"の現金売上"+(sum!=null?"（"+(p.length>1?"合計":"")+bkYen(sum)+"）":"")+"を銀行に入金したら、お取扱明細表の写真を撮ってください。":"";
+  if(!n){sv.textContent="写真がまだです";col("#b54708",ask);box.innerHTML='<span class="rp-empty">まだ</span>';return;}
+  box.innerHTML='<span class="rp-empty">写真あり</span>';
+  sb.storage.from("daily-photos").createSignedUrl(n.photo,3600).then(function(r){if(r.data&&BK.key===key)box.innerHTML='<a href="'+r.data.signedUrl+'" target="_blank"><img src="'+r.data.signedUrl+'" alt="お取扱明細表"></a>';});
+  if(n.status==="calling"){sv.textContent="確認中…";col("#475467","明細表を読んでいます。30秒ほどで結果が出ます。");bkT=setTimeout(bankLoad,5000);}
+  else if(n.status==="ok"){sv.textContent="✓ "+bkYen(n.amount);col("#15803d","✓ "+(n.covers||[]).map(spMd).join("、")+"の入金を確認しました（"+bkYen(n.amount)+"）。"+(p.length?" ほかに "+ds+"の入金がまだです。":""));}
+  else if(n.status==="wait"){sv.textContent=bkYen(n.amount);col("#475467","入金額は"+bkYen(n.amount)+"と読みました。ジャーナルのスキャンが届いたら、自動で確かめます。");}
+  else if(n.status==="bad"){sv.textContent="⚠ 合いません";col("#d9534f","⚠ "+(n.msg||"入金額が合いません。"));}
+  else{sv.textContent="⚠ 読めません";col("#d9534f","⚠ 明細表を読めませんでした。金額がはっきり写るように、もう一度撮ってください。");}
+ }).catch(function(){if(BK.key===key){w.classList.remove("hide");document.getElementById("bkMsg").textContent="入金の情報を読み込めませんでした。「更新」を押してください。";}});}
+document.getElementById("bkIn").addEventListener("change",function(){
+ var inp=this,f=inp.files&&inp.files[0],sid=storeEl.value,dt=dateEl.value,M=document.getElementById("bkMsg");if(!f)return;M.style.color="#475467";M.textContent="写真を保存しています…";clearTimeout(bkT);
+ phShrink(f).then(function(b){var path=sid+"/"+dt+"/bank_"+Date.now()+".jpg";return sb.storage.from("daily-photos").upload(path,b,{contentType:"image/jpeg"}).then(function(r){if(r.error)throw r.error;return bkRpc("bank_dep_add",{p_store:Number(sid),p_date:dt,p_photo:path});});})
+ .then(function(){bankLoad();}).catch(function(e){M.style.color="#d9534f";M.textContent="写真を保存できませんでした。もう一度撮ってください。";}).then(function(){inp.value="";});});
+function bankAsk(){return BANK_STORES.indexOf(String(storeEl.value))<0||BK.key!==storeEl.value+"|"+dateEl.value||BK.now||!BK.pend.length||confirm("前の日の入金の写真（お取扱明細表）がまだです。このまま売上日報を送信しますか？");}
 /* ===== スープ(売上入力の欄) ===== */
 /* スープの公開: false=管理者だけ「スープ在庫」が見える(売上入力の欄は出さない) / true=全員に公開 */
 var SOUP_OPEN=true;
