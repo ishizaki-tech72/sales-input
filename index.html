@@ -87,6 +87,21 @@ button.draftbtn:active{transform:translateY(1px);box-shadow:0 2px 4px rgba(31,36
 .rp-stores button.on{background:#2563eb;color:#fff}
 .rp-sec{background:#fff;border:1px solid #d5d9e0;border-radius:12px;padding:12px 16px;margin-bottom:12px}
 .rp-sec h3{font-size:15px;margin:0 0 8px;color:#2563eb}
+.im summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px}
+.im summary::-webkit-details-marker{display:none}
+.im summary::before{content:"›";font-size:20px;line-height:1;color:#98a2b3;transition:.15s;width:12px;text-align:center;flex:none}
+.im details[open]>summary::before,details.im[open]>summary::before{transform:rotate(90deg)}
+details.im{margin-top:10px;border:1px solid #d5d9e0;border-radius:10px;background:#f8fafc}
+details.im>summary{padding:12px;font-weight:700;font-size:14px}
+.im .im-g{border-top:1px solid #e4e7ec;background:#fff}
+.im .im-g>summary{padding:12px;font-size:14px;font-weight:700}
+.im .im-g>summary b{margin-left:auto;font-weight:700;color:#2563eb;text-align:right;white-space:nowrap}
+.im .im-r{display:grid;grid-template-columns:minmax(0,1fr) 44px 54px 60px;gap:4px;padding:7px 12px 7px 14px;font-size:13px;border-top:1px solid #f2f4f7;align-items:center}
+.im .im-r>*{text-align:right;font-variant-numeric:tabular-nums}
+.im .im-r>:first-child{text-align:left;overflow-wrap:anywhere}
+.im .im-r>:nth-child(2){font-weight:700}.im .im-r>:nth-child(3){color:#2563eb}.im .im-r>:nth-child(4){color:#667085}
+.im .im-h{color:#667085;font-size:11px;padding-top:4px;padding-bottom:4px}.im .im-h>*{font-weight:400!important;color:#667085!important}
+.im .im-n{margin:0;padding:8px 12px;font-size:12px;color:#667085;border-top:1px solid #e4e7ec}
 .rp-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eef0f4;font-size:15px}
 .rp-row:last-child{border-bottom:0}
 .rp-row>span:first-child{color:#667085}
@@ -544,7 +559,7 @@ function buildDetail(){
  document.getElementById("secCntWrap").classList.toggle("hide",!c.counters.length);
  var exN=c.sales_channels.filter(function(x){return x.exclude;}).map(function(x){return x.name;});document.getElementById("salesTitle").textContent=exN.length?"売上（税込・"+exN.join("・")+"含まず）":"売上（税込）";
  var simple=isSimple(storeEl.value);document.getElementById("secPurWrap").classList.toggle("hide",simple);var staffView=!(ME&&ME.role==="admin");document.querySelectorAll(".wx-btns").forEach(function(b){b.classList.toggle("hide",staffView);});document.getElementById("wxTitle").textContent=staffView?"客数":"天気・客数";if(staffView)document.getElementById("wxNote").classList.add("hide");document.getElementById("secLaborWrap").classList.toggle("hide",simple||staffView);if(staffView){var am=document.querySelector('input[name=lmode][value=auto]');if(am)am.checked=true;}document.getElementById("secLunchWrap").classList.toggle("hide",simple);
- document.getElementById("secCnt").innerHTML='<div class="grid2">'+c.counters.map(function(it){return '<span>'+esc(it.name)+'</span><input type="number" min="0" inputmode="numeric" class="cnt" data-k="'+it.id+'">';}).join("")+'</div>';
+ document.getElementById("secCnt").innerHTML='<div class="grid2">'+c.counters.map(function(it){return '<span>'+esc(it.name)+'</span><input type="number" min="0" inputmode="numeric" class="cnt" data-k="'+it.id+'">';}).join("")+'</div><div id="enItems"></div>';
  document.getElementById("laborRate").value=c.wage_per_hour;
  document.getElementById("wageNote").textContent="この店の時給は"+c.wage_per_hour.toLocaleString("ja-JP")+"円です。変えたい日はここで直せます。自動計算のときは 時間×時給 で人件費が出ます。";
  document.querySelectorAll(".wx-btns").forEach(function(box){box.innerHTML=WX.map(function(w){return '<button type="button" data-v="'+w[0]+'"><span class="ic">'+w[1]+'</span>'+(w[0]||"なし")+'</button>';}).join("");});
@@ -782,6 +797,28 @@ function kioLunch(sid,dt,row){
   var t=new Date(k.fetched_at),note=document.getElementById("existNote");
   document.getElementById("secLunchWrap").open=true;note.textContent="15時までの券売機売上は自動入力済み"+(note.textContent?" "+note.textContent:"");
   recalc();}).catch(function(){});}
+/* 全メニューの商品別(券売機・ジャーナルから自動)。グループごとに開け閉めする */
+var IM_G=["ラーメン","つけ麺・あえ麺","ご飯","トッピング・大盛り","飲み物","無料の選択"];
+function itemDay(sid,dt){return fetch(SB_URL+"/rest/v1/rpc/item_day",{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json"},body:JSON.stringify({p_store:Number(sid),p_date:dt})}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
+function itemHtml(j,dt){
+ if(!j||!j.items||!j.items.length)return "";
+ var N=function(n){return Number(n).toLocaleString("ja-JP");},P=function(y){return j.total?(y/j.total*100).toFixed(1)+"%":"—";},no=j.total==null;
+ var h='<details class="im"><summary>全メニュー（自動）</summary>';
+ if(no)h+='<p class="im-n">この日の商品別の数字は、まだ届いていません（当月計だけ出しています）。</p>';
+ IM_G.forEach(function(g){
+  var a=j.items.filter(function(x){return x.g===g;});if(!a.length)return;
+  var q=0,y=0;a.forEach(function(x){q+=x.q;y+=x.y;});
+  var nm=g==="ご飯"&&a.some(function(x){return /餃子|麻婆/.test(x.n);})?"ご飯・一品":g,free=g==="無料の選択";
+  h+='<details class="im-g"><summary>'+nm+'<b>'+(no?"—":N(q)+(free?"":"　"+P(y)))+'</b></summary><div class="im-r im-h"><span></span><span>当日</span><span>売上比</span><span>当月計</span></div>'+
+   a.map(function(x){return '<div class="im-r"><span>'+esc(x.n)+'</span><span>'+(no?"—":N(x.q))+'</span><span>'+(no||free?"—":P(x.y))+'</span><span>'+N(x.mq)+'</span></div>';}).join("")+'</details>';});
+ var f=j.from?j.from.split("-"):null,first=dt.slice(0,8)+"01";
+ h+='<p class="im-n">売上比は、その日の券売機の売上に占める割合です。'+(f&&j.from>first?'当月計は'+Number(f[1])+'月'+Number(f[2])+'日からの分です。':'')+'</p>';
+ return h+'</details>';}
+/* 入力画面: その日の商品別が届いていれば、カウンターの下に出す(見るだけ) */
+function itemEntry(sid,dt){
+ var el=document.getElementById("enItems");if(!el)return;el.innerHTML="";
+ itemDay(sid,dt).then(function(j){var el=document.getElementById("enItems");if(!el||!j||j.total==null||storeEl.value!==String(sid)||dateEl.value!==dt)return;
+  el.innerHTML=itemHtml(j,dt);document.getElementById("secCntWrap").classList.remove("hide");});}
 /* 東京駅: スキャンしたジャーナルの数字をグレーで入れる。まだなら1分ごとに見に行き、届いたら入れる */
 var JOU_STORES=["1"],JOU={},jouT=null;
 function jouFill(sid,dt){
@@ -789,7 +826,7 @@ function jouFill(sid,dt){
  fetch(SB_URL+"/rest/v1/rpc/journal_for_entry",{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json"},body:JSON.stringify({p_store:Number(sid),p_date:dt})}).then(function(r){return r.ok?r.json():null;}).then(function(j){
   if(storeEl.value!==String(sid)||dateEl.value!==dt)return;
   if(!j){var age=(Date.now()-new Date(dt+"T00:00:00+09:00"))/36e5;if(age>=0&&age<48)jouT=setTimeout(function(){jouFill(sid,dt);},60000);return;}
-  JOU[sid+"|"+dt]=true;
+  JOU[sid+"|"+dt]=true;itemEntry(sid,dt);
   function put(sel,v){var el=document.querySelector("#detailArea "+sel);if(!el)return;el.value=v;el.classList.add("kio");el.readOnly=true;el.title="ジャーナルから自動で入りました";}
   put('.amt[data-g="sales"][data-k="1"][data-t="10"]',j.amount);put('.amt[data-g="lunch"][data-k="1"][data-t="10"]',j.lunch);
   put('.ppl[data-p="lunch"][data-k="1"]',j.guests_lunch);put('.ppl[data-p="dinner"][data-k="1"]',j.guests_dinner);
@@ -803,7 +840,7 @@ function draftShow(x){var k=storeEl.value+"|"+dateEl.value,done=!!SENT[k]||!!(x&
 function prefill(){
  var sid=storeEl.value,dt=dateEl.value,note=document.getElementById("existNote");note.textContent="";clearTimeout(jouT);draftShow(null);
  if(!sid||!dt)return;
- evToday(sid,dt);
+ evToday(sid,dt);itemEntry(sid,dt);
  fetch(SB_URL+"/rest/v1/daily_sales?select=*&store_id=eq."+sid+"&sales_date=eq."+dt,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
  .then(function(r){return r.json();}).then(function(l){
   if(storeEl.value!==sid||dateEl.value!==dt)return;
@@ -1586,12 +1623,14 @@ function loadReport(){
    sec("客単価"+(hasDeliv(rpStore)?"<small style=\"font-weight:400\">（券売機）</small>":""),row("本日",yen(t.guests&&inStore(t)!=null?inStore(t)/t.guests:null))+row("当月",yen(cuPair(cur)))+row("前月",yen(cuPair(pm))))+
    '</div>';
   var cc=(CONF[rpStore]&&CONF[rpStore].counters)||[];
+  h+='<div id="rpCnt">';
   if(cc.length){
    var cv=t.counter_values||{},mt={};
    cur.forEach(function(r){var v=r.counter_values||{};Object.keys(v).forEach(function(k){if(v[k]!=null)mt[k]=(mt[k]||0)+Number(v[k]);});});
    h+='<div class="rp-sec"><h3 style="display:flex;justify-content:space-between"><span>カウンター</span><span style="font-size:12px;color:#667085;font-weight:600">当日 ／ 当月計</span></h3>'+
-    cc.map(function(c){return row(esc(c.name),num(cv[c.id]!=null?cv[c.id]:null)+' <span style="color:#98a2b3;font-weight:400">／ '+(mt[c.id]!=null?mt[c.id].toLocaleString("ja-JP"):"—")+'</span>');}).join("")+'</div>';
-  }
+    cc.map(function(c){return row(esc(c.name),num(cv[c.id]!=null?cv[c.id]:null)+' <span style="color:#98a2b3;font-weight:400">／ '+(mt[c.id]!=null?mt[c.id].toLocaleString("ja-JP"):"—")+'</span>');}).join("")+'<div id="rpItems"></div></div>';
+  }else h+='<div class="rp-sec hide" id="rpItemsWrap"><h3>カウンター</h3><div id="rpItems"></div></div>';
+  h+="</div>";
   h+=sec("月次売上（1日〜"+day+"日）",
    row("当月",yen(curS),true)+row("前年同月",yen(lyS2))+
    row("売上比較",ratio==null?num(null):'<span class="'+(ratio>=100?"up":"down")+'">'+ratio.toFixed(1)+'%</span>')+
@@ -1607,6 +1646,7 @@ function loadReport(){
   var inp=[];if(t.staff_id!=null)inp.push("入力者 "+esc(stName(t.staff_id)));if(t.staff_first_saved_at)inp.push("最初 "+tm(t.staff_first_saved_at));if(t.staff_saved_at&&t.staff_saved_at!==t.staff_first_saved_at)inp.push("最終更新 "+tm(t.staff_saved_at));if(t.is_draft)inp.push('<span style="color:#b54708">一時保存（未送信）</span>');
   if(inp.length)h+='<p class="rp-note" style="text-align:right;font-size:11px;margin:10px 2px 0">'+inp.join("　")+'</p>';
   body.innerHTML=h;
+  if(!isSimple(rpStore)){var imS=rpStore,imD=ymd(d);itemDay(imS,imD).then(function(j){var el=document.getElementById("rpItems");if(!el||rpStore!==imS||rpDateEl.value!==imD)return;var x=itemHtml(j,imD);if(!x)return;el.innerHTML=x;var w=document.getElementById("rpItemsWrap");if(w)w.classList.remove("hide");});}
   body.querySelectorAll(".rp-phi").forEach(function(el){sb.storage.from("daily-photos").createSignedUrl(el.dataset.p,3600).then(function(r){el.innerHTML=r.data?'<a href="'+r.data.signedUrl+'" target="_blank"><img src="'+r.data.signedUrl+'" alt="" style="width:100%;max-height:260px;object-fit:contain;border-radius:8px;border:1px solid #e4e7ec"></a>':'表示できません';});});
  }).catch(function(e){msg.textContent="読み込みに失敗しました: "+e.message;});
 }
