@@ -63,7 +63,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #93b4fb;outline-offse
 <div id="msg" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
-var SB_URL="https://roznaluledoynbjvzwak.supabase.co",SB_KEY="sb_publishable_PfmoY74iZVePOdLAfCTEOw_7RJPENhL",STORE=0,STORES=[],SN={2:"西新宿",3:"北参道",4:"三田"};
+var SB_URL="https://roznaluledoynbjvzwak.supabase.co",SB_KEY="sb_publishable_PfmoY74iZVePOdLAfCTEOw_7RJPENhL",STORE=0,STORES=[],SN={1:"東京駅",2:"西新宿",3:"北参道",4:"三田",5:"平間"},TEAM=0,RAW="",BUSY=0,SEQ=0;
 var ITEM={},REC={},LINES=[],ITEMS=[],RECS=[],S={tab:"menu",cat:"r",open:0,pick:0,pcat:"men",q:"",all:false};
 var CATS=[["prep","仕込み品"],["men","麺・米"],["niku","肉・卵"],["yasai","野菜"],["chomi","スープ・調味料"],["kan","海苔・メンマ・冷凍ほか"],["nomi","飲み物"],["kami","箸・容器"],["sonota","洗剤・消耗品"],["menu","ほかのメニュー"]];
 var MC=[["r","ラーメン・つけ麺"],["g","ごはん・餃子"],["t","トッピング"],["d","飲み物"]];
@@ -91,11 +91,21 @@ function lunit(l){return l.item?ITEM[l.item].unit:REC[l.sub].prep?"g":"杯";}
 function uses(id,t){return id===t||linesOf(id).some(function(l){return l.sub&&uses(l.sub,t);});}
 function num(v){v=v.normalize("NFKC").replace(/,/g,"").trim();if(v==="")return null;var n=Number(v);return isFinite(n)&&n>=0?n:undefined;}
 
-function save(op,p){return sbc.rpc("cost_save",{p_store:STORE,p_op:op,p:p}).then(function(r){if(r.error)throw r.error;return r.data;});}
-function fail(){msg("保存できませんでした。電波を確かめて、もう一度入れてください。",true);}
-function load(){return sbc.rpc("cost_sheet",{p_store:STORE}).then(function(r){
- if(r.error)throw r.error;ITEMS=r.data.items;RECS=r.data.recipes;LINES=r.data.lines;ITEM={};REC={};
- ITEMS.forEach(function(i){ITEM[i.id]=i;});RECS.forEach(function(x){REC[x.id]=x;});});}
+function save(op,p){BUSY++;SEQ++;return sbc.rpc("cost_save",{p_store:STORE,p_op:op,p:p}).then(function(r){BUSY--;SEQ++;if(r.error)throw r.error;return r.data;},function(e){BUSY--;SEQ++;throw e;});}
+function fail(){msg("保存できませんでした。電波を確かめて、もう一度入れてください。",true);setTimeout(sync,1500);}
+function load(){return sbc.rpc("cost_sheet",{p_store:STORE}).then(function(r){if(r.error)throw r.error;put(r.data);});}
+/* 2人で入れる店: ほかの人の入力を取り込む。自分が数字や名前を打っている間は待つ */
+function typing(){var a=document.activeElement,n=$("np");return BUSY>0||!!(a&&a.tagName==="INPUT")||!!(n&&n.value);}
+function sync(){if(!STORE||!RAW||document.hidden||typing())return;var q=SEQ;
+ sbc.rpc("cost_sheet",{p_store:STORE}).then(function(r){if(r.error||typing()||q!==SEQ||JSON.stringify(r.data)===RAW)return;
+  var y=window.scrollY,l=$("plist"),t=l?l.scrollTop:0;put(r.data);
+  if(S.open&&!REC[S.open])S.open=0;if(S.pick&&!REC[S.pick])S.pick=0;
+  render();if($("plist"))$("plist").scrollTop=t;window.scrollTo(0,y);}).catch(function(){});}
+setInterval(sync,15000);document.addEventListener("visibilitychange",sync);window.addEventListener("focus",sync);
+document.addEventListener("focusout",function(){setTimeout(sync,2500);});
+function put(d){RAW=JSON.stringify(d);TEAM=d.team||0;ITEMS=d.items;RECS=d.recipes;LINES=d.lines;ITEM={};REC={};
+ ITEMS.forEach(function(i){ITEM[i.id]=i;});RECS.forEach(function(x){REC[x.id]=x;});}
+function who(m){if(TEAM<2||!m.by||!m.at)return "";var d=new Date(m.at),z=function(n){return ("0"+n).slice(-2);};return '<br><span class="sub">最後に入れた人 '+esc(m.by)+" "+(d.getMonth()+1)+"/"+d.getDate()+" "+z(d.getHours())+":"+z(d.getMinutes())+"</span>";}
 
 function chips(list,cur,act){return '<div class="chips">'+list.map(function(c){return '<button class="chip'+(c[0]===cur?" on":"")+'" data-a="'+act+'" data-v="'+c[0]+'" aria-pressed="'+(c[0]===cur)+'">'+esc(c[1])+'</button>';}).join("")+'</div>';}
 function pr(m){return m.price?(m.avg?"平均 ":"")+yen(m.price):"無料";}
@@ -105,10 +115,10 @@ function menuHtml(m){var n=linesOf(m.id).length,c=cost(m.id),t,s,k;
  else if(c.miss||c.empty){t="途中";s=c.empty?"量が空の材料あり":"値段のない材料あり";k="red";}
  else if(!m.price){t=yen(c.v);s="無料で出す分の原価";k="gray";}
  else{var r=c.v/m.price*100;t=r.toFixed(1)+"%";s="原価 "+yen(c.v);k=r>33?"red":"green";}
- return '<button class="menu" data-a="open" data-v="'+m.id+'"><span><b>'+esc(m.name)+'</b><br><span class="sub">'+pr(m)+"・1か月 "+m.sold.toLocaleString("ja-JP")+cnt(m)+(m.done?' <b class="green" style="font-size:13px">✓ 入力おわり</b>':"")+'</span></span><span class="r"><b class="'+k+'">'+t+'</b><br><span class="sub">'+s+'</span></span></button>';}
+ return '<button class="menu" data-a="open" data-v="'+m.id+'"><span><b>'+esc(m.name)+'</b><br><span class="sub">'+pr(m)+(m.sold==null?"":"・1か月 "+m.sold.toLocaleString("ja-JP")+cnt(m))+(m.done?' <b class="green" style="font-size:13px">✓ 入力おわり</b>':"")+'</span>'+who(m)+'</span><span class="r"><b class="'+k+'">'+t+'</b><br><span class="sub">'+s+'</span></span></button>';}
 function list(){
  var ms=RECS.filter(function(r){return !r.prep;}),d=ms.filter(function(m){return m.done;}).length,l=ms.filter(function(m){return m.cat===S.cat;}),sh=S.all?l:l.slice(0,12);
- return '<div class="card"><div class="row"><b>入力おわり</b><b>'+d+"／"+ms.length+'品</b></div><div class="bar"><div style="width:'+(d/ms.length*100)+'%"></div></div><p class="sub">売れている順です。上から順に入れてください。</p></div>'
+ return '<div class="card"><div class="row"><b>入力おわり</b><b>'+d+"／"+ms.length+'品</b></div><div class="bar"><div style="width:'+(d/ms.length*100)+'%"></div></div><p class="sub">売れている順です。上から順に入れてください。'+(TEAM>1?"2人の入力は同じ画面にまとまります。途中のメニューも、続きから入れられます。":"")+'</p></div>'
  +chips(MC,S.cat,"cat")+sh.map(menuHtml).join("")+(l.length>sh.length?'<button class="btn" data-a="all">ほかの'+(l.length-sh.length)+'品も見る</button>':"");}
 
 function lineHtml(l,prep){var u=unit(l),n=lname(l),un=lunit(l),it=l.item&&ITEM[l.item],p=l.sub&&REC[l.sub].prep,src;
@@ -139,14 +149,14 @@ function headHtml(m){var c=cost(m.id),n=linesOf(m.id).length,r=c.v/m.price*100;
  +(n&&(c.miss||c.empty)?'<div class="warn">まだ計算できない材料があります。原価は、本当より安く出ています。</div>':"");}
 function detail(){var m=REC[S.open],ls=linesOf(m.id);
  var base=RECS.filter(function(r){return !r.prep&&r.cat===m.cat&&m.cat!=="d"&&!uses(r.id,m.id)&&linesOf(r.id).length;}).slice(0,3);
- return '<div><button class="btn" data-a="back">← 一覧へ</button></div><div class="card"><div><h2>'+esc(m.name)+'</h2><p class="sub">売価 '+pr(m)+(m.price?"（税込）":"")+'</p></div><div id="head" style="display:flex;flex-direction:column;gap:10px">'+headHtml(m)+'</div></div>'
+ return '<div><button class="btn" data-a="back">← 一覧へ</button></div><div class="card"><div><h2>'+esc(m.name)+'</h2><p class="sub">売価 '+pr(m)+(m.price?"（税込）":"")+who(m)+'</p></div><div id="head" style="display:flex;flex-direction:column;gap:10px">'+headHtml(m)+'</div></div>'
  +picker(m.id)+'<div class="card"><b>使う材料</b>'+(ls.length?"":'<p class="sub">まだ入っていません。「材料を選ぶ」から選んでください。</p>'+base.map(function(b){return '<button class="btn lt" data-a="base" data-v="'+b.id+'">'+esc(b.name)+'をもとにする</button>';}).join(""))+ls.map(function(l){return lineHtml(l,false);}).join("")+'</div>'
  +(ls.length?'<button class="btn '+(m.done?"":"pri")+'" data-a="done" data-v="'+m.id+'">'+(m.done?"「入力おわり」を取り消す":"このメニューは入力おわり")+'</button>':"");}
 
 function prepNote(r){var c=cost(r.id),ls=linesOf(r.id);if(!ls.length)return "まず、仕込みに使う材料を全部選んでください。";if(c.empty)return "それぞれの「仕込む量」を入れてください。";if(!(r.yield>0))return "最後に「仕上がりの重さ」を入れると、値段が出ます。";
  return "材料の合計 "+yen(c.v)+" ÷ 仕上がり "+r.yield.toLocaleString("ja-JP")+"g ＝ "+per(c.v/r.yield,"g")+(c.miss?"（まだ値段のない材料があります）":"");}
 function preps(){return '<p class="sub">チャーシューのように、店で仕込んでから使うものを入れます。先にここを入れると、メニューで使えます。</p><div class="row" style="align-items:flex-end"><label style="flex:1;min-width:0">新しい仕込み品の名前<input class="w" id="np" maxlength="40" placeholder="例 辛味油"></label><button class="btn pri" data-a="padd">足す</button></div>'
- +RECS.filter(function(r){return r.prep;}).map(function(r){var ls=linesOf(r.id);return '<div class="card"><div class="row"><h2>'+esc(r.name)+'</h2>'+(ls.length?"":'<button class="x" data-a="pdel" data-v="'+r.id+'" aria-label="'+esc(r.name)+'を消す">✕</button>')+'</div>'+picker(r.id)+ls.map(function(l){return lineHtml(l,true);}).join("")
+ +RECS.filter(function(r){return r.prep;}).map(function(r){var ls=linesOf(r.id);return '<div class="card"><div class="row"><span><h2>'+esc(r.name)+'</h2>'+who(r).replace("<br>","")+'</span>'+(ls.length?"":'<button class="x" data-a="pdel" data-v="'+r.id+'" aria-label="'+esc(r.name)+'を消す">✕</button>')+'</div>'+picker(r.id)+ls.map(function(l){return lineHtml(l,true);}).join("")
  +(ls.length?'<div class="q" style="font-weight:700">仕上がりの重さ<input class="n'+(r.yield?"":" todo")+'" inputmode="decimal" data-yield="'+r.id+'" value="'+(r.yield||"")+'" aria-label="'+esc(r.name)+'の仕上がりの重さ">g</div>':"")+'<p class="sub" data-note="'+r.id+'" style="background:#eff4ff;color:#1e3a8a;padding:10px 12px;border-radius:8px;font-size:14px">'+esc(prepNote(r))+'</p></div>';}).join("");}
 
 function items(){var q=norm(S.q),pc=["prep","menu"].indexOf(S.pcat)>=0?"men":S.pcat,cs=CATS.filter(function(c){return c[0]!=="prep"&&c[0]!=="menu";});

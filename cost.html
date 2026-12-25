@@ -118,7 +118,7 @@ td input{width:80px;padding:5px;font-size:14px;margin:0;text-align:right}
 var SB_URL="https://roznaluledoynbjvzwak.supabase.co";
 var SB_KEY="sb_publishable_PfmoY74iZVePOdLAfCTEOw_7RJPENhL";
 var STORES=[["味噌麺処花道庵東京駅店","東京駅","花道庵"],["百庵","西新宿","百庵"],["味噌花道　本店","北参道","MISO HANAMICHI"],["味噌花道　三田店","三田","MISO HANAMICHI"],["味噌麺処花道庵　平間店","平間","花道庵"],["レガテックセントラルキッチン","セントラルキッチン","セントラルキッチン"]];
-var store=localStorage.getItem("costStore")||"";var NEWP={"百庵":2,"味噌花道　本店":3,"味噌花道　三田店":4}; /* この3店は cost-input.html で管理 */if(!store||NEWP[store])store="味噌麺処花道庵東京駅店";
+var store=localStorage.getItem("costStore")||"";var NEWP={"味噌麺処花道庵東京駅店":1,"百庵":2,"味噌花道　本店":3,"味噌花道　三田店":4,"味噌麺処花道庵　平間店":5}; /* この5店は cost-input.html で管理 */if(!store||NEWP[store])store="レガテックセントラルキッチン";
 var LIST=[],ING=[],RAKMY=[],cur=null;
 function $(id){return document.getElementById(id);}
 function esc(t){var d=document.createElement("span");d.textContent=t==null?"":t;return d.innerHTML;}
