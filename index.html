@@ -592,7 +592,8 @@ function cashCheck(){var c=document.getElementById("cashSales").value,d=document
 ["cashSales","depositAmt"].forEach(function(id){document.getElementById(id).addEventListener("input",cashCheck);});
 function phReset(){PH={};document.querySelectorAll("#detailArea .kio").forEach(function(el){el.classList.remove("kio");el.readOnly=false;el.title="";});var cs=document.getElementById("cashSales");cs.classList.remove("kio");cs.readOnly=false;["cashSales","cashCount","depositAmt"].forEach(function(id){document.getElementById(id).value="";});cashCheck();var on=PHOTO_STORES.indexOf(String(storeEl.value))>=0;document.getElementById("secPhotoWrap").classList.toggle("hide",!on);if(on){phShow("nikkei",null);phShow("deposit",null);}document.getElementById("svPhoto").textContent="";}
 function phLoad(p){PH=Object.assign({},p||{});["nikkei","deposit"].forEach(function(k){phShow(k,PH[k]||null);});}
-function phShrink(f){return new Promise(function(ok,ng){var img=new Image(),u=URL.createObjectURL(f);img.onload=function(){var m=1600,w=img.width,h=img.height,r=Math.min(1,m/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*r);c.height=Math.round(h*r);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?ok(b):ng(new Error("画像を変換できません"));},"image/jpeg",0.82);};img.onerror=function(){ng(new Error("画像を読めません"));};img.src=u;});}
+/* 写真の縮小: 長辺1600のまま、だいたいlim以下になるまで画質を下げる(保存容量の節約 12/26) */
+function phShrink(f,lim){lim=lim||220*1024;return new Promise(function(ok,ng){var img=new Image(),u=URL.createObjectURL(f);img.onload=function(){var m=1600,w=img.width,h=img.height,r=Math.min(1,m/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*r);c.height=Math.round(h*r);var g=c.getContext("2d"),qs=[0.7,0.6,0.5],i=0;g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);(function go(){c.toBlob(function(b){if(!b){ng(new Error("画像を変換できません"));return;}if(b.size<=lim||i>=qs.length-1)ok(b);else{i++;go();}},"image/jpeg",qs[i]);})();};img.onerror=function(){ng(new Error("画像を読めません"));};img.src=u;});}
 document.querySelectorAll(".ph-in").forEach(function(inp){inp.addEventListener("change",function(){
  var f=inp.files&&inp.files[0],k=inp.dataset.k,msg=document.getElementById("phMsg");if(!f)return;
  if(!storeEl.value||!dateEl.value){msg.textContent="先に日付と店舗を選んでください";return;}
@@ -1497,8 +1498,8 @@ document.getElementById("mnItemAdd").addEventListener("click",function(){mnRow({
 document.getElementById("mnCancel").addEventListener("click",mnClose);
 document.getElementById("mnPhotoIn").addEventListener("change",function(){
  var f=(this.files||[])[0],msg=document.getElementById("mnMsg"),inp=this;if(!f)return;msg.style.color="#667085";msg.textContent="写真をアップロード中...";
- var ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg",path="e"+document.getElementById("mnEv").value+"/"+Date.now()+"_"+Math.random().toString(36).slice(2,8)+"."+ext;
- sb.storage.from("event-photos").upload(path,f,{contentType:f.type||"image/jpeg"}).then(function(r){if(r.error)throw r.error;MN.photo=sb.storage.from("event-photos").getPublicUrl(path).data.publicUrl;mnPhRender();msg.textContent="";inp.value="";})
+ var ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg",path="e"+document.getElementById("mnEv").value+"/"+Date.now()+"_"+Math.random().toString(36).slice(2,8)+".";
+ phShrink(f,400*1024).then(function(b){return b.size<f.size?b:null;},function(){return null;}).then(function(b){path+=b?"jpg":ext;return sb.storage.from("event-photos").upload(path,b||f,{contentType:b?"image/jpeg":(f.type||"image/jpeg")});}).then(function(r){if(r.error)throw r.error;MN.photo=sb.storage.from("event-photos").getPublicUrl(path).data.publicUrl;mnPhRender();msg.textContent="";inp.value="";})
  .catch(function(e){msg.style.color="";msg.textContent="写真をアップロードできませんでした: "+(e.message||e);});});
 document.getElementById("mnForm").addEventListener("submit",function(ev){ev.preventDefault();var msg=document.getElementById("mnMsg");
  var items=mnItemsRead(),id=document.getElementById("mnId").value;
