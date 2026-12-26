@@ -272,6 +272,7 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <button type="button" class="storebtn" data-id="6">イベント</button>
 </div>
 <input type="hidden" id="store" value="">
+<p id="planNote" class="hide" style="background:#eef4ff;border-radius:12px;padding:10px 12px;margin:6px 0 10px;font-size:15px;font-weight:700;line-height:1.6"></p>
 <label>スタッフ
 <select id="staff" required><option value="">先に店舗を選んでください</option></select></label>
 <p id="detailHint" class="rp-note">店舗を選ぶと入力欄が出ます。</p>
@@ -574,8 +575,12 @@ function buildDetail(){
  document.getElementById("message").value="";shLoad("",false);document.getElementById("note").value="";
  document.getElementById("eventName").value="";document.getElementById("eventWrap").classList.toggle("hide",!isSimple(storeEl.value));evModeApply();phReset();
  document.querySelector('input[name=lmode][value=auto]').checked=true;
- recalc();prefill();soupLoad();bankLoad();
+ recalc();prefill();soupLoad();bankLoad();planNote();
 }
+/* 店ごとの特別な日(休み・短い営業など)。表は store_day_plan */
+var PLAN=null;
+function planGet(){return PLAN||(PLAN=sbGet("store_day_plan?select=store_id,day,closed,label").then(function(l){var m={};(l||[]).forEach(function(x){m[x.store_id+"|"+x.day]=x;});return m;}).catch(function(){PLAN=null;return {};}));}
+function planNote(){var el=document.getElementById("planNote"),k=storeEl.value+"|"+dateEl.value;el.classList.add("hide");planGet().then(function(m){var x=m[k];if(!x||!x.label||k!==storeEl.value+"|"+dateEl.value)return;el.textContent=x.closed?"この日は"+x.label+"です。入力はいりません。":"この日は、"+x.label+"です。";el.classList.remove("hide");});}
 var wxAuto={lunch:false,dinner:false};
 function evCupsOnly(){return isSimple(storeEl.value)&&!/エルム/.test(document.getElementById("eventName").value);}
 function evModeApply(){var co=evCupsOnly();["secSalesWrap","secLunchWrap"].forEach(function(id){document.getElementById(id).classList.toggle("co-hide",co);});if(co)document.getElementById("secCntWrap").open=true;
@@ -1223,8 +1228,8 @@ function loadCompare(){
  Promise.all([
   sbGet("daily_sales?select=sales_date,amount,guests,weather_lunch,weather_dinner&is_draft=eq.false&store_id=eq."+cpStore+"&sales_date=gte."+ymd(s)+"&sales_date=lte."+ymd(e)+"&limit=100"),
   sbGet("daily_sales?select=sales_date,amount,guests,weather_lunch,weather_dinner&is_draft=eq.false&store_id=eq."+cpStore+"&sales_date=gte."+ymd(ls)+"&sales_date=lte."+ymd(le)+"&limit=100")
- ]).then(function(res){
-  var A={},B={};res[0].forEach(function(r){A[r.sales_date]=r;});res[1].forEach(function(r){B[r.sales_date]=r;});
+ ,planGet()]).then(function(res){
+  var PM=res[2]||{},A={},B={};res[0].forEach(function(r){A[r.sales_date]=r;});res[1].forEach(function(r){B[r.sales_date]=r;});
   var W=["日","月","火","水","木","金","土"],ta=0,tb=0,tbm=0,ga=0,gb=0;
   var h='<table class="cp-table cp2"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup><thead><tr><th class="grp" colspan="3">'+y+'年</th><th></th><th class="grp" colspan="2">'+(y-1)+'年</th></tr><tr><th>日付</th><th>売上(円)</th><th>天気<br>客数</th><th>前年比</th><th>売上(円)</th><th>天気<br>客数</th></tr></thead><tbody>';
   var ic=function(r){if(!r)return "";var w=r.weather_lunch||r.weather_dinner;if(!w)return "";var f=WX.filter(function(x){return x[0]===w;})[0];return f?f[1]:"";};
@@ -1234,7 +1239,7 @@ function loadCompare(){
    if(a){ta+=a.amount;ga+=a.guests||0;if(b){tbm+=b.amount;}}if(b){tb+=b.amount;gb+=b.guests||0;}
    var pct=a&&b&&b.amount?Math.round(a.amount/b.amount*100):null;
    h+='<tr><td class="'+cls(d)+'">'+(d.getMonth()+1)+'/'+d.getDate()+'<br><span class="wd">('+W[d.getDay()]+')</span></td>'+
-      '<td class="ya">'+(a?a.amount.toLocaleString("ja-JP"):"")+'</td><td class="wg">'+(a?'<div class="ic">'+ic(a)+'</div>'+(a.guests||0):"")+'</td>'+
+      '<td class="ya">'+(a?a.amount.toLocaleString("ja-JP"):(PM[cpStore+"|"+ymd(d)]||{}).closed?'<span class="rp-empty">休み</span>':"")+'</td><td class="wg">'+(a?'<div class="ic">'+ic(a)+'</div>'+(a.guests||0):"")+'</td>'+
       '<td class="pc'+(pct==null?'':pct>=100?' up':' dn')+'">'+(pct==null?'':pct+'%')+'</td>'+
       '<td class="yb">'+(b?b.amount.toLocaleString("ja-JP"):"")+'<div class="wx">'+(l.getMonth()+1)+'/'+l.getDate()+'('+W[l.getDay()]+')</div></td><td class="wg">'+(b?'<div class="ic">'+ic(b)+'</div>'+(b.guests||0):"")+'</td></tr>';
   }
@@ -1615,7 +1620,7 @@ function loadReport(){
  var lyE=new Date(d.getFullYear()-1,d.getMonth(),Math.min(day,lyLast));
  msg.textContent="読み込み中...";body.innerHTML="";
  var q=SB_URL+"/rest/v1/daily_sales?select=*&store_id=eq."+rpStore+"&sales_date=gte."+ymd(lyS)+"&sales_date=lte."+ymd(d)+"&order=sales_date&limit=1000";
- fetch(q,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}})
+ var pl=null;planGet().then(function(m){pl=m[rpStore+"|"+ymd(d)]||null;return fetch(q,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+TOKEN}});})
  .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t);});return r.json();})
  .then(function(rows){
   var by={};rows.forEach(function(r){by[r.sales_date]=r;});
@@ -1633,6 +1638,7 @@ function loadReport(){
   var topV=0,ex2=((CONF[rpStore]||{}).sales_channels||[]).filter(function(x){return x.exclude;});ex2.forEach(function(x){var d=(t.sales_detail||{})[x.id];if(d)Object.keys(d).forEach(function(k){topV+=Number(d[k])||0;});});
   var dlv="",dSum=function(id){var x=(t.sales_detail||{})[id];return x?Object.keys(x).reduce(function(p,k){return p+(Number(x[k])||0);},0):0;};
   if(hasDeliv(rpStore)){var dNo=t.amount==null||!t.sales_detail;dlv=row("　うち店内",yen(dNo?null:inStore(t)))+CONF[rpStore].sales_channels.filter(function(x){return DELIV_CH.indexOf(String(x.id))>=0;}).map(function(x){return row("　うち"+esc(x.name),yen(dNo?null:dSum(x.id)));}).join("");}
+  if(pl&&pl.label)h+='<div style="background:#eef4ff;border-radius:12px;padding:14px 12px;margin:0 0 12px;text-align:center;font-size:18px;font-weight:700">'+esc(pl.label)+'</div>';
   if(t.event_name||isSimple(rpStore))h+=sec("イベント名",'<p class="rp-text">'+txt(t.event_name)+'</p>');
   h+=sec("売上",row("当日",yen(t.amount),true)+(ex2.length?row(ex2.map(function(x){return esc(x.name);}).join("・")+"（売上に含まない）",yen(t.amount==null?null:topV)):"")+dlv+(isSimple(rpStore)?"":row("昼"+(dlv?"<small>（デリバリー込み）</small>":""),t.sales_before6||t.sales_after6?yen(t.sales_before6):yen(null))+row("夜"+(dlv?"<small>（デリバリー込み）</small>":""),t.sales_before6||t.sales_after6?yen(t.sales_after6):yen(null)))+row("前日",yen(prev&&prev.amount))+row("前年同日",yen(lyDay&&lyDay.amount)+(t.amount&&lyDay&&lyDay.amount?' <span style="color:'+(t.amount>=lyDay.amount?"#2563eb":"#d9534f")+';font-weight:700">（'+Math.round(t.amount/lyDay.amount*100)+'%）</span>':"")));
   var stName=function(id){if(id==null)return null;for(var k in STAFF){var f=STAFF[k].filter(function(x){return String(x[0])===String(id);})[0];if(f)return f[1];}return "（ID "+id+"）";};
@@ -1664,7 +1670,7 @@ function loadReport(){
   h+=sec("シフト",rpShiftTbl(t.message));
   h+=sec("本日の営業状況",'<p class="rp-text">'+txt(t.note)+'</p>');
   var ph=t.photos||{};if(PHOTO_STORES.indexOf(String(rpStore))>=0)h+=sec("現金と入金",row("現金売上",t.cash_sales==null?yen(null):yen(t.cash_sales)+(t.cash_count!=null?'（'+t.cash_count+'件）':''))+row("入金額",yen(t.deposit_amount))+(t.cash_sales!=null&&t.deposit_amount!=null?row("確認",Number(t.deposit_amount)===Math.floor(t.cash_sales/1000)*1000?'<span style="color:#15803d;font-weight:700">✓ 一致</span>':'<span style="color:#d9534f;font-weight:700">⚠ 不一致（差 '+(t.deposit_amount-Math.floor(t.cash_sales/1000)*1000).toLocaleString("ja-JP")+'円）</span>'):''))+sec("写真",'<div class="rp-ph" id="rpPh">'+[["nikkei","日計レポート＋入金レシート"],["deposit","追加の写真"]].filter(function(a){return a[0]==="nikkei"||ph[a[0]];}).map(function(a){return '<div style="flex:1;min-width:120px;text-align:center;font-size:12px;color:#667085"><div>'+a[1]+'</div>'+(ph[a[0]]?'<div data-p="'+esc(ph[a[0]])+'" class="rp-phi">読み込み中…</div>':'<div class="rp-empty">未登録</div>')+'</div>';}).join("")+'</div>');
-  msg.textContent=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+day+"日("+wk+")"+(t.is_draft?"　一時保存中（売上はまだ確定していません）":t.amount==null?"　この日の入力はまだありません":"");
+  msg.textContent=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+day+"日("+wk+")"+(t.is_draft?"　一時保存中（売上はまだ確定していません）":t.amount==null?(pl&&pl.closed?"　"+pl.label:"　この日の入力はまだありません"):"");
   var inp=[];if(t.staff_id!=null)inp.push("入力者 "+esc(stName(t.staff_id)));if(t.staff_first_saved_at)inp.push("最初 "+tm(t.staff_first_saved_at));if(t.staff_saved_at&&t.staff_saved_at!==t.staff_first_saved_at)inp.push("最終更新 "+tm(t.staff_saved_at));if(t.is_draft)inp.push('<span style="color:#b54708">一時保存（未送信）</span>');
   if(inp.length)h+='<p class="rp-note" style="text-align:right;font-size:11px;margin:10px 2px 0">'+inp.join("　")+'</p>';
   body.innerHTML=h;
