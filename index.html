@@ -556,7 +556,7 @@ function buildDetail(){
  if(!c)return;
  var ch=c.sales_channels.length?c.sales_channels:[{id:1,name:"券売機"}];
  document.getElementById("secSales").innerHTML=amtGrid("sales",ch,c.sales_taxes||[10,8]);
- document.getElementById("secLunch").innerHTML='<p class="rp-note">15時までの売上を入れると、15時からの売上は自動で出ます。</p>'+amtGrid("lunch",ch.filter(function(x){return !x.exclude;}),c.sales_taxes||[10,8]);
+ document.getElementById("secLunch").innerHTML='<p class="rp-note">15時までの売上を入れると、15時からの売上は自動で出ます。</p>'+amtGrid("lunch",String(storeEl.value)==="1"?[{id:1,name:"券売機"}]:ch.filter(function(x){return !x.exclude;}),c.sales_taxes||[10,8]);/* 東京駅のジャーナルには時間帯別の現金がないので、15時までは1つの欄 */
  document.getElementById("secPur").innerHTML=amtGrid("pur",c.vendors.concat([{id:"other",name:"その他（内訳なし）"}]),[8,10]);
  var kc=ch.filter(function(x){return x.id===1;});kc=[{id:1,name:"券売機"}];
  document.getElementById("ppDelivNote").classList.toggle("hide",!hasDeliv(storeEl.value));
@@ -842,7 +842,8 @@ function jouFill(sid,dt){
   if(!j){var age=(Date.now()-new Date(dt+"T00:00:00+09:00"))/36e5;if(age>=0&&age<48)jouT=setTimeout(function(){jouFill(sid,dt);},60000);return;}
   JOU[sid+"|"+dt]=true;itemEntry(sid,dt);
   function put(sel,v){var el=document.querySelector("#detailArea "+sel);if(!el)return;el.value=v;el.classList.add("kio");el.readOnly=true;el.title="ジャーナルから自動で入りました";}
-  if(j.cash!=null){put('.amt[data-g="sales"][data-k="1"][data-t="10"]',j.cash);put('.amt[data-g="sales"][data-k="2"][data-t="10"]',j.amount-j.cash);if(j.lunch_cash!=null){put('.amt[data-g="lunch"][data-k="1"][data-t="10"]',j.lunch_cash);put('.amt[data-g="lunch"][data-k="2"][data-t="10"]',j.lunch-j.lunch_cash);}}
+  if(j.cash1!=null&&document.querySelector('#detailArea .amt[data-g="sales"][data-k="2"][data-t="10"]')){put('.amt[data-g="sales"][data-k="1"][data-t="10"]',j.cash1);put('.amt[data-g="sales"][data-k="2"][data-t="10"]',j.amount-j.cash1);put('.amt[data-g="lunch"][data-k="1"][data-t="10"]',j.lunch);}/* 東京駅 */
+  else if(j.cash!=null){put('.amt[data-g="sales"][data-k="1"][data-t="10"]',j.cash);put('.amt[data-g="sales"][data-k="2"][data-t="10"]',j.amount-j.cash);if(j.lunch_cash!=null){put('.amt[data-g="lunch"][data-k="1"][data-t="10"]',j.lunch_cash);put('.amt[data-g="lunch"][data-k="2"][data-t="10"]',j.lunch-j.lunch_cash);}}
   else{put('.amt[data-g="sales"][data-k="1"][data-t="10"]',j.amount);put('.amt[data-g="lunch"][data-k="1"][data-t="10"]',j.lunch);}
   put('.ppl[data-p="lunch"][data-k="1"]',j.guests_lunch);put('.ppl[data-p="dinner"][data-k="1"]',j.guests_dinner);
   Object.keys(j.counters||{}).forEach(function(k){put('.cnt[data-k="'+k+'"]',j.counters[k]);});
