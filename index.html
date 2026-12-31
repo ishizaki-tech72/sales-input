@@ -196,6 +196,15 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 .ev-year{font-size:14px;color:#475467;margin:14px 0 6px;padding-left:2px;border-left:3px solid #2563eb;padding-left:8px}
 .ev-card>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:16px}.ev-card>summary::-webkit-details-marker{display:none}.ev-card>summary::after{content:"開く ▼";flex-shrink:0;font-size:12px;font-weight:700;color:#2563eb;background:#eef4ff;border:1px solid #c7d7fe;border-radius:999px;padding:4px 10px;margin-left:4px}.ev-card[open]>summary::after{content:"閉じる ▲";color:#475467;background:#f2f4f7;border-color:#e4e7ec}.ev-card>summary:active{opacity:.7}.ev-card .ev-nm{flex:1;min-width:0}.ev-card .ev-per{font-size:12px;color:#667085;font-weight:400;white-space:nowrap}.ev-card[open]>summary{margin-bottom:8px}
 .ev-card .rp-row>span:first-child{white-space:nowrap;margin-right:12px;flex-shrink:0}.ev-card .rp-row>span:last-child{text-align:right;min-width:0;overflow-wrap:anywhere}
+.lk-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lk-b{position:relative;margin:0;min-height:112px;padding:10px 6px;box-sizing:border-box;border:2px dashed #98a2b3;border-radius:10px;background:#fff;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.lk-b b{font-size:20px}.lk-b span{font-size:13px;color:#475467}.lk-b img{max-height:120px;max-width:100%;border-radius:6px;display:block;margin:4px auto 0}
+.lk-b input{position:absolute;opacity:0;width:1px;height:1px;margin:0;padding:0}.lk-b:focus-within{outline:3px solid #93b4f5}
+.lk-b.ok{border:2px solid #15803d;background:#ecfdf3}.lk-b.ok span{color:#166534;font-weight:700}.lk-b.ng{border-color:#d92d20;background:#fef3f2}
+.lk-msg{margin:10px 0 0;padding:10px 12px;border:1px solid #fda29b;border-radius:10px;background:#fef3f2;color:#b42318;font-size:14px;font-weight:700}
+#lkAlarm{width:min(340px,86vw);box-sizing:border-box;padding:22px 20px 20px;border:4px solid #d92d20;border-radius:16px;background:#fff;color:#1f2430;text-align:center}#lkAlarm::backdrop{background:rgba(120,20,10,.6)}
+#lkAlarm h2{margin:0 0 8px;font-size:22px;color:#b42318}#lkAlarm p{text-wrap:balance;margin:0;font-size:16px;font-weight:700;line-height:1.7}
+.lk-link{min-height:44px;margin:4px 0 0;padding:0;border:0;background:none;color:#1d4ed8;font-size:14px;text-decoration:underline;cursor:pointer}
 .ph-row{display:flex;align-items:center;gap:10px;margin:8px 0}.ph-lab{width:110px;font-size:14px;font-weight:600}.ph-box{flex:1;min-height:56px;display:flex;align-items:center}.ph-box img{max-height:90px;max-width:100%;border-radius:8px;border:1px solid #e4e7ec}.ph-btn{font-size:13px;padding:8px 10px;border-radius:10px;background:#eef4ff;color:#2563eb;font-weight:700;cursor:pointer;white-space:nowrap}.rp-ph{display:flex;gap:10px;flex-wrap:wrap}.rp-ph a{flex:1;min-width:120px;text-align:center;font-size:12px;color:#667085}.rp-ph img{width:100%;max-height:260px;object-fit:contain;border-radius:8px;border:1px solid #e4e7ec;background:#f9fafb}
 .kio{background:#f2f4f7!important;color:#667085!important}
 .co-hide{display:none!important}
@@ -317,12 +326,19 @@ textarea.auto,input.auto{color:#98a2b3;background:#fbfcfd;border-style:dashed}
 <div id="soupOrdBox" class="hide"><p id="soupOrdNote" style="margin:0 0 8px;font-size:14px;font-weight:600"></p>
 <label><span id="soupOrdLab">明日ほしい本数（本）</span> <span style="color:#b42318;font-size:12px">必須</span><input type="number" id="soupOrder" min="0" max="999" step="1" inputmode="numeric"></label></div>
 </div></details>
+<details class="sec hide" id="secLockWrap" open><summary>施錠の写真（2か所）<span class="sv" id="svLock"></span></summary><div class="secbody">
+<p class="rp-note" style="margin:0 0 8px">鍵を閉めてから撮ってください。押すとカメラが開きます。<b style="display:block;color:#b42318">この写真をUPしないと、日報を送信できません。</b></p>
+<div class="lk-g"><label class="lk-b" id="lkB_k1"><input type="file" accept="image/*" capture="environment" class="lk-in" data-k="k1"><b>鍵1</b><span></span></label><label class="lk-b" id="lkB_k2"><input type="file" accept="image/*" capture="environment" class="lk-in" data-k="k2"><b>鍵2</b><span></span></label></div>
+<p id="lkMsg" class="lk-msg hide" role="alert"></p>
+<div id="lkSkip"><button type="button" class="lk-link" id="lkSkipBtn">写真が撮れないとき</button><label id="lkWhyWrap" class="hide" style="margin-top:4px">理由（書くと送信できます）<input type="text" id="lkWhy" maxlength="100" placeholder="例：携帯の充電が切れた"></label></div>
+</div></details>
 </div>
 <button class="submit" type="submit" id="btn">送信</button>
 <button class="submit draftbtn" type="button" id="draftBtn">💾 一時保存</button>
 <div id="msg"></div>
 </form>
 </div>
+<dialog id="lkAlarm" aria-labelledby="lkAlarmT"><h2 id="lkAlarmT">⚠ 送信できません</h2><p id="lkAlarmText"></p><form method="dialog" style="padding:0;border:0"><button class="submit" type="submit" style="background:#d92d20;margin-top:18px">写真を撮る</button></form></dialog>
 </div>
 <div class="right hide" id="reportPane">
 <div class="titlerow"><h1>日報</h1><button type="button" id="rpRefresh" class="refresh">↻ 更新</button></div>
@@ -573,7 +589,7 @@ function buildDetail(){
  wxSel={lunch:"",dinner:""};wxAuto={lunch:false,dinner:false};markWx();
  document.getElementById("laborHours").value="";document.getElementById("laborHours").classList.remove("auto");document.getElementById("shiftNote").classList.add("hide");document.getElementById("laborCost").value="";
  document.getElementById("message").value="";shLoad("",false);document.getElementById("note").value="";
- document.getElementById("eventName").value="";document.getElementById("eventWrap").classList.toggle("hide",!isSimple(storeEl.value));evModeApply();phReset();
+ document.getElementById("eventName").value="";document.getElementById("eventWrap").classList.toggle("hide",!isSimple(storeEl.value));evModeApply();phReset();lkReset(null);
  document.querySelector('input[name=lmode][value=auto]').checked=true;
  recalc();prefill();soupLoad();bankLoad();planNote();
 }
@@ -597,6 +613,26 @@ function cashCheck(){var c=document.getElementById("cashSales").value,d=document
 ["cashSales","depositAmt"].forEach(function(id){document.getElementById(id).addEventListener("input",cashCheck);});
 function phReset(){PH={};document.querySelectorAll("#detailArea .kio").forEach(function(el){el.classList.remove("kio");el.readOnly=false;el.title="";});var cs=document.getElementById("cashSales");cs.classList.remove("kio");cs.readOnly=false;["cashSales","cashCount","depositAmt"].forEach(function(id){document.getElementById(id).value="";});cashCheck();var on=PHOTO_STORES.indexOf(String(storeEl.value))>=0;document.getElementById("secPhotoWrap").classList.toggle("hide",!on);if(on){phShow("nikkei",null);phShow("deposit",null);}document.getElementById("svPhoto").textContent="";}
 function phLoad(p){PH=Object.assign({},p||{});["nikkei","deposit"].forEach(function(k){phShow(k,PH[k]||null);});}
+/* 施錠の写真(東京駅): 鍵1・鍵2の2枚、または撮れない理由がないと送信できない。始める日は lock_config。DB側(daily_sales_lock)でも止める */
+var LKC=null,LK={},lkBusy=0;
+function lkGet(){return LKC?Promise.resolve(LKC):sbGet("lock_config?select=store_id,start_date").then(function(l){LKC={};(l||[]).forEach(function(x){if(x.start_date)LKC[x.store_id]=x.start_date;});return LKC;}).catch(function(){return {};});}
+function lkOn(){var d=(LKC||{})[storeEl.value];return !!d&&dateEl.value>=d;}
+function lkImg(path,ok){sb.storage.from("daily-photos").createSignedUrl(path,3600).then(function(r){if(r.data)ok(r.data.signedUrl);});}
+function lkDraw(){["k1","k2"].forEach(function(k){var b=document.getElementById("lkB_"+k),p=LK[k],sp=b.querySelector("span"),im=b.querySelector("img");b.classList.toggle("ok",!!p);b.classList.remove("ng");sp.textContent=LK[k+"_w"]?"保存しています…":p?"✓ 撮りました（撮り直す）":"押して撮る";
+  if(im&&im.dataset.p!==p){im.remove();im=null;}if(p&&!im)lkImg(p,function(u){if(LK[k]!==p||b.querySelector("img"))return;var i=new Image();i.src=u;i.alt=(k==="k1"?"鍵1":"鍵2")+"の写真";i.dataset.p=p;b.appendChild(i);});});
+ var n=(LK.k1?1:0)+(LK.k2?1:0);document.getElementById("svLock").textContent=n+"/2枚";document.getElementById("lkSkip").classList.toggle("hide",n===2);if(n===2){document.getElementById("lkMsg").classList.add("hide");if(/施錠の写真/.test(msgEl.textContent))msgEl.textContent="";}}
+function lkReset(l){LK={k1:l&&l.k1||null,k2:l&&l.k2||null};var y=l&&l.reason||"";document.getElementById("lkWhy").value=y;document.getElementById("lkWhyWrap").classList.toggle("hide",!y);document.getElementById("lkMsg").classList.add("hide");lkDraw();
+ var key=storeEl.value+"|"+dateEl.value;lkGet().then(function(){if(key===storeEl.value+"|"+dateEl.value)document.getElementById("secLockWrap").classList.toggle("hide",!lkOn());});}
+function lkVal(){var o={},y=document.getElementById("lkWhy").value.trim();if(LK.k1)o.k1=LK.k1;if(LK.k2)o.k2=LK.k2;if(y&&!(LK.k1&&LK.k2))o.reason=y;return Object.keys(o).length?o:null;}
+function lkCheck(){if(!lkOn())return true;var o=lkVal()||{},m=document.getElementById("lkMsg");if(lkBusy){m.textContent="写真を保存しています。少し待ってから、もう一度「送信」を押してください。";}
+ else if(o.k1&&o.k2||(o.reason||"").length>=2){m.classList.add("hide");return true;}
+ else m.textContent="施錠の写真（"+["k1","k2"].filter(function(k){return !o[k];}).map(function(k){return k==="k1"?"鍵1":"鍵2";}).join("・")+"）をUPしないと、日報を送信できません。";
+ ["k1","k2"].forEach(function(k){document.getElementById("lkB_"+k).classList.toggle("ng",!o[k]);});m.classList.remove("hide");var w=document.getElementById("secLockWrap");w.open=true;w.scrollIntoView({behavior:"smooth",block:"center"});lkAlarm(m.textContent);return false;}
+function lkAlarm(t){var d=document.getElementById("lkAlarm");document.getElementById("lkAlarmText").textContent=t;if(d.showModal){if(!d.open)d.showModal();}else alert(t);}
+document.getElementById("lkSkipBtn").addEventListener("click",function(){var w=document.getElementById("lkWhyWrap");w.classList.toggle("hide");if(!w.classList.contains("hide"))document.getElementById("lkWhy").focus();});
+document.querySelectorAll(".lk-in").forEach(function(inp){inp.addEventListener("change",function(){var f=inp.files[0],k=inp.dataset.k,sid=storeEl.value,dt=dateEl.value,L=LK;if(!f)return;L[k+"_w"]=1;lkBusy++;lkDraw();var err="";
+ phShrink(f).then(function(b){var path=sid+"/"+dt+"/lock"+k.slice(1)+"_"+Date.now()+".jpg";return sb.storage.from("daily-photos").upload(path,b,{contentType:"image/jpeg"}).then(function(r){if(r.error)throw r.error;L[k]=path;});})
+ .catch(function(e){err="写真を保存できませんでした。もう一度撮ってください。（"+(e.message||e)+"）";}).then(function(){inp.value="";delete L[k+"_w"];lkBusy--;if(L!==LK)return;var m=document.getElementById("lkMsg");m.textContent=err;m.classList.toggle("hide",!err);lkDraw();});});});
 /* 写真の縮小: 長辺1600のまま、だいたいlim以下になるまで画質を下げる(保存容量の節約 12/26) */
 function phShrink(f,lim){lim=lim||220*1024;return new Promise(function(ok,ng){var img=new Image(),u=URL.createObjectURL(f);img.onload=function(){var m=1600,w=img.width,h=img.height,r=Math.min(1,m/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*r);c.height=Math.round(h*r);var g=c.getContext("2d"),qs=[0.7,0.6,0.5],i=0;g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);(function go(){c.toBlob(function(b){if(!b){ng(new Error("画像を変換できません"));return;}if(b.size<=lim||i>=qs.length-1)ok(b);else{i++;go();}},"image/jpeg",qs[i]);})();};img.onerror=function(){ng(new Error("画像を読めません"));};img.src=u;});}
 document.querySelectorAll(".ph-in").forEach(function(inp){inp.addEventListener("change",function(){
@@ -861,6 +897,7 @@ function prefill(){
  .then(function(r){return r.json();}).then(function(l){
   if(storeEl.value!==sid||dateEl.value!==dt)return;
   var x=l[0];if(!x){autoShift(sid,dt);autoWeather(sid,dt);kioLunch(sid,dt,null);jouFill(sid,dt);return;}
+  lkReset(x.lock);
   var c=CONF[sid],ch0=(c.sales_channels[0]||{id:1}).id;
   function fill(g,det,fallback){if(det){Object.keys(det).forEach(function(k){Object.keys(det[k]).forEach(function(t){if(!setAmt(g,k,t,det[k][t])&&g==="pur")setAmt("pur","other",t,det[k][t]);});});}else if(fallback)setAmt(g,g==="pur"?"other":ch0,g==="pur"?8:10,fallback);}
   fill("sales",x.sales_detail,x.amount);
@@ -1670,6 +1707,7 @@ function loadReport(){
   );
   h+=sec("シフト",rpShiftTbl(t.message));
   h+=sec("本日の営業状況",'<p class="rp-text">'+txt(t.note)+'</p>');
+  var lk=t.lock;if(lk&&(lk.k1||lk.k2||lk.reason))h+=sec("施錠の写真",(lk.k1&&lk.k2?"":row("⚠ 写真なし",'<span style="color:#d9534f">'+esc(lk.reason||"—")+'</span>'))+(lk.k1||lk.k2?'<div class="rp-ph">'+["k1","k2"].filter(function(k){return lk[k];}).map(function(k){return '<div style="flex:1;min-width:120px;text-align:center;font-size:12px;color:#667085"><div>'+(k==="k1"?"鍵1":"鍵2")+(lk[k+"_at"]?"　"+new Date(lk[k+"_at"]).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tokyo"}):"")+'</div><div data-p="'+esc(lk[k])+'" class="rp-phi">読み込み中…</div></div>';}).join("")+'</div>':""));
   var ph=t.photos||{};if(PHOTO_STORES.indexOf(String(rpStore))>=0)h+=sec("現金と入金",row("現金売上",t.cash_sales==null?yen(null):yen(t.cash_sales)+(t.cash_count!=null?'（'+t.cash_count+'件）':''))+row("入金額",yen(t.deposit_amount))+(t.cash_sales!=null&&t.deposit_amount!=null?row("確認",Number(t.deposit_amount)===Math.floor(t.cash_sales/1000)*1000?'<span style="color:#15803d;font-weight:700">✓ 一致</span>':'<span style="color:#d9534f;font-weight:700">⚠ 不一致（差 '+(t.deposit_amount-Math.floor(t.cash_sales/1000)*1000).toLocaleString("ja-JP")+'円）</span>'):''))+sec("写真",'<div class="rp-ph" id="rpPh">'+[["nikkei","日計レポート＋入金レシート"],["deposit","追加の写真"]].filter(function(a){return a[0]==="nikkei"||ph[a[0]];}).map(function(a){return '<div style="flex:1;min-width:120px;text-align:center;font-size:12px;color:#667085"><div>'+a[1]+'</div>'+(ph[a[0]]?'<div data-p="'+esc(ph[a[0]])+'" class="rp-phi">読み込み中…</div>':'<div class="rp-empty">未登録</div>')+'</div>';}).join("")+'</div>');
   msg.textContent=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+day+"日("+wk+")"+(t.is_draft?"　一時保存中（売上はまだ確定していません）":t.amount==null?(pl&&pl.closed?"　"+pl.label:"　この日の入力はまだありません"):"");
   var inp=[];if(t.staff_id!=null)inp.push("入力者 "+esc(stName(t.staff_id)));if(t.staff_first_saved_at)inp.push("最初 "+tm(t.staff_first_saved_at));if(t.staff_saved_at&&t.staff_saved_at!==t.staff_first_saved_at)inp.push("最終更新 "+tm(t.staff_saved_at));if(t.is_draft)inp.push('<span style="color:#b54708">一時保存（未送信）</span>');
@@ -1714,6 +1752,8 @@ document.getElementById("f").addEventListener("submit",function(e){
   if(!draft&&!Object.keys(PH).some(function(k){return PH[k];})){btn.disabled=false;document.getElementById("draftBtn").disabled=false;msgEl.style.color="#d9534f";msgEl.textContent="日計レポートと入金レシートの写真を入れてから送信してください。";var sw=document.getElementById("secPhotoWrap");if(sw){var dd=sw.closest("details")||sw.querySelector("details");if(dd)dd.open=true;sw.scrollIntoView({behavior:"smooth",block:"center"});}return;}
   if(!draft&&!cashCheck()&&!confirm("入金額が現金売上と合っていません。このまま送信しますか？")){btn.disabled=false;document.getElementById("draftBtn").disabled=false;msgEl.textContent="";return;}}
  if(!draft&&!bankAsk()){btn.disabled=false;document.getElementById("draftBtn").disabled=false;msgEl.textContent="";var bw=document.getElementById("secBankWrap");bw.open=true;bw.scrollIntoView({behavior:"smooth",block:"center"});return;}
+ if(!draft&&!lkCheck()){btn.disabled=false;document.getElementById("draftBtn").disabled=false;msgEl.style.color="#d9534f";msgEl.textContent="施錠の写真を確かめてください。";return;}
+ if(lkOn())body.lock=lkVal();
  if(!soupCheck(draft)){btn.disabled=false;document.getElementById("draftBtn").disabled=false;return;}
  if(co){body.amount=null;body.amount_ex_tax=null;body.sales_before6=null;body.sales_after6=null;}
  if(draft){body.amount=null;body.amount_ex_tax=null;body.sales_before6=null;body.sales_after6=null;body.guests=null;body.guests_lunch=null;body.guests_dinner=null;}
